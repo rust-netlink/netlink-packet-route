@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: MIT
-
 use netlink_packet_core::{
     append_bytes, append_u16, append_u16_be, append_u32, parse_u16,
-    parse_u16_be, parse_u32, DecodeError, DefaultNla, Emitable, EncodeError,
-    ErrorContext, Nla, NlaBuffer, Parseable,
+    parse_u16_be, parse_u32, DecodeError, DefaultNla, EmitWriter, Emitable,
+    EncodeError, ErrorContext, Nla, NlaBuffer, Parseable,
 };
 
 use crate::link::VlanProtocol;
@@ -54,10 +53,10 @@ pub enum InfoVlan {
 }
 
 impl Nla for InfoVlan {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
             Self::EgressQos(ref mappings) | Self::IngressQos(ref mappings) => {
-                (mappings).emit(out)?;
+                (mappings).emit_nested(out)?;
             }
             Self::Id(value) => append_u16(out, *value),
             Self::Protocol(value) => append_u16_be(out, (*value).into()),
@@ -91,7 +90,7 @@ pub enum VlanQosMapping {
 }
 
 impl Nla for VlanQosMapping {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
             Self::Mapping(from, to) => {
                 append_u32(out, *from);
@@ -113,7 +112,7 @@ impl Nla for VlanQosMapping {
 impl<'a> Parseable<NlaBuffer<'a>> for VlanQosMapping {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
-        Ok(match buf.kind() {
+        Ok(match buf.kind_bare() {
             IFLA_VLAN_QOS_MAPPING => {
                 if payload.len() != 8 {
                     return Err("invalid IFLA_VLAN_QOS_MAPPING value".into());
@@ -146,7 +145,7 @@ fn parse_mappings(
 impl<'a> Parseable<NlaBuffer<'a>> for InfoVlan {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
-        Ok(match buf.kind() {
+        Ok(match buf.kind_bare() {
             IFLA_VLAN_ID => Self::Id(
                 parse_u16(payload).context("invalid IFLA_VLAN_ID value")?,
             ),
@@ -176,7 +175,7 @@ impl<'a> Parseable<NlaBuffer<'a>> for InfoVlan {
                     .into(),
             ),
             _ => Self::Other(DefaultNla::parse(buf).with_context(|| {
-                format!("invalid NLA for {}: {payload:?}", buf.kind())
+                format!("invalid NLA for {}: {payload:?}", buf.kind_bare())
             })?),
         })
     }

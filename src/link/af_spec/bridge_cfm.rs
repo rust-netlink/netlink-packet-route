@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: MIT
-
 use netlink_packet_core::{
-    append_bytes, parse_u32, parse_u8, DecodeError, DefaultNla, Emitable,
-    EncodeError, Nla, NlaBuffer, Parseable, NLA_F_NESTED,
+    append_bytes, parse_u32, parse_u8, DecodeError, DefaultNla, EmitWriter,
+    Emitable, EncodeError, Nla, NlaBuffer, Parseable, NLA_F_NESTED,
 };
 
 const IFLA_BRIDGE_CFM_MEP_CREATE_INFO: u16 = 9;
@@ -108,16 +107,16 @@ pub enum BridgeCfm {
 }
 
 impl Nla for BridgeCfm {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
-            Self::MepCreate(v) => v.emit(out),
-            Self::MepConfig(v) => v.emit(out),
-            Self::CcConfig(v) => v.emit(out),
-            Self::CcRdi(v) => v.emit(out),
-            Self::CcCcmTx(v) => v.emit(out),
-            Self::CcPeerMep(v) => v.emit(out),
-            Self::MepStatus(v) => v.emit(out),
-            Self::CcPeerStatus(v) => v.emit(out),
+            Self::MepCreate(v) => v.emit_nested(out),
+            Self::MepConfig(v) => v.emit_nested(out),
+            Self::CcConfig(v) => v.emit_nested(out),
+            Self::CcRdi(v) => v.emit_nested(out),
+            Self::CcCcmTx(v) => v.emit_nested(out),
+            Self::CcPeerMep(v) => v.emit_nested(out),
+            Self::MepStatus(v) => v.emit_nested(out),
+            Self::CcPeerStatus(v) => v.emit_nested(out),
             Self::Other(nla) => {
                 append_bytes(out, nla.value());
                 Ok(())
@@ -152,7 +151,7 @@ impl Nla for BridgeCfm {
 
 impl<'a> Parseable<NlaBuffer<'a>> for BridgeCfm {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
-        Ok(match buf.kind() {
+        Ok(match buf.kind_bare() {
             IFLA_BRIDGE_CFM_MEP_CREATE_INFO => {
                 Self::MepCreate(BridgeCfmMepCreate::parse(buf)?)
             }
@@ -187,7 +186,7 @@ impl BridgeCfmMepCreate {
         let (mut instance, mut domain, mut direction, mut ifindex) =
             (None, None, None, None);
         for nla in buf.nlas()? {
-            match nla.kind() {
+            match nla.kind_bare() {
                 1 => instance = Some(parse_u32(nla.value())?),
                 2 => domain = Some(parse_u32(nla.value())?),
                 3 => direction = Some(parse_u32(nla.value())?),
@@ -209,7 +208,7 @@ impl BridgeCfmMepCreate {
 }
 
 impl Emitable for BridgeCfmMepCreate {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         append_nla_u32(out, 1, self.instance);
         append_nla_u32(out, 2, self.domain);
         append_nla_u32(out, 3, self.direction);
@@ -225,7 +224,7 @@ impl BridgeCfmMepConfig {
         let mut mdlevel = None;
         let mut mepid = None;
         for nla in buf.nlas()? {
-            match nla.kind() {
+            match nla.kind_bare() {
                 1 => instance = Some(parse_u32(nla.value())?),
                 2 => {
                     let value = nla.value();
@@ -254,7 +253,7 @@ impl BridgeCfmMepConfig {
 }
 
 impl Emitable for BridgeCfmMepConfig {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         append_nla_u32(out, 1, self.instance);
         append_nla_bytes(out, 2, &self.unicast_mac);
         append_nla_u32(out, 3, self.mdlevel);
@@ -270,7 +269,7 @@ impl BridgeCfmCcConfig {
         let mut exp_interval = None;
         let mut exp_maid = None;
         for nla in buf.nlas()? {
-            match nla.kind() {
+            match nla.kind_bare() {
                 1 => instance = Some(parse_u32(nla.value())?),
                 2 => enable = Some(parse_u32(nla.value())?),
                 3 => exp_interval = Some(parse_u32(nla.value())?),
@@ -300,7 +299,7 @@ impl BridgeCfmCcConfig {
 }
 
 impl Emitable for BridgeCfmCcConfig {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         append_nla_u32(out, 1, self.instance);
         append_nla_u32(out, 2, self.enable);
         append_nla_u32(out, 3, self.exp_interval);
@@ -314,7 +313,7 @@ impl BridgeCfmCcRdi {
         let mut instance = None;
         let mut rdi = None;
         for nla in buf.nlas()? {
-            match nla.kind() {
+            match nla.kind_bare() {
                 1 => instance = Some(parse_u32(nla.value())?),
                 2 => rdi = Some(parse_u32(nla.value())?),
                 _ => {}
@@ -329,7 +328,7 @@ impl BridgeCfmCcRdi {
 }
 
 impl Emitable for BridgeCfmCcRdi {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         append_nla_u32(out, 1, self.instance);
         append_nla_u32(out, 2, self.rdi);
         Ok(())
@@ -347,7 +346,7 @@ impl BridgeCfmCcCcmTx {
         let mut port_tlv = None;
         let mut port_tlv_value = None;
         for nla in buf.nlas()? {
-            match nla.kind() {
+            match nla.kind_bare() {
                 1 => instance = Some(parse_u32(nla.value())?),
                 2 => {
                     let value = nla.value();
@@ -388,7 +387,7 @@ impl BridgeCfmCcCcmTx {
 }
 
 impl Emitable for BridgeCfmCcCcmTx {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         append_nla_u32(out, 1, self.instance);
         append_nla_bytes(out, 2, &self.dmac);
         append_nla_u32(out, 3, self.seq_no_update);
@@ -406,7 +405,7 @@ impl BridgeCfmCcPeerMep {
         let mut instance = None;
         let mut mepid = None;
         for nla in buf.nlas()? {
-            match nla.kind() {
+            match nla.kind_bare() {
                 1 => instance = Some(parse_u32(nla.value())?),
                 2 => mepid = Some(parse_u32(nla.value())?),
                 _ => {}
@@ -421,7 +420,7 @@ impl BridgeCfmCcPeerMep {
 }
 
 impl Emitable for BridgeCfmCcPeerMep {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         append_nla_u32(out, 1, self.instance);
         append_nla_u32(out, 2, self.mepid);
         Ok(())
@@ -433,7 +432,7 @@ impl BridgeCfmMepStatus {
         let (mut instance, mut opcode, mut version, mut rx_level) =
             (None, None, None, None);
         for nla in buf.nlas()? {
-            match nla.kind() {
+            match nla.kind_bare() {
                 1 => instance = Some(parse_u32(nla.value())?),
                 2 => opcode = Some(parse_u32(nla.value())?),
                 3 => version = Some(parse_u32(nla.value())?),
@@ -455,7 +454,7 @@ impl BridgeCfmMepStatus {
 }
 
 impl Emitable for BridgeCfmMepStatus {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         append_nla_u32(out, 1, self.instance);
         append_nla_u32(out, 2, self.opcode_unexp_seen);
         append_nla_u32(out, 3, self.version_unexp_seen);
@@ -476,7 +475,7 @@ impl BridgeCfmCcPeerStatus {
         let mut tlv_seen = None;
         let mut seq_unexp_seen = None;
         for nla in buf.nlas()? {
-            match nla.kind() {
+            match nla.kind_bare() {
                 1 => instance = Some(parse_u32(nla.value())?),
                 2 => peer_mepid = Some(parse_u32(nla.value())?),
                 3 => ccm_defect = Some(parse_u32(nla.value())?),
@@ -511,7 +510,7 @@ impl BridgeCfmCcPeerStatus {
 }
 
 impl Emitable for BridgeCfmCcPeerStatus {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         append_nla_u32(out, 1, self.instance);
         append_nla_u32(out, 2, self.peer_mepid);
         append_nla_u32(out, 3, self.ccm_defect);

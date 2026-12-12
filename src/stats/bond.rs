@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: MIT
-
 use netlink_packet_core::{
-    append_bytes, append_u64, parse_u64, DecodeError, DefaultNla, Emitable,
-    EncodeError, ErrorContext, Nla, NlaBuffer, Parseable,
+    append_bytes, append_u64, parse_u64, DecodeError, DefaultNla, EmitWriter,
+    Emitable, EncodeError, ErrorContext, Nla, NlaBuffer, Parseable,
 };
 
 const BOND_XSTATS_3AD: u16 = 1;
@@ -16,9 +15,9 @@ pub enum BondXstat {
 }
 
 impl Nla for BondXstat {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
-            Self::ThreeAd(v) => (v).emit(out),
+            Self::ThreeAd(v) => (v).emit_nested(out),
             Self::Other(v) => {
                 append_bytes(out, v.value());
                 Ok(())
@@ -61,7 +60,7 @@ pub enum Bond3adStats {
 }
 
 impl Nla for Bond3adStats {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
             Self::LacpduRx(d)
             | Self::LacpduTx(d)
@@ -96,7 +95,7 @@ impl Nla for Bond3adStats {
 impl<'a> Parseable<NlaBuffer<'a>> for Bond3adStats {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
-        Ok(match buf.kind() {
+        Ok(match buf.kind_bare() {
             BOND_3AD_STAT_LACPDU_RX => Self::LacpduRx(
                 parse_u64(payload)
                     .context("invalid BOND_3AD_STAT_LACPDU_RX value")?,
@@ -133,11 +132,9 @@ impl<'a> Parseable<NlaBuffer<'a>> for Bond3adStats {
                 parse_u64(payload)
                     .context("invalid BOND_3AD_STAT_MARKER_UNKNOWN_RX value")?,
             ),
-            _ => {
-                Self::Other(DefaultNla::parse(buf).with_context(|| {
-                    format!("unknown NLA type {}", buf.kind())
-                })?)
-            }
+            _ => Self::Other(DefaultNla::parse(buf).with_context(|| {
+                format!("unknown NLA type {}", buf.kind_bare())
+            })?),
         })
     }
 }
@@ -147,7 +144,7 @@ pub(crate) fn parse_bond_xstats(
 ) -> Result<Vec<BondXstat>, DecodeError> {
     let mut result = Vec::new();
     for nla in buf.nlas().context("invalid NLA in bond xstats")? {
-        let kind = nla.kind();
+        let kind = nla.kind_bare();
         result.push(match kind {
             BOND_XSTATS_3AD => {
                 let mut stats = Vec::new();

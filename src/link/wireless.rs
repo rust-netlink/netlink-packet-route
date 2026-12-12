@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: MIT
-
 use netlink_packet_core::{
-    append_bytes, append_u16, parse_u16, DecodeError, Emitable, EncodeError,
-    Parseable,
+    append_bytes, append_u16, parse_u16, DecodeError, EmitWriter, Emitable,
+    EncodeError, ErrorContext, Parseable,
 };
 
 const IWEVASSOCREQIE: u16 = 0x8C07;
@@ -29,11 +28,11 @@ impl<T: AsRef<[u8]> + ?Sized> Parseable<T> for WirelessEvent {
     fn parse(buf: &T) -> Result<Self, DecodeError> {
         let payload = buf.as_ref();
         if payload.len() < IW_HEADER_LEN {
-            return Err(DecodeError::invalid_buffer(
-                "WirelessEvent",
+            return Err(DecodeError::buffer_too_small(
                 payload.len(),
                 IW_HEADER_LEN,
-            ));
+            )
+            .context("invalid WirelessEvent"));
         }
         let cmd = parse_u16(&payload[2..4])?;
         let data = &payload[IW_HEADER_LEN..];
@@ -46,7 +45,7 @@ impl<T: AsRef<[u8]> + ?Sized> Parseable<T> for WirelessEvent {
 }
 
 impl Emitable for WirelessEvent {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
             Self::Other(v) => append_bytes(out, v),
             Self::AssociateRequest(v) => {
@@ -61,7 +60,7 @@ impl Emitable for WirelessEvent {
 }
 
 fn emit_associate_event(
-    out: &mut Vec<u8>,
+    out: &mut EmitWriter<'_>,
     cmd: u16,
     value: &[u8],
 ) -> Result<(), EncodeError> {

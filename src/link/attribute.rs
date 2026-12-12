@@ -1,12 +1,11 @@
 // SPDX-License-Identifier: MIT
-
 use std::{mem::size_of, os::unix::io::RawFd};
 
 use netlink_packet_core::{
     append_bytes, append_i32, append_u16, append_u32, append_u64, parse_i32,
     parse_string, parse_u16, parse_u32, parse_u64, parse_u8, DecodeError,
-    DefaultNla, Emitable, EncodeError, ErrorContext, Nla, NlaBuffer, Parseable,
-    ParseableParametrized, NLA_F_NESTED,
+    DefaultNla, EmitWriter, Emitable, EncodeError, ErrorContext, Nla,
+    NlaBuffer, Parseable, ParseableParametrized, NLA_F_NESTED,
 };
 
 use super::{
@@ -192,20 +191,20 @@ pub enum LinkAttribute {
 }
 
 impl Nla for LinkAttribute {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
             #[cfg(feature = "link-sriov")]
-            Self::VfInfoList(v) => (v).emit(out)?,
+            Self::VfInfoList(v) => (v).emit_nested(out)?,
             #[cfg(feature = "link-sriov")]
-            Self::VfPorts(v) => (v).emit(out)?,
+            Self::VfPorts(v) => (v).emit_nested(out)?,
             #[cfg(feature = "link-sriov")]
-            Self::PortSelf(v) => v.emit(out)?,
-            Self::PhysPortId(v) => v.emit(out)?,
-            Self::PhysSwitchId(v) => v.emit(out)?,
-            Self::Event(v) => v.emit(out)?,
-            Self::ProtoInfoBridge(v) => (v).emit(out)?,
-            Self::ProtoInfoInet6(v) => (v).emit(out)?,
-            Self::ProtoDownReason(v) => (v).emit(out)?,
+            Self::PortSelf(v) => v.emit_nested(out)?,
+            Self::PhysPortId(v) => v.emit_nested(out)?,
+            Self::PhysSwitchId(v) => v.emit_nested(out)?,
+            Self::Event(v) => v.emit_nested(out)?,
+            Self::ProtoInfoBridge(v) => (v).emit_nested(out)?,
+            Self::ProtoInfoInet6(v) => (v).emit_nested(out)?,
+            Self::ProtoDownReason(v) => (v).emit_nested(out)?,
             Self::Address(bytes)
             | Self::Broadcast(bytes)
             | Self::PermAddress(bytes) => append_bytes(out, bytes.as_slice()),
@@ -275,21 +274,21 @@ impl Nla for LinkAttribute {
             | Self::NewNetnsId(v)
             | Self::NewIfIndex(v)
             | Self::IfNetnsId(v) => append_i32(out, *v),
-            Self::Stats(nla) => nla.emit(out)?,
-            Self::Map(nla) => nla.emit(out)?,
-            Self::Stats64(nla) => nla.emit(out)?,
+            Self::Stats(nla) => nla.emit_nested(out)?,
+            Self::Map(nla) => nla.emit_nested(out)?,
+            Self::Stats64(nla) => nla.emit_nested(out)?,
             Self::OperState(state) => out.push((*state).into()),
             #[cfg(feature = "link-info")]
-            Self::LinkInfo(nlas) => (nlas).emit(out)?,
-            Self::Xdp(nlas) => (nlas).emit(out)?,
-            Self::PropList(nlas) => (nlas).emit(out)?,
+            Self::LinkInfo(nlas) => (nlas).emit_nested(out)?,
+            Self::Xdp(nlas) => (nlas).emit_nested(out)?,
+            Self::PropList(nlas) => (nlas).emit_nested(out)?,
             #[cfg(feature = "link-af-spec")]
-            Self::AfSpecUnspec(nlas) => (nlas).emit(out)?,
+            Self::AfSpecUnspec(nlas) => (nlas).emit_nested(out)?,
             #[cfg(feature = "link-af-spec")]
-            Self::AfSpecBridge(nlas) => (nlas).emit(out)?,
-            Self::DevlinkPort(nlas) => (nlas).emit(out)?,
-            Self::DpllPin(nlas) => (nlas).emit(out)?,
-            Self::Wireless(v) => v.emit(out)?,
+            Self::AfSpecBridge(nlas) => (nlas).emit_nested(out)?,
+            Self::DevlinkPort(nlas) => (nlas).emit_nested(out)?,
+            Self::DpllPin(nlas) => (nlas).emit_nested(out)?,
+            Self::Wireless(v) => v.emit_nested(out)?,
             Self::ProtoInfoUnknown(attr) | Self::Other(attr) => {
                 append_bytes(out, attr.value())
             }
@@ -384,7 +383,7 @@ impl<'a> ParseableParametrized<NlaBuffer<'a>, AddressFamily> for LinkAttribute {
         interface_family: AddressFamily,
     ) -> Result<Self, DecodeError> {
         let payload = buf.value();
-        Ok(match buf.kind() {
+        Ok(match buf.kind_bare() {
             #[cfg(feature = "link-sriov")]
             IFLA_VFINFO_LIST => {
                 let err = || format!("invalid IFLA_VFINFO_LIST {payload:?}");

@@ -1,11 +1,10 @@
 // SPDX-License-Identifier: MIT
-
 use std::net::Ipv6Addr;
 
 use netlink_packet_core::{
     append_bytes, append_u32, append_u32_be, parse_u32, parse_u32_be,
-    DecodeError, DefaultNla, EncodeError, EncodeErrorKind, ErrorContext, Nla,
-    NlaBuffer, Parseable,
+    DecodeError, DefaultNla, EmitWriter, EncodeError, EncodeErrorKind,
+    ErrorContext, Nla, NlaBuffer, Parseable,
 };
 use zerocopy::{FromBytes, Immutable, IntoBytes, KnownLayout, Unaligned};
 
@@ -83,7 +82,7 @@ pub enum RouteSeg6IpTunnel {
 }
 
 impl Nla for RouteSeg6IpTunnel {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
             RouteSeg6IpTunnel::Seg6(v) => v.emit_value(out)?,
             RouteSeg6IpTunnel::Src(addr) => append_bytes(out, &addr.octets()),
@@ -163,7 +162,7 @@ impl Seg6Header {
 }
 
 impl Nla for Seg6Header {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         // Some sources for understanding the format of Seg6 in Netlink
         //
         // torvalds/linux:
@@ -231,7 +230,7 @@ impl<'a> Parseable<NlaBuffer<'a>> for RouteSeg6IpTunnel {
         buf: &NlaBuffer<'a>,
     ) -> Result<Self, netlink_packet_core::DecodeError> {
         let payload = buf.value();
-        Ok(match buf.kind() {
+        Ok(match buf.kind_bare() {
             SEG6_IPTUNNEL_SRH => {
                 let (raw, _) = Seg6MessageBuffer::ref_from_prefix(payload)
                     .map_err(|_| {

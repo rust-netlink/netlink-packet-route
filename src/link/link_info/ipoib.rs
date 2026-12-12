@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: MIT
-
 use netlink_packet_core::{
-    append_bytes, append_u16, parse_u16, DecodeError, DefaultNla, EncodeError,
-    ErrorContext, Nla, NlaBuffer, Parseable,
+    append_bytes, append_u16, parse_u16, DecodeError, DefaultNla, EmitWriter,
+    EncodeError, ErrorContext, Nla, NlaBuffer, Parseable,
 };
 
 const IFLA_IPOIB_PKEY: u16 = 1;
@@ -19,7 +18,7 @@ pub enum InfoIpoib {
 }
 
 impl Nla for InfoIpoib {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
             Self::Pkey(value) => append_u16(out, *value),
             Self::Mode(value) => append_u16(out, (*value).into()),
@@ -42,7 +41,7 @@ impl Nla for InfoIpoib {
 impl<'a> Parseable<NlaBuffer<'a>> for InfoIpoib {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
-        Ok(match buf.kind() {
+        Ok(match buf.kind_bare() {
             IFLA_IPOIB_PKEY => Self::Pkey(
                 parse_u16(payload).context("invalid IFLA_IPOIB_PKEY value")?,
             ),

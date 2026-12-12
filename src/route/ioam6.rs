@@ -1,11 +1,10 @@
 // SPDX-License-Identifier: MIT
-
 use std::{fmt::Debug, net::Ipv6Addr};
 
 use netlink_packet_core::{
     append_bytes, append_u16_be, append_u32, append_u32_be, parse_u16_be,
-    parse_u32, parse_u32_be, parse_u8, DecodeError, DefaultNla, EncodeError,
-    ErrorContext, Nla, NlaBuffer, Parseable,
+    parse_u32, parse_u32_be, parse_u8, DecodeError, DefaultNla, EmitWriter,
+    EncodeError, ErrorContext, Nla, NlaBuffer, Parseable,
 };
 
 use crate::ip::parse_ipv6_addr;
@@ -82,7 +81,7 @@ pub struct Ioam6TraceHdr {
 }
 
 impl Nla for Ioam6TraceHdr {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         append_u16_be(out, self.namespace_id);
         out.push(((self.nodelen & 0x1f) << 3) | (u8::from(self.overflow) << 2));
         out.push(self.remlen & 0x7f);
@@ -154,7 +153,7 @@ impl std::fmt::Display for RouteIoam6Tunnel {
 }
 
 impl Nla for RouteIoam6Tunnel {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
             Self::Unspecified => {}
             Self::Mode(mode) => out.push(u8::from(*mode)),
@@ -185,7 +184,7 @@ impl Nla for RouteIoam6Tunnel {
 impl<'a> Parseable<NlaBuffer<'a>> for RouteIoam6Tunnel {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
-        Ok(match buf.kind() {
+        Ok(match buf.kind_bare() {
             IOAM6_IPTUNNEL_UNSPEC => Self::Unspecified,
             IOAM6_IPTUNNEL_MODE => Self::Mode(Ioam6Mode::from(
                 parse_u8(payload).context("invalid IOAM6_IPTUNNEL_MODE")?,

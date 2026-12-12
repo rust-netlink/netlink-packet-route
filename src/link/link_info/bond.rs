@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: MIT
-
 use std::{
     net::{IpAddr, Ipv4Addr, Ipv6Addr},
     ops::Deref,
@@ -7,8 +6,8 @@ use std::{
 
 use netlink_packet_core::{
     append_bytes, append_u16, append_u32, parse_ip, parse_mac, parse_u16,
-    parse_u32, parse_u8, DecodeError, DefaultNla, Emitable, EncodeError,
-    ErrorContext, Nla, NlaBuffer, Parseable,
+    parse_u32, parse_u8, DecodeError, DefaultNla, EmitWriter, Emitable,
+    EncodeError, ErrorContext, Nla, NlaBuffer, Parseable,
 };
 
 const IFLA_BOND_AD_INFO_AGGREGATOR: u16 = 1;
@@ -98,7 +97,7 @@ pub enum BondAdInfo {
 }
 
 impl Nla for BondAdInfo {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
             Self::Aggregator(d)
             | Self::NumPorts(d)
@@ -125,7 +124,7 @@ impl Nla for BondAdInfo {
 impl<'a> Parseable<NlaBuffer<'a>> for BondAdInfo {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
-        Ok(match buf.kind() {
+        Ok(match buf.kind_bare() {
             IFLA_BOND_AD_INFO_AGGREGATOR => Self::Aggregator(
                 parse_u16(payload)
                     .context("invalid IFLA_BOND_AD_INFO_AGGREGATOR value")?,
@@ -147,7 +146,7 @@ impl<'a> Parseable<NlaBuffer<'a>> for BondAdInfo {
                     .context("invalid IFLA_BOND_AD_INFO_PARTNER_MAC value")?,
             ),
             _ => Self::Other(DefaultNla::parse(buf).with_context(|| {
-                format!("invalid NLA for {}: {payload:?}", buf.kind())
+                format!("invalid NLA for {}: {payload:?}", buf.kind_bare())
             })?),
         })
     }
@@ -628,7 +627,7 @@ impl From<&Vec<Ipv6Addr>> for BondIpAddrNlaList {
 }
 
 impl Nla for BondIpAddrNla {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self.addr {
             IpAddr::V4(addr) => append_bytes(out, &addr.octets()),
             IpAddr::V6(addr) => append_bytes(out, &addr.octets()),
@@ -883,7 +882,7 @@ pub enum InfoBond {
 }
 
 impl Nla for InfoBond {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
             Self::Mode(value) => {
                 out.push((*value).into());
@@ -957,12 +956,12 @@ impl Nla for InfoBond {
                 Ok(())
             }
             Self::ArpIpTarget(addrs) => {
-                (BondIpAddrNlaList::from(addrs).as_slice()).emit(out)
+                (BondIpAddrNlaList::from(addrs).as_slice()).emit_nested(out)
             }
             Self::NsIp6Target(addrs) => {
-                (BondIpAddrNlaList::from(addrs).as_slice()).emit(out)
+                (BondIpAddrNlaList::from(addrs).as_slice()).emit_nested(out)
             }
-            Self::AdInfo(infos) => (infos.as_slice()).emit(out),
+            Self::AdInfo(infos) => (infos.as_slice()).emit_nested(out),
             Self::Other(v) => {
                 append_bytes(out, v.value());
                 Ok(())
@@ -1014,7 +1013,7 @@ impl Nla for InfoBond {
 impl<'a> Parseable<NlaBuffer<'a>> for InfoBond {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
-        Ok(match buf.kind() {
+        Ok(match buf.kind_bare() {
             IFLA_BOND_MODE => Self::Mode(
                 parse_u8(payload)
                     .context("invalid IFLA_BOND_MODE value")?
@@ -1187,7 +1186,7 @@ impl<'a> Parseable<NlaBuffer<'a>> for InfoBond {
                     > 0,
             ),
             _ => Self::Other(DefaultNla::parse(buf).with_context(|| {
-                format!("invalid NLA for {}: {payload:?}", buf.kind())
+                format!("invalid NLA for {}: {payload:?}", buf.kind_bare())
             })?),
         })
     }

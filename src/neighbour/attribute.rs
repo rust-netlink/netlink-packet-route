@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: MIT
-
 use netlink_packet_core::{
     append_bytes, append_u16, append_u16_be, append_u32, parse_u16,
-    parse_u16_be, parse_u32, DecodeError, DefaultNla, Emitable, EncodeError,
-    ErrorContext, Nla, NlaBuffer, Parseable, ParseableParametrized,
+    parse_u16_be, parse_u32, DecodeError, DefaultNla, EmitWriter, Emitable,
+    EncodeError, ErrorContext, Nla, NlaBuffer, Parseable,
+    ParseableParametrized,
 };
 
 use super::{NeighbourAddress, NeighbourCacheInfo, NeighbourExtFlags};
@@ -46,14 +46,14 @@ pub enum NeighbourAttribute {
 }
 
 impl Nla for NeighbourAttribute {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
-            Self::Destination(v) => v.emit(out),
+            Self::Destination(v) => v.emit_nested(out),
             Self::LinkLayerAddress(bytes) => {
                 append_bytes(out, bytes.as_slice());
                 Ok(())
             }
-            Self::CacheInfo(v) => v.emit(out),
+            Self::CacheInfo(v) => v.emit_nested(out),
             Self::Vlan(value) => {
                 append_u16(out, *value);
                 Ok(())
@@ -75,7 +75,7 @@ impl Nla for NeighbourAttribute {
                 append_u32(out, v.bits());
                 Ok(())
             }
-            Self::Protocol(v) => v.emit(out),
+            Self::Protocol(v) => v.emit_nested(out),
             Self::Other(attr) => {
                 append_bytes(out, attr.value());
                 Ok(())
@@ -111,7 +111,7 @@ impl<'a> ParseableParametrized<NlaBuffer<'a>, AddressFamily>
         address_family: AddressFamily,
     ) -> Result<Self, DecodeError> {
         let payload = buf.value();
-        Ok(match buf.kind() {
+        Ok(match buf.kind_bare() {
             NDA_DST => Self::Destination(
                 NeighbourAddress::parse_with_param(address_family, payload)
                     .with_context(|| {

@@ -1,10 +1,9 @@
 // SPDX-License-Identifier: MIT
-
 use std::{mem::size_of, net::Ipv6Addr};
 
 use netlink_packet_core::{
     append_bytes, append_u32, parse_u32, parse_u8, DecodeError, DefaultNla,
-    Emitable, EncodeError, ErrorContext, Nla, NlaBuffer, Parseable,
+    EmitWriter, Emitable, EncodeError, ErrorContext, Nla, NlaBuffer, Parseable,
 };
 
 use super::super::{
@@ -40,14 +39,14 @@ pub enum AfSpecInet6 {
 }
 
 impl Nla for AfSpecInet6 {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match *self {
             Self::Flags(ref value) => append_u32(out, value.bits()),
             Self::RaMtu(ref value) => append_u32(out, *value),
-            Self::CacheInfo(ref v) => v.emit(out)?,
-            Self::DevConf(ref v) => v.emit(out)?,
-            Self::Stats(ref v) => v.emit(out)?,
-            Self::Icmp6Stats(ref v) => v.emit(out)?,
+            Self::CacheInfo(ref v) => v.emit_nested(out)?,
+            Self::DevConf(ref v) => v.emit_nested(out)?,
+            Self::Stats(ref v) => v.emit_nested(out)?,
+            Self::Icmp6Stats(ref v) => v.emit_nested(out)?,
             Self::Token(v) => append_bytes(out, &v.octets()),
             Self::AddrGenMode(ref v) => out.push(v.into()),
             Self::Other(ref nla) => append_bytes(out, nla.value()),
@@ -73,7 +72,7 @@ impl Nla for AfSpecInet6 {
 impl<'a> Parseable<NlaBuffer<'a>> for AfSpecInet6 {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
-        Ok(match buf.kind() {
+        Ok(match buf.kind_bare() {
             IFLA_INET6_FLAGS => Self::Flags(Inet6IfaceFlags::from_bits_retain(
                 parse_u32(payload).context("invalid IFLA_INET6_FLAGS value")?,
             )),

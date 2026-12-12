@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: MIT
-
 use netlink_packet_core::{
-    DecodeError, Emitable, EncodeError, ErrorContext, Parseable,
+    DecodeError, EmitWriter, Emitable, EncodeError, ErrorContext, Parseable,
     ParseableParametrized,
 };
 
@@ -18,9 +17,9 @@ pub struct RouteMessage {
 }
 
 impl Emitable for RouteMessage {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
-        self.header.emit(out)?;
-        self.attributes.emit(out)
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
+        self.header.emit_nested(out)?;
+        self.attributes.emit_nested(out)
     }
 }
 

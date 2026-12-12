@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: MIT
-
 use netlink_packet_core::{
     append_bytes, append_i32, append_u16, append_u32, parse_i32, parse_mac,
-    parse_u16, parse_u32, DecodeError, DefaultNla, Emitable, EncodeError,
-    ErrorContext, Nla, NlaBuffer, Parseable,
+    parse_u16, parse_u32, DecodeError, DefaultNla, EmitWriter, Emitable,
+    EncodeError, ErrorContext, Nla, NlaBuffer, Parseable,
 };
 
 const IFLA_MACVLAN_MODE: u16 = 1;
@@ -72,13 +71,13 @@ pub enum InfoMacVlan {
 }
 
 impl Nla for InfoMacVlan {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
             Self::Mode(value) => append_u32(out, (*value).into()),
             Self::Flags(value) => append_u16(out, value.bits()),
             Self::MacAddrMode(value) => append_u32(out, (*value).into()),
             Self::MacAddr(bytes) => append_bytes(out, bytes),
-            Self::MacAddrData(ref nlas) => (nlas).emit(out)?,
+            Self::MacAddrData(ref nlas) => (nlas).emit_nested(out)?,
             Self::MacAddrCount(value) => append_u32(out, *value),
             Self::BcQueueLen(value) => append_u32(out, *value),
             Self::BcQueueLenUsed(value) => append_u32(out, *value),
@@ -107,7 +106,7 @@ impl Nla for InfoMacVlan {
 impl<'a> Parseable<NlaBuffer<'a>> for InfoMacVlan {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
-        Ok(match buf.kind() {
+        Ok(match buf.kind_bare() {
             IFLA_MACVLAN_MODE => Self::Mode(
                 parse_u32(payload)
                     .context("invalid IFLA_MACVLAN_MODE value")?
@@ -175,13 +174,13 @@ pub enum InfoMacVtap {
 }
 
 impl Nla for InfoMacVtap {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
             Self::Mode(value) => append_u32(out, (*value).into()),
             Self::Flags(value) => append_u16(out, value.bits()),
             Self::MacAddrMode(value) => append_u32(out, (*value).into()),
             Self::MacAddr(bytes) => append_bytes(out, bytes),
-            Self::MacAddrData(ref nlas) => (nlas).emit(out)?,
+            Self::MacAddrData(ref nlas) => (nlas).emit_nested(out)?,
             Self::MacAddrCount(value) => append_u32(out, *value),
             Self::BcQueueLen(value) => append_u32(out, *value),
             Self::BcQueueLenUsed(value) => append_u32(out, *value),
@@ -210,7 +209,7 @@ impl Nla for InfoMacVtap {
 impl<'a> Parseable<NlaBuffer<'a>> for InfoMacVtap {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
-        Ok(match buf.kind() {
+        Ok(match buf.kind_bare() {
             IFLA_MACVLAN_MODE => Self::Mode(
                 parse_u32(payload)
                     .context("invalid IFLA_MACVLAN_MODE value")?

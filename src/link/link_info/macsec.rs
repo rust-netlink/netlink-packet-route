@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: MIT
-
 use netlink_packet_core::{
     append_bytes, append_u16_be, append_u32, append_u64, parse_u16_be,
-    parse_u32, parse_u64, parse_u8, DecodeError, DefaultNla, EncodeError,
-    ErrorContext, Nla, NlaBuffer, Parseable,
+    parse_u32, parse_u64, parse_u8, DecodeError, DefaultNla, EmitWriter,
+    EncodeError, ErrorContext, Nla, NlaBuffer, Parseable,
 };
 
 const IFLA_MACSEC_SCI: u16 = 1;
@@ -156,7 +155,7 @@ pub enum InfoMacSec {
 }
 
 impl Nla for InfoMacSec {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
             Self::Sci(value) => append_u64(out, *value),
             Self::CipherSuite(value) => append_u64(out, (*value).into()),
@@ -200,7 +199,7 @@ impl Nla for InfoMacSec {
 impl<'a> Parseable<NlaBuffer<'a>> for InfoMacSec {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
-        Ok(match buf.kind() {
+        Ok(match buf.kind_bare() {
             IFLA_MACSEC_SCI => Self::Sci(
                 parse_u64(payload).context("invalid IFLA_MACSEC_SCI value")?,
             ),

@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: MIT
-
 use netlink_packet_core::{
-    append_bytes, append_u32, parse_u32, DecodeError, DefaultNla, EncodeError,
-    ErrorContext, Nla, NlaBuffer, Parseable,
+    append_bytes, append_u32, parse_u32, DecodeError, DefaultNla, EmitWriter,
+    EncodeError, ErrorContext, Nla, NlaBuffer, Parseable,
 };
 
 const IFLA_XFRM_LINK: u16 = 1;
@@ -17,7 +16,7 @@ pub enum InfoXfrm {
 }
 
 impl Nla for InfoXfrm {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
             Self::Link(value) => append_u32(out, *value),
             Self::IfId(value) => append_u32(out, *value),
@@ -38,7 +37,7 @@ impl Nla for InfoXfrm {
 impl<'a> Parseable<NlaBuffer<'a>> for InfoXfrm {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
-        Ok(match buf.kind() {
+        Ok(match buf.kind_bare() {
             IFLA_XFRM_LINK => Self::Link(
                 parse_u32(payload).context("invalid IFLA_XFRM_LINK value")?,
             ),

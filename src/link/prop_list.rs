@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: MIT
-
 use netlink_packet_core::{
-    append_bytes, parse_string, DecodeError, DefaultNla, EncodeError,
-    ErrorContext, Nla, NlaBuffer, Parseable,
+    append_bytes, parse_string, DecodeError, DefaultNla, EmitWriter,
+    EncodeError, ErrorContext, Nla, NlaBuffer, Parseable,
 };
 
 const IFLA_ALT_IFNAME: u16 = 53;
@@ -15,7 +14,7 @@ pub enum Prop {
 }
 
 impl Nla for Prop {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
             Self::AltIfName(ref string) => {
                 append_bytes(out, string.as_bytes());
@@ -37,7 +36,7 @@ impl Nla for Prop {
 impl<'a> Parseable<NlaBuffer<'a>> for Prop {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
-        Ok(match buf.kind() {
+        Ok(match buf.kind_bare() {
             IFLA_ALT_IFNAME => Prop::AltIfName(
                 parse_string(payload)
                     .context("invalid IFLA_ALT_IFNAME value")?,

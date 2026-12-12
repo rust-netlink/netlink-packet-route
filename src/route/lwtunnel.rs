@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: MIT
-
 use std::{
     fmt::Debug,
     net::{Ipv4Addr, Ipv6Addr},
@@ -8,7 +7,7 @@ use std::{
 use netlink_packet_core::{
     append_bytes, append_u16, append_u16_be, append_u32, append_u64_be,
     parse_u16_be, parse_u32, parse_u64_be, parse_u8, DecodeError, DefaultNla,
-    Emitable, EncodeError, ErrorContext, Nla, NlaBuffer, Parseable,
+    EmitWriter, Emitable, EncodeError, ErrorContext, Nla, NlaBuffer, Parseable,
     ParseableParametrized, NLA_F_NESTED,
 };
 
@@ -114,7 +113,7 @@ impl From<RouteLwEnCapType> for u16 {
 }
 
 impl Emitable for RouteLwEnCapType {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         append_u16(out, u16::from(*self));
         Ok(())
     }
@@ -205,7 +204,7 @@ impl std::fmt::Display for RouteIpTunnel {
 }
 
 impl Nla for RouteIpTunnel {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
             Self::Unspecified => {}
             Self::Id(id) => append_u64_be(out, *id),
@@ -214,7 +213,7 @@ impl Nla for RouteIpTunnel {
             }
             Self::Ttl(value) | Self::Tos(value) => out.push(*value),
             Self::Flags(flags) => append_u16_be(out, flags.bits()),
-            Self::Opts(opts) => (opts).emit(out)?,
+            Self::Opts(opts) => (opts).emit_nested(out)?,
             Self::Other(other) => append_bytes(out, other.value()),
         }
         Ok(())
@@ -238,7 +237,7 @@ impl Nla for RouteIpTunnel {
 impl<'a> Parseable<NlaBuffer<'a>> for RouteIpTunnel {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
-        Ok(match buf.kind() {
+        Ok(match buf.kind_bare() {
             LWTUNNEL_IP_UNSPEC => Self::Unspecified,
             LWTUNNEL_IP_ID => Self::Id(
                 parse_u64_be(payload)
@@ -336,7 +335,7 @@ impl std::fmt::Display for RouteIp6Tunnel {
 }
 
 impl Nla for RouteIp6Tunnel {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
             Self::Unspecified => {}
             Self::Id(id) => append_u64_be(out, *id),
@@ -345,7 +344,7 @@ impl Nla for RouteIp6Tunnel {
             }
             Self::Hoplimit(value) | Self::Tc(value) => out.push(*value),
             Self::Flags(flags) => append_u16_be(out, flags.bits()),
-            Self::Opts(opts) => (opts).emit(out)?,
+            Self::Opts(opts) => (opts).emit_nested(out)?,
             Self::Other(other) => append_bytes(out, other.value()),
         }
         Ok(())
@@ -369,7 +368,7 @@ impl Nla for RouteIp6Tunnel {
 impl<'a> Parseable<NlaBuffer<'a>> for RouteIp6Tunnel {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
-        Ok(match buf.kind() {
+        Ok(match buf.kind_bare() {
             LWTUNNEL_IP6_UNSPEC => Self::Unspecified,
             LWTUNNEL_IP6_ID => Self::Id(
                 parse_u64_be(payload)
@@ -438,7 +437,7 @@ impl std::fmt::Display for RouteXfrmTunnel {
 }
 
 impl Nla for RouteXfrmTunnel {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
             Self::Unspecified => {}
             Self::IfId(value) | Self::Link(value) => append_u32(out, *value),
@@ -460,7 +459,7 @@ impl Nla for RouteXfrmTunnel {
 impl<'a> Parseable<NlaBuffer<'a>> for RouteXfrmTunnel {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
-        Ok(match buf.kind() {
+        Ok(match buf.kind_bare() {
             LWT_XFRM_UNSPEC => Self::Unspecified,
             LWT_XFRM_IF_ID => Self::IfId(
                 parse_u32(payload).context("invalid LWT_XFRM_IF_ID value")?,
@@ -474,7 +473,7 @@ impl<'a> Parseable<NlaBuffer<'a>> for RouteXfrmTunnel {
 }
 
 impl Nla for RouteLwTunnelEncap {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
             Self::Mpls(v) => v.emit_value(out)?,
             Self::Seg6(v) => v.emit_value(out)?,

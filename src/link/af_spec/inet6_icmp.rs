@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: MIT
-
 use std::mem::size_of;
 
-use netlink_packet_core::{append_bytes, DecodeError, Emitable, EncodeError};
+use netlink_packet_core::{
+    append_bytes, DecodeError, EmitWriter, Emitable, EncodeError,
+};
 use zerocopy::{FromBytes, Immutable, IntoBytes, KnownLayout, Unaligned};
 
 #[derive(Clone, Copy, Eq, PartialEq, Debug, Default)]
@@ -75,7 +76,7 @@ impl From<&Icmp6Stats> for Icmp6StatsBuffer {
 }
 
 impl Emitable for Icmp6Stats {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         let raw = Icmp6StatsBuffer::from(self);
         append_bytes(out, raw.as_bytes());
         Ok(())

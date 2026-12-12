@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: MIT
-
 use std::net::Ipv4Addr;
 
 use netlink_packet_core::{
     append_bytes, append_u16, append_u16_be, append_u32, append_u32_be,
     parse_u16, parse_u16_be, parse_u32, parse_u32_be, parse_u8, DecodeError,
-    DefaultNla, EncodeError, ErrorContext, Nla, NlaBuffer, Parseable,
+    DefaultNla, EmitWriter, EncodeError, ErrorContext, Nla, NlaBuffer,
+    Parseable,
 };
 
 use super::{
@@ -50,7 +50,7 @@ pub enum InfoGre {
 }
 
 impl Nla for InfoGre {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
             Self::Link(id) => {
                 append_u32(out, *id);
@@ -146,7 +146,7 @@ impl Nla for InfoGre {
 impl<'a> Parseable<NlaBuffer<'a>> for InfoGre {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
-        Ok(match buf.kind() {
+        Ok(match buf.kind_bare() {
             IFLA_GRE_LINK => Self::Link(
                 parse_u32(payload).context("invalid IFLA_GRE_LINK value")?,
             ),

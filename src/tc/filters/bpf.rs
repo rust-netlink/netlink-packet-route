@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: MIT
-
 use netlink_packet_core::{
     append_bytes, append_u32, parse_string, parse_u32, DecodeError, DefaultNla,
-    EncodeError, ErrorContext as _, Nla, NlaBuffer, Parseable,
+    EmitWriter, EncodeError, ErrorContext as _, Nla, NlaBuffer, Parseable,
 };
 
 use crate::tc::{TcHandle, TcU32OptionFlags};
@@ -40,7 +39,7 @@ pub enum TcFilterBpfOption {
 }
 
 impl Nla for TcFilterBpfOption {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
             Self::ClassId(i) => append_u32(out, (*i).into()),
             Self::ProgFd(fd) => append_u32(out, *fd),
@@ -74,7 +73,7 @@ impl Nla for TcFilterBpfOption {
 impl<'a> Parseable<NlaBuffer<'a>> for TcFilterBpfOption {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
-        Ok(match buf.kind() {
+        Ok(match buf.kind_bare() {
             TCA_BPF_CLASSID => Self::ClassId(
                 parse_u32(payload)
                     .context("failed to parse TCA_BPF_CLASSID")?

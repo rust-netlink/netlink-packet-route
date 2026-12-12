@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: MIT
-
 use netlink_packet_core::{
-    append_bytes, DecodeError, DefaultNla, Emitable, EncodeError, ErrorContext,
-    Nla, NlaBuffer, Parseable,
+    append_bytes, DecodeError, DefaultNla, EmitWriter, Emitable, EncodeError,
+    ErrorContext, Nla, NlaBuffer, Parseable,
 };
 
 use crate::link::{
@@ -19,7 +18,7 @@ pub(crate) struct VecLinkVfInfo(pub(crate) Vec<LinkVfInfo>);
 impl<'a> Parseable<NlaBuffer<'a>> for VecLinkVfInfo {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         Ok(Self(buf.parse_nlas_with(|nla| {
-            if nla.kind() == IFLA_VF_INFO {
+            if nla.kind_bare() == IFLA_VF_INFO {
                 Ok(Some(LinkVfInfo::parse(&nla)?))
             } else {
                 log::warn!(
@@ -38,8 +37,8 @@ impl<'a> Parseable<NlaBuffer<'a>> for VecLinkVfInfo {
 pub struct LinkVfInfo(pub Vec<VfInfo>);
 
 impl Nla for LinkVfInfo {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
-        self.0.emit(out)
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
+        self.0.emit_nested(out)
     }
 
     fn kind(&self) -> u16 {
@@ -93,21 +92,21 @@ pub enum VfInfo {
 }
 
 impl Nla for VfInfo {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
-            Self::Mac(v) => v.emit(out)?,
-            Self::Vlan(v) => v.emit(out)?,
-            Self::Broadcast(v) => v.emit(out)?,
-            Self::Rate(v) => v.emit(out)?,
-            Self::TxRate(v) => v.emit(out)?,
-            Self::SpoofCheck(v) => v.emit(out)?,
-            Self::LinkState(v) => v.emit(out)?,
-            Self::RssQueryEn(v) => v.emit(out)?,
-            Self::Trust(v) => v.emit(out)?,
-            Self::IbNodeGuid(v) => v.emit(out)?,
-            Self::IbPortGuid(v) => v.emit(out)?,
-            Self::VlanList(v) => (v).emit(out)?,
-            Self::Stats(v) => (v).emit(out)?,
+            Self::Mac(v) => v.emit_nested(out)?,
+            Self::Vlan(v) => v.emit_nested(out)?,
+            Self::Broadcast(v) => v.emit_nested(out)?,
+            Self::Rate(v) => v.emit_nested(out)?,
+            Self::TxRate(v) => v.emit_nested(out)?,
+            Self::SpoofCheck(v) => v.emit_nested(out)?,
+            Self::LinkState(v) => v.emit_nested(out)?,
+            Self::RssQueryEn(v) => v.emit_nested(out)?,
+            Self::Trust(v) => v.emit_nested(out)?,
+            Self::IbNodeGuid(v) => v.emit_nested(out)?,
+            Self::IbPortGuid(v) => v.emit_nested(out)?,
+            Self::VlanList(v) => (v).emit_nested(out)?,
+            Self::Stats(v) => (v).emit_nested(out)?,
             Self::Other(attr) => append_bytes(out, attr.value()),
         }
         Ok(())
@@ -136,7 +135,7 @@ impl Nla for VfInfo {
 impl<'a> Parseable<NlaBuffer<'a>> for VfInfo {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
-        Ok(match buf.kind() {
+        Ok(match buf.kind_bare() {
             IFLA_VF_MAC => {
                 Self::Mac(VfInfoMac::parse(payload).with_context(|| {
                     format!("invalid IFLA_VF_MAC {payload:?}")

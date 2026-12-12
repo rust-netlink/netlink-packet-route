@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: MIT
-
 use netlink_packet_core::{
-    append_bytes, append_u16, parse_u16, DecodeError, DefaultNla, EncodeError,
-    ErrorContext, Nla, NlaBuffer, Parseable,
+    append_bytes, append_u16, parse_u16, DecodeError, DefaultNla, EmitWriter,
+    EncodeError, ErrorContext, Nla, NlaBuffer, Parseable,
 };
 
 const IFLA_IPVLAN_MODE: u16 = 1;
@@ -17,7 +16,7 @@ pub enum InfoIpVlan {
 }
 
 impl Nla for InfoIpVlan {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
             Self::Mode(value) => append_u16(out, (*value).into()),
             Self::Flags(f) => append_u16(out, f.bits()),
@@ -38,7 +37,7 @@ impl Nla for InfoIpVlan {
 impl<'a> Parseable<NlaBuffer<'a>> for InfoIpVlan {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
-        Ok(match buf.kind() {
+        Ok(match buf.kind_bare() {
             IFLA_IPVLAN_MODE => Self::Mode(
                 parse_u16(payload)
                     .context("invalid IFLA_IPVLAN_MODE value")?
@@ -64,7 +63,7 @@ pub enum InfoIpVtap {
 }
 
 impl Nla for InfoIpVtap {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
             Self::Mode(value) => append_u16(out, (*value).into()),
             Self::Flags(f) => append_u16(out, f.bits()),
@@ -85,7 +84,7 @@ impl Nla for InfoIpVtap {
 impl<'a> Parseable<NlaBuffer<'a>> for InfoIpVtap {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
-        Ok(match buf.kind() {
+        Ok(match buf.kind_bare() {
             IFLA_IPVLAN_MODE => Self::Mode(
                 parse_u16(payload)
                     .context("invalid IFLA_IPVLAN_MODE value")?

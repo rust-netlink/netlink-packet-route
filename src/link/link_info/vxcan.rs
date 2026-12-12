@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: MIT
-
 use netlink_packet_core::{
-    append_bytes, DecodeError, DefaultNla, Emitable, EncodeError, ErrorContext,
-    Nla, NlaBuffer, Parseable,
+    append_bytes, DecodeError, DefaultNla, EmitWriter, Emitable, EncodeError,
+    ErrorContext, Nla, NlaBuffer, Parseable,
 };
 
 use super::super::LinkMessage;
@@ -20,9 +19,9 @@ pub enum InfoVxcan {
 }
 
 impl Nla for InfoVxcan {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match *self {
-            Self::Peer(ref message) => message.emit(out)?,
+            Self::Peer(ref message) => message.emit_nested(out)?,
             Self::Other(ref attr) => append_bytes(out, attr.value()),
         }
         Ok(())
@@ -39,7 +38,7 @@ impl Nla for InfoVxcan {
 impl<'a> Parseable<NlaBuffer<'a>> for InfoVxcan {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
-        Ok(match buf.kind() {
+        Ok(match buf.kind_bare() {
             VXCAN_INFO_PEER => {
                 let err = "failed to parse vxcan link info";
                 Self::Peer(LinkMessage::parse(payload).context(err)?)

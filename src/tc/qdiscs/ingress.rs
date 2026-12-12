@@ -1,11 +1,9 @@
 // SPDX-License-Identifier: MIT
-
-use netlink_packet_core::ErrorContext;
 // Currently, the qdisc ingress does not have any attribute, kernel
 // just start a empty nla_nest. This is just a place holder
 use netlink_packet_core::{
-    append_bytes, DecodeError, DefaultNla, EncodeError, Nla, NlaBuffer,
-    Parseable,
+    append_bytes, DecodeError, DefaultNla, EmitWriter, EncodeError,
+    ErrorContext, Nla, NlaBuffer, Parseable,
 };
 
 #[derive(Debug, PartialEq, Eq, Clone)]
@@ -23,7 +21,7 @@ impl TcQdiscIngress {
 }
 
 impl Nla for TcQdiscIngressOption {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
             Self::Other(attr) => {
                 append_bytes(out, attr.value());

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 use std::mem::size_of;
 
-use netlink_packet_core::{Nla, NLA_F_NESTED};
+use netlink_packet_core::{EmitWriter, Nla, NLA_F_NESTED};
 
 use crate::link::{af_spec::InetDevConfBuffer, AfSpecInet, InetDevConf};
 
@@ -16,7 +16,8 @@ fn test_devconf_request_emit_forwarding_on() {
 
     let req = AfSpecInet::DevConfRequest(conf);
     let mut buf = Vec::new();
-    req.emit_value(&mut buf).unwrap();
+    let mut writer = EmitWriter::new(&mut buf);
+    req.emit_value(&mut writer).unwrap();
     let val_len = buf.len();
 
     // Reference bytes captured from iproute2 `ip link set ... inet forwarding
@@ -35,7 +36,8 @@ fn test_devconf_request_emit_rp_filter() {
 
     let req = AfSpecInet::DevConfRequest(conf);
     let mut buf = Vec::new();
-    req.emit_value(&mut buf).unwrap();
+    let mut writer = EmitWriter::new(&mut buf);
+    req.emit_value(&mut writer).unwrap();
     let val_len = buf.len();
 
     // Nested NLA entry: len=8, type=IPV4_DEVCONF_RP_FILTER(8), val=2
@@ -61,7 +63,8 @@ fn test_devconf_flat_emit_forwarding_on() {
 
     let req = AfSpecInet::DevConf(conf);
     let mut buf = Vec::new();
-    req.emit_value(&mut buf).unwrap();
+    let mut writer = EmitWriter::new(&mut buf);
+    req.emit_value(&mut writer).unwrap();
     let val_len = buf.len();
 
     // Flat buffer: 132 bytes, first 4 bytes = forwarding=1

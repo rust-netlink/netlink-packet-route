@@ -1,10 +1,9 @@
 // SPDX-License-Identifier: MIT
-
 use std::mem::size_of;
 
 use netlink_packet_core::{
-    append_bytes, DecodeError, DefaultNla, Emitable, EncodeError, ErrorContext,
-    Nla, NlaBuffer, Parseable, NLA_F_NESTED,
+    append_bytes, DecodeError, DefaultNla, EmitWriter, Emitable, EncodeError,
+    ErrorContext, Nla, NlaBuffer, Parseable, NLA_F_NESTED,
 };
 use zerocopy::{FromBytes, Immutable, IntoBytes, KnownLayout, Unaligned};
 
@@ -64,9 +63,9 @@ pub enum AfSpecInet {
 }
 
 impl Nla for AfSpecInet {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match *self {
-            Self::DevConf(ref c) => c.emit(out),
+            Self::DevConf(ref c) => c.emit_nested(out),
             Self::DevConfRequest(ref c) => emit_devconf_nested(out, c),
             Self::Other(ref nla) => {
                 append_bytes(out, nla.value());
@@ -87,7 +86,7 @@ impl Nla for AfSpecInet {
 impl<'a> Parseable<NlaBuffer<'a>> for AfSpecInet {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
-        Ok(match buf.kind() {
+        Ok(match buf.kind_bare() {
             IFLA_INET_CONF => Self::DevConf(InetDevConf::parse(
                 expand_buffer_if_small(
                     payload,
@@ -104,7 +103,7 @@ impl<'a> Parseable<NlaBuffer<'a>> for AfSpecInet {
 }
 
 fn emit_devconf_nested(
-    out: &mut Vec<u8>,
+    out: &mut EmitWriter<'_>,
     conf: &InetDevConf,
 ) -> Result<(), EncodeError> {
     let entries = devconf_entries(conf);
@@ -113,7 +112,7 @@ fn emit_devconf_nested(
             continue;
         }
         let nla = DefaultNla::new(kind, (val as u32).to_ne_bytes().to_vec());
-        nla.emit(out)?;
+        nla.emit_nested(out)?;
     }
     Ok(())
 }
@@ -348,7 +347,7 @@ impl From<&InetDevConf> for InetDevConfBuffer {
 }
 
 impl Emitable for InetDevConf {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         let raw = InetDevConfBuffer::from(self);
         append_bytes(out, raw.as_bytes());
         Ok(())

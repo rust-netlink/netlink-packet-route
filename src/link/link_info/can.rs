@@ -1,10 +1,9 @@
 // SPDX-License-Identifier: MIT
-
 use bitflags::bitflags;
 use netlink_packet_core::{
     append_bytes, append_u16, append_u32, parse_u16, parse_u32, DecodeError,
-    DefaultNla, Emitable, EncodeError, ErrorContext, Nla, NlaBuffer, Parseable,
-    NLA_F_NESTED,
+    DefaultNla, EmitWriter, Emitable, EncodeError, ErrorContext, Nla,
+    NlaBuffer, Parseable, NLA_F_NESTED,
 };
 
 const IFLA_CAN_BITTIMING: u16 = 1;
@@ -52,7 +51,7 @@ pub struct CanBitTiming {
 const CAN_BITTIMING_LEN: usize = 32;
 
 impl Emitable for CanBitTiming {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         append_u32(out, self.bitrate);
         append_u32(out, self.sample_point);
         append_u32(out, self.tq);
@@ -154,7 +153,7 @@ pub struct CanCtrlMode {
 const CAN_CTRLMODE_LEN: usize = 8;
 
 impl Emitable for CanCtrlMode {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         append_u32(out, self.mask.bits());
         append_u32(out, self.flags.bits());
         Ok(())
@@ -193,7 +192,7 @@ pub struct CanClock {
 const CAN_CLOCK_LEN: usize = 4;
 
 impl Emitable for CanClock {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         append_u32(out, self.freq);
         Ok(())
     }
@@ -226,7 +225,7 @@ pub struct CanBerrCounter {
 const CAN_BERR_COUNTER_LEN: usize = 4;
 
 impl Emitable for CanBerrCounter {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         append_u16(out, self.txerr);
         append_u16(out, self.rxerr);
         Ok(())
@@ -271,7 +270,7 @@ pub enum CanTdc {
 }
 
 impl Nla for CanTdc {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
             Self::TdcvMin(v)
             | Self::TdcvMax(v)
@@ -311,7 +310,7 @@ impl Nla for CanTdc {
 impl<'a> Parseable<NlaBuffer<'a>> for CanTdc {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
-        Ok(match buf.kind() {
+        Ok(match buf.kind_bare() {
             IFLA_CAN_TDC_TDCV_MIN => Self::TdcvMin(
                 parse_u32(payload)
                     .context("invalid IFLA_CAN_TDC_TDCV_MIN value")?,
@@ -364,7 +363,7 @@ pub enum CanCtrlModeExt {
 }
 
 impl Nla for CanCtrlModeExt {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
             Self::Supported(v) => {
                 append_u32(out, v.bits());
@@ -388,7 +387,7 @@ impl Nla for CanCtrlModeExt {
 impl<'a> Parseable<NlaBuffer<'a>> for CanCtrlModeExt {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
-        Ok(match buf.kind() {
+        Ok(match buf.kind_bare() {
             IFLA_CAN_CTRLMODE_SUPPORTED => {
                 Self::Supported(CanCtrlModeFlags::from_bits_retain(
                     parse_u32(payload)
@@ -421,13 +420,14 @@ pub struct CanBitTimingConst {
 const CAN_BITTIMING_CONST_LEN: usize = 48;
 
 impl Emitable for CanBitTimingConst {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         let name_bytes = self.name.as_bytes();
         let name_len = name_bytes.len().min(15);
         let start = out.len();
         append_bytes(out, &name_bytes[..name_len]);
         out.push(0);
-        out.resize(start + 16, 0);
+        let padding = start + 16 - out.len();
+        out.append_zeroed(padding);
         append_u32(out, self.tseg1_min);
         append_u32(out, self.tseg1_max);
         append_u32(out, self.tseg2_min);
@@ -562,16 +562,16 @@ pub enum InfoCan {
 }
 
 impl Nla for InfoCan {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
-            Self::BitTiming(v) => v.emit(out),
-            Self::BitTimingConst(v) => v.emit(out),
-            Self::Clock(v) => v.emit(out),
+            Self::BitTiming(v) => v.emit_nested(out),
+            Self::BitTimingConst(v) => v.emit_nested(out),
+            Self::Clock(v) => v.emit_nested(out),
             Self::State(v) => {
                 append_u32(out, (*v).into());
                 Ok(())
             }
-            Self::CtrlMode(v) => v.emit(out),
+            Self::CtrlMode(v) => v.emit_nested(out),
             Self::RestartMs(v) => {
                 append_u32(out, *v);
                 Ok(())
@@ -580,9 +580,9 @@ impl Nla for InfoCan {
                 append_u32(out, *v);
                 Ok(())
             }
-            Self::BerrCounter(v) => v.emit(out),
-            Self::DataBitTiming(v) => v.emit(out),
-            Self::DataBitTimingConst(v) => v.emit(out),
+            Self::BerrCounter(v) => v.emit_nested(out),
+            Self::DataBitTiming(v) => v.emit_nested(out),
+            Self::DataBitTimingConst(v) => v.emit_nested(out),
             Self::Termination(v) => {
                 append_u16(out, *v);
                 Ok(())
@@ -591,8 +591,8 @@ impl Nla for InfoCan {
                 append_u32(out, *v);
                 Ok(())
             }
-            Self::Tdc(nlas) => (nlas.as_slice()).emit(out),
-            Self::CtrlModeExt(nlas) => (nlas.as_slice()).emit(out),
+            Self::Tdc(nlas) => (nlas.as_slice()).emit_nested(out),
+            Self::CtrlModeExt(nlas) => (nlas.as_slice()).emit_nested(out),
             Self::Other(nla) => {
                 append_bytes(out, nla.value());
                 Ok(())
@@ -624,7 +624,7 @@ impl Nla for InfoCan {
 impl<'a> Parseable<NlaBuffer<'a>> for InfoCan {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
-        Ok(match buf.kind() {
+        Ok(match buf.kind_bare() {
             IFLA_CAN_BITTIMING => Self::BitTiming(
                 CanBitTiming::parse(payload)
                     .context("invalid IFLA_CAN_BITTIMING")?,
@@ -703,7 +703,8 @@ mod tests {
     fn test_can_berr_counter_round_trip() {
         let counter = CanBerrCounter::new(3, 7);
         let mut buf = Vec::new();
-        counter.emit_value(&mut buf).unwrap();
+        let mut writer = EmitWriter::new(&mut buf);
+        counter.emit_value(&mut writer).unwrap();
         assert_eq!(buf, [3, 0, 7, 0]);
         assert_eq!(CanBerrCounter::parse(&buf).unwrap(), counter);
     }

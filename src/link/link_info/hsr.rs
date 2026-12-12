@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: MIT
-
 use netlink_packet_core::{
     append_bytes, append_u16, append_u32, parse_mac, parse_u16, parse_u32,
-    parse_u8, DecodeError, DefaultNla, EncodeError, ErrorContext, Nla,
-    NlaBuffer, Parseable,
+    parse_u8, DecodeError, DefaultNla, EmitWriter, EncodeError, ErrorContext,
+    Nla, NlaBuffer, Parseable,
 };
 
 // Kernel constant name is IFLA_HSR_SLAVE1
@@ -74,7 +73,7 @@ pub enum InfoHsr {
 }
 
 impl Nla for InfoHsr {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
             Self::Port1(value)
             | Self::Port2(value)
@@ -127,7 +126,7 @@ impl Nla for InfoHsr {
 impl<'a> Parseable<NlaBuffer<'a>> for InfoHsr {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
-        Ok(match buf.kind() {
+        Ok(match buf.kind_bare() {
             IFLA_HSR_PORT1 => Self::Port1(
                 parse_u32(payload).context("invalid IFLA_HSR_PORT1 value")?,
             ),

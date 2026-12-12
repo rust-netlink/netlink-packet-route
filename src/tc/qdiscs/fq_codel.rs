@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: MIT
-
 use std::mem::size_of;
 
 use netlink_packet_core::{
     append_bytes, append_u32, append_u8, parse_u32, parse_u8, DecodeError,
-    DefaultNla, Emitable, EncodeError, ErrorContext, Nla, NlaBuffer, Parseable,
+    DefaultNla, EmitWriter, Emitable, EncodeError, ErrorContext, Nla,
+    NlaBuffer, Parseable,
 };
 use zerocopy::{FromBytes, Immutable, IntoBytes, KnownLayout, Unaligned};
 
@@ -53,15 +53,15 @@ impl<T: AsRef<[u8]> + ?Sized> Parseable<T> for TcFqCodelXstats {
 }
 
 impl Emitable for TcFqCodelXstats {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
             Self::Qdisc(v) => {
                 append_u32(out, TCA_FQ_CODEL_XSTATS_QDISC);
-                v.emit(out)
+                v.emit_nested(out)
             }
             Self::Class(v) => {
                 append_u32(out, TCA_FQ_CODEL_XSTATS_CLASS);
-                v.emit(out)
+                v.emit_nested(out)
             }
             Self::Other(v) => {
                 append_bytes(out, v.as_slice());
@@ -149,7 +149,7 @@ impl From<&TcFqCodelQdStats> for TcFqCodelQdStatsBuffer {
 }
 
 impl Emitable for TcFqCodelQdStats {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         let raw = TcFqCodelQdStatsBuffer::from(self);
         append_bytes(out, raw.as_bytes());
         Ok(())
@@ -222,7 +222,7 @@ impl From<&TcFqCodelClStats> for TcFqCodelClStatsBuffer {
 }
 
 impl Emitable for TcFqCodelClStats {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         let raw = TcFqCodelClStatsBuffer::from(self);
         append_bytes(out, raw.as_bytes());
         Ok(())
@@ -259,7 +259,7 @@ pub enum TcQdiscFqCodelOption {
 }
 
 impl Nla for TcQdiscFqCodelOption {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
             Self::Target(d)
             | Self::Limit(d)
@@ -299,7 +299,7 @@ impl Nla for TcQdiscFqCodelOption {
 impl<'a> Parseable<NlaBuffer<'a>> for TcQdiscFqCodelOption {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
-        Ok(match buf.kind() {
+        Ok(match buf.kind_bare() {
             TCA_FQ_CODEL_TARGET => Self::Target(
                 parse_u32(payload)
                     .context("failed to parse TCA_FQ_CODEL_TARGET")?,

@@ -2,7 +2,7 @@
 use std::net::Ipv6Addr;
 
 use netlink_packet_core::{
-    Emitable, Nla, NlaBuffer, Parseable, ParseableParametrized,
+    EmitWriter, Emitable, Nla, NlaBuffer, Parseable, ParseableParametrized,
 };
 
 use crate::{
@@ -959,7 +959,8 @@ fn test_parsing_link_bridge_port_group_fwd_mask() {
     );
 
     let mut buf = Vec::new();
-    parsed.emit_value(&mut buf).unwrap();
+    let mut writer = EmitWriter::new(&mut buf);
+    parsed.emit_value(&mut writer).unwrap();
     assert_eq!(buf, raw[4..]);
 }
 

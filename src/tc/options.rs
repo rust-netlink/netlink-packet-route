@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: MIT
-
 use netlink_packet_core::{
-    append_bytes, DecodeError, DefaultNla, EncodeError, ErrorContext, Nla,
-    NlaBuffer, Parseable, ParseableParametrized,
+    append_bytes, DecodeError, DefaultNla, EmitWriter, EncodeError,
+    ErrorContext, Nla, NlaBuffer, Parseable, ParseableParametrized,
 };
 
 use super::{
@@ -29,7 +28,7 @@ pub enum TcOption {
 }
 
 impl Nla for TcOption {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
             Self::FqCodel(u) => u.emit_value(out),
             Self::Ingress(u) => u.emit_value(out),

@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: MIT
-
 use netlink_packet_core::{
     append_bytes, append_u16, append_u32, parse_u16, parse_u32, parse_u8,
-    DecodeError, DefaultNla, Emitable, EncodeError, ErrorContext, Nla,
-    NlaBuffer, Parseable,
+    DecodeError, DefaultNla, EmitWriter, Emitable, EncodeError, ErrorContext,
+    Nla, NlaBuffer, Parseable,
 };
 
 use super::super::LinkMessage;
@@ -207,9 +206,9 @@ pub enum InfoNetkit {
 }
 
 impl Nla for InfoNetkit {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match *self {
-            Self::Peer(ref message) => message.emit(out)?,
+            Self::Peer(ref message) => message.emit_nested(out)?,
             Self::Primary(value) => {
                 out.push(value as u8);
             }
@@ -249,7 +248,7 @@ impl Nla for InfoNetkit {
 impl<'a> Parseable<NlaBuffer<'a>> for InfoNetkit {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
-        Ok(match buf.kind() {
+        Ok(match buf.kind_bare() {
             IFLA_NETKIT_PEER_INFO => {
                 let err = "failed to parse netkit peer info";
                 Self::Peer(LinkMessage::parse(payload).context(err)?)

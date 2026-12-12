@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
-
 use netlink_packet_core::{
-    append_bytes, DecodeError, Emitable, EncodeError, ErrorContext, Parseable,
+    append_bytes, DecodeError, EmitWriter, Emitable, EncodeError, ErrorContext,
+    Parseable,
 };
 use zerocopy::{FromBytes, Immutable, IntoBytes, KnownLayout, Unaligned};
 
@@ -78,7 +78,7 @@ impl From<&AddressHeader> for AddressMessageBuffer {
 }
 
 impl Emitable for AddressHeader {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         let raw = AddressMessageBuffer::from(self);
         append_bytes(out, raw.as_bytes());
         Ok(())
@@ -86,9 +86,9 @@ impl Emitable for AddressHeader {
 }
 
 impl Emitable for AddressMessage {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
-        self.header.emit(out)?;
-        self.attributes.emit(out)?;
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
+        self.header.emit_nested(out)?;
+        self.attributes.emit_nested(out)?;
         Ok(())
     }
 }

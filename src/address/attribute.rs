@@ -1,11 +1,10 @@
 // SPDX-License-Identifier: MIT
-
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
 
 use netlink_packet_core::{
     append_bytes, append_i32, append_u32, parse_i32, parse_string, parse_u32,
-    parse_u8, DecodeError, DefaultNla, Emitable, EncodeError, ErrorContext,
-    Nla, NlaBuffer, Parseable,
+    parse_u8, DecodeError, DefaultNla, EmitWriter, Emitable, EncodeError,
+    ErrorContext, Nla, NlaBuffer, Parseable,
 };
 
 use crate::address::{AddressFlags, CacheInfo};
@@ -49,7 +48,7 @@ pub enum AddressAttribute {
 }
 
 impl Nla for AddressAttribute {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
             Self::Broadcast(ref addr) => append_bytes(out, &addr.octets()),
             Self::Anycast(ref addr) | Self::Multicast(ref addr) => {
@@ -64,7 +63,7 @@ impl Nla for AddressAttribute {
                 out.push(0);
             }
             Self::Flags(ref value) => append_u32(out, value.bits()),
-            Self::CacheInfo(ref attr) => attr.emit(out)?,
+            Self::CacheInfo(ref attr) => attr.emit_nested(out)?,
             Self::RoutePriority(v) => append_u32(out, *v),
             Self::TargetNetNsId(v) => append_i32(out, *v),
             Self::Protocol(v) => out.push(u8::from(*v)),
@@ -94,7 +93,7 @@ impl Nla for AddressAttribute {
 impl<'a> Parseable<NlaBuffer<'a>> for AddressAttribute {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
-        Ok(match buf.kind() {
+        Ok(match buf.kind_bare() {
             IFA_ADDRESS => {
                 if payload.len() == IPV4_ADDR_LEN {
                     let mut data = [0u8; IPV4_ADDR_LEN];

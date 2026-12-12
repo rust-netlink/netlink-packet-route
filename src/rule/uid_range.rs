@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
-
-use netlink_packet_core::{append_u32, DecodeError, Emitable, EncodeError};
+use netlink_packet_core::{
+    append_u32, DecodeError, EmitWriter, Emitable, EncodeError,
+};
 
 const RULE_UID_RANGE_LEN: usize = 8;
 
@@ -32,7 +33,7 @@ impl RuleUidRange {
 }
 
 impl Emitable for RuleUidRange {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         append_u32(out, self.start);
         append_u32(out, self.end);
         Ok(())

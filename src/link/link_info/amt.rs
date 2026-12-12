@@ -1,11 +1,10 @@
 // SPDX-License-Identifier: MIT
-
 use std::net::IpAddr;
 
 use netlink_packet_core::{
     append_bytes, append_u16_be, append_u32, parse_ip, parse_u16_be, parse_u32,
-    DecodeError, DefaultNla, EncodeError, ErrorContext, Nla, NlaBuffer,
-    Parseable,
+    DecodeError, DefaultNla, EmitWriter, EncodeError, ErrorContext, Nla,
+    NlaBuffer, Parseable,
 };
 
 const IFLA_AMT_MODE: u16 = 1;
@@ -86,7 +85,7 @@ pub enum InfoAmt {
 }
 
 impl Nla for InfoAmt {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
             Self::Mode(value) => append_u32(out, (*value).into()),
             Self::Link(value) | Self::MaxTunnels(value) => {
@@ -124,7 +123,7 @@ impl Nla for InfoAmt {
 impl<'a> Parseable<NlaBuffer<'a>> for InfoAmt {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
-        Ok(match buf.kind() {
+        Ok(match buf.kind_bare() {
             IFLA_AMT_MODE => Self::Mode(
                 parse_u32(payload)
                     .context("invalid IFLA_AMT_MODE value")?

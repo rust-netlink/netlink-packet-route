@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: MIT
-
 use netlink_packet_core::{
-    append_bytes, parse_string, DecodeError, Emitable, EncodeError,
+    append_bytes, parse_string, DecodeError, EmitWriter, Emitable, EncodeError,
     ErrorContext, Nla, NlaBuffer, Parseable,
 };
 
@@ -45,7 +44,7 @@ impl std::fmt::Display for InfoPortKind {
 }
 
 impl Nla for InfoPortKind {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         let s = match self {
             Self::Bond => BOND,
             Self::Bridge => BRIDGE,
@@ -65,10 +64,10 @@ impl Nla for InfoPortKind {
 
 impl<'a> Parseable<NlaBuffer<'a>> for InfoPortKind {
     fn parse(buf: &NlaBuffer<'a>) -> Result<InfoPortKind, DecodeError> {
-        if buf.kind() != IFLA_INFO_PORT_KIND {
+        if buf.kind_bare() != IFLA_INFO_PORT_KIND {
             return Err(format!(
                 "failed to parse IFLA_INFO_PORT_KIND: NLA type is {}",
-                buf.kind()
+                buf.kind_bare()
             )
             .into());
         }
@@ -97,12 +96,12 @@ pub enum InfoPortData {
 }
 
 impl Nla for InfoPortData {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
-            Self::BondPort(nlas) => (nlas).emit(out)?,
-            Self::BridgePort(nlas) => (nlas).emit(out)?,
-            Self::VrfPort(nlas) => (nlas).emit(out)?,
-            Self::TeamPort(nlas) => (nlas).emit(out)?,
+            Self::BondPort(nlas) => (nlas).emit_nested(out)?,
+            Self::BridgePort(nlas) => (nlas).emit_nested(out)?,
+            Self::VrfPort(nlas) => (nlas).emit_nested(out)?,
+            Self::TeamPort(nlas) => (nlas).emit_nested(out)?,
             Self::Other(bytes) => append_bytes(out, bytes),
         }
         Ok(())

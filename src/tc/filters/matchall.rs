@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: MIT
-
 /// Matchall filter
 ///
 /// Matches all packets and performs an action on them.
@@ -7,7 +6,7 @@ use netlink_packet_core::{
     append_bytes, append_u32, append_u64, parse_u32, parse_u64, DecodeError,
     DefaultNla, EncodeError, Nla, NlaBuffer, Parseable,
 };
-use netlink_packet_core::{Emitable, ErrorContext};
+use netlink_packet_core::{EmitWriter, Emitable, ErrorContext};
 
 use crate::tc::{TcAction, TcHandle};
 
@@ -34,12 +33,12 @@ pub enum TcFilterMatchAllOption {
 }
 
 impl Nla for TcFilterMatchAllOption {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
-            Self::Pnct(v) => v.emit(out)?,
+            Self::Pnct(v) => v.emit_nested(out)?,
             Self::ClassId(i) => append_u32(out, (*i).into()),
             Self::Flags(i) => append_u32(out, *i),
-            Self::Action(acts) => (acts).emit(out)?,
+            Self::Action(acts) => (acts).emit_nested(out)?,
             Self::Other(attr) => append_bytes(out, attr.value()),
         }
         Ok(())
@@ -59,7 +58,7 @@ impl Nla for TcFilterMatchAllOption {
 impl<'a> Parseable<NlaBuffer<'a>> for TcFilterMatchAllOption {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
-        Ok(match buf.kind() {
+        Ok(match buf.kind_bare() {
             TCA_MATCHALL_CLASSID => Self::ClassId(
                 parse_u32(payload)
                     .context("failed to parse TCA_MATCHALL_CLASSID")?
@@ -111,7 +110,7 @@ impl TcMatchAllPcnt {
 }
 
 impl Emitable for TcMatchAllPcnt {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         append_u64(out, self.rhit);
         Ok(())
     }

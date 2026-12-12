@@ -1,8 +1,6 @@
 // SPDX-License-Identifier: MIT
-
 use std::mem::size_of;
 
-use netlink_packet_core::ErrorContext;
 /// U32 filter
 ///
 /// In its simplest form the U32 filter is a list of records, each
@@ -15,6 +13,7 @@ use netlink_packet_core::{
     parse_u64, DecodeError, DefaultNla, Emitable, EncodeError, Nla, NlaBuffer,
     Parseable,
 };
+use netlink_packet_core::{EmitWriter, ErrorContext};
 use zerocopy::{FromBytes, Immutable, IntoBytes, KnownLayout, Unaligned};
 
 use super::u32_flags::{TcU32OptionFlags, TcU32SelectorFlags};
@@ -58,22 +57,22 @@ pub enum TcFilterU32Option {
 }
 
 impl Nla for TcFilterU32Option {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
-            Self::Police(options) => (options).emit(out)?,
+            Self::Police(options) => (options).emit_nested(out)?,
             Self::Indev(name) => {
                 append_bytes(out, name.as_bytes());
                 out.push(0);
             }
-            Self::Pnct(value) => value.emit(out)?,
-            Self::Mark(value) => value.emit(out)?,
+            Self::Pnct(value) => value.emit_nested(out)?,
+            Self::Mark(value) => value.emit_nested(out)?,
             Self::Hash(i) | Self::Link(i) | Self::Divisor(i) => {
                 append_u32(out, *i);
             }
             Self::Flags(f) => append_u32(out, f.bits()),
             Self::ClassId(i) => append_u32(out, (*i).into()),
-            Self::Selector(s) => s.emit(out)?,
-            Self::Action(acts) => (acts).emit(out)?,
+            Self::Selector(s) => s.emit_nested(out)?,
+            Self::Action(acts) => (acts).emit_nested(out)?,
             Self::Other(attr) => append_bytes(out, attr.value()),
         }
         Ok(())
@@ -100,7 +99,7 @@ impl Nla for TcFilterU32Option {
 impl<'a> Parseable<NlaBuffer<'a>> for TcFilterU32Option {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
-        Ok(match buf.kind() {
+        Ok(match buf.kind_bare() {
             TCA_U32_CLASSID => Self::ClassId(TcHandle::from(
                 parse_u32(payload)
                     .context("failed to parse TCA_U32_CLASSID")?,
@@ -245,11 +244,11 @@ impl From<&TcU32Selector> for TcU32SelectorBuffer {
 }
 
 impl Emitable for TcU32Selector {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         let raw = TcU32SelectorBuffer::from(self);
         append_bytes(out, raw.as_bytes());
         for k in &self.keys {
-            k.emit(out)?;
+            k.emit_nested(out)?;
         }
         Ok(())
     }
@@ -329,7 +328,7 @@ impl From<&TcU32Key> for TcU32KeyBuffer {
 }
 
 impl Emitable for TcU32Key {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         let raw = TcU32KeyBuffer::from(self);
         append_bytes(out, raw.as_bytes());
         Ok(())
@@ -399,7 +398,7 @@ impl TcU32Mark {
 }
 
 impl Emitable for TcU32Mark {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         let raw = TcU32MarkBuffer {
             val: self.val,
             mask: self.mask,
@@ -443,7 +442,7 @@ impl TcU32Pcnt {
 }
 
 impl Emitable for TcU32Pcnt {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         append_u64(out, self.rcnt);
         append_u64(out, self.rhit);
         for value in &self.kcnts {
@@ -622,7 +621,7 @@ impl TcPolice {
 }
 
 impl Emitable for TcPolice {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         append_u32(out, self.index);
         append_bytes(out, &self.action.to_ne_bytes());
         append_u32(out, self.limit);
@@ -640,7 +639,7 @@ impl Emitable for TcPolice {
 }
 
 impl Emitable for TcPoliceTm {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         let raw = TcPoliceTmBuffer::from(self);
         append_bytes(out, raw.as_bytes());
         Ok(())
@@ -676,12 +675,12 @@ pub enum TcPoliceOption {
 }
 
 impl Nla for TcPoliceOption {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
-            Self::Tbf(v) => v.emit(out)?,
+            Self::Tbf(v) => v.emit_nested(out)?,
             Self::Rate(v) | Self::PeakRate(v) => append_bytes(out, v),
             Self::AvRate(v) | Self::Result(v) => append_u32(out, *v),
-            Self::Tm(v) => v.emit(out)?,
+            Self::Tm(v) => v.emit_nested(out)?,
             Self::Rate64(v)
             | Self::PeakRate64(v)
             | Self::PktRate64(v)
@@ -711,7 +710,7 @@ impl Nla for TcPoliceOption {
 impl<'a> Parseable<NlaBuffer<'a>> for TcPoliceOption {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
-        Ok(match buf.kind() {
+        Ok(match buf.kind_bare() {
             TCA_POLICE_TBF => Self::Tbf(
                 TcPolice::parse(payload)
                     .context("invalid TCA_POLICE_TBF value")?,

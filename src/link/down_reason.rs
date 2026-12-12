@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: MIT
-
 use netlink_packet_core::{
-    append_bytes, append_u32, parse_u32, DecodeError, DefaultNla, EncodeError,
-    ErrorContext, Nla, NlaBuffer, Parseable,
+    append_bytes, append_u32, parse_u32, DecodeError, DefaultNla, EmitWriter,
+    EncodeError, ErrorContext, Nla, NlaBuffer, Parseable,
 };
 
 const IFLA_PROTO_DOWN_REASON_MASK: u16 = 1;
@@ -19,7 +18,7 @@ pub enum LinkProtocolDownReason {
 impl<'a> Parseable<NlaBuffer<'a>> for LinkProtocolDownReason {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
-        Ok(match buf.kind() {
+        Ok(match buf.kind_bare() {
             IFLA_PROTO_DOWN_REASON_MASK => {
                 Self::Mask(parse_u32(payload).with_context(|| {
                     format!("invalid IFLA_PROTO_DOWN_REASON_MASK {payload:?}")
@@ -41,7 +40,7 @@ impl<'a> Parseable<NlaBuffer<'a>> for LinkProtocolDownReason {
 }
 
 impl Nla for LinkProtocolDownReason {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
             Self::Value(v) | Self::Mask(v) => append_u32(out, *v),
             Self::Other(v) => append_bytes(out, v.value()),

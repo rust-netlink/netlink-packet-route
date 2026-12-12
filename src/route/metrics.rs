@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: MIT
-
 use netlink_packet_core::{
     append_bytes, append_u32, parse_string, parse_u32, DecodeError, DefaultNla,
-    EncodeError, ErrorContext, Nla, NlaBuffer, Parseable,
+    EmitWriter, EncodeError, ErrorContext, Nla, NlaBuffer, Parseable,
 };
 
 const RTAX_LOCK: u16 = 1;
@@ -48,7 +47,7 @@ pub enum RouteMetric {
 }
 
 impl Nla for RouteMetric {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
             Self::Lock(value)
             | Self::Mtu(value)
@@ -104,7 +103,7 @@ impl Nla for RouteMetric {
 impl<'a> Parseable<NlaBuffer<'a>> for RouteMetric {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
-        Ok(match buf.kind() {
+        Ok(match buf.kind_bare() {
             RTAX_LOCK => Self::Lock(
                 parse_u32(payload).context("invalid RTAX_LOCK value")?,
             ),

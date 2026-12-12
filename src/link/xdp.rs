@@ -1,11 +1,10 @@
 // SPDX-License-Identifier: MIT
-
 use std::os::fd::RawFd;
 
 use netlink_packet_core::{
     append_bytes, append_i32, append_u32, parse_i32, parse_u32, parse_u8,
-    DecodeError, DefaultNla, EncodeError, ErrorContext, Nla, NlaBuffer,
-    Parseable,
+    DecodeError, DefaultNla, EmitWriter, EncodeError, ErrorContext, Nla,
+    NlaBuffer, Parseable,
 };
 
 const IFLA_XDP_FD: u32 = 1;
@@ -38,7 +37,7 @@ pub enum LinkXdp {
 }
 
 impl Nla for LinkXdp {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
             Self::Fd(ref value) => append_i32(out, *value),
             Self::Attached(ref value) => out.push(value.as_u8()),
@@ -71,7 +70,7 @@ impl Nla for LinkXdp {
 impl<'a> Parseable<NlaBuffer<'a>> for LinkXdp {
     fn parse(nla: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = nla.value();
-        Ok(match nla.kind() as u32 {
+        Ok(match nla.kind_bare() as u32 {
             IFLA_XDP_FD => Self::Fd(
                 parse_i32(payload).context("invalid IFLA_XDP_FD value")?,
             ),
@@ -98,11 +97,9 @@ impl<'a> Parseable<NlaBuffer<'a>> for LinkXdp {
             IFLA_XDP_EXPECTED_FD => Self::ExpectedFd(
                 parse_u32(payload).context("invalid IFLA_XDP_PROG_ID value")?,
             ),
-            _ => {
-                Self::Other(DefaultNla::parse(nla).with_context(|| {
-                    format!("unknown NLA type {}", nla.kind())
-                })?)
-            }
+            _ => Self::Other(DefaultNla::parse(nla).with_context(|| {
+                format!("unknown NLA type {}", nla.kind_bare())
+            })?),
         })
     }
 }

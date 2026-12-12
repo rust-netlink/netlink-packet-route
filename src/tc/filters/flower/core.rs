@@ -1,12 +1,11 @@
 // SPDX-License-Identifier: MIT
-
 use std::net::{Ipv4Addr, Ipv6Addr};
 
 use netlink_packet_core::{
     append_bytes, append_u16, append_u16_be, append_u32, append_u32_be,
     parse_mac, parse_string, parse_u16, parse_u16_be, parse_u32, parse_u32_be,
-    parse_u8, DecodeError, DefaultNla, Emitable, EncodeError, ErrorContext,
-    Nla, NlaBuffer, Parseable, NLA_F_NESTED,
+    parse_u8, DecodeError, DefaultNla, EmitWriter, Emitable, EncodeError,
+    ErrorContext, Nla, NlaBuffer, Parseable, NLA_F_NESTED,
 };
 
 use super::TcFilterFlowerMplsOption;
@@ -252,14 +251,14 @@ impl TcFilterFlower {
 }
 
 impl Nla for TcFilterFlowerOption {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
             Self::ClassId(i) => append_u32(out, *i),
             Self::InDev(name) => {
                 append_bytes(out, name.as_bytes());
                 out.push(0);
             }
-            Self::Actions(acts) => (acts).emit(out)?,
+            Self::Actions(acts) => (acts).emit_nested(out)?,
             Self::EthDst(b)
             | Self::EthDstMask(b)
             | Self::EthSrc(b)
@@ -350,7 +349,7 @@ impl Nla for TcFilterFlowerOption {
             Self::CtLabels(b) | Self::CtLabelsMask(b) => {
                 append_bytes(out, b.as_slice())
             }
-            Self::MplsOpts(attr) => (attr).emit(out)?,
+            Self::MplsOpts(attr) => (attr).emit_nested(out)?,
             Self::KeyHash(i) | Self::KeyHashMask(i) => append_u32(out, *i),
             Self::Other(attr) => append_bytes(out, attr.value()),
         }
@@ -470,7 +469,7 @@ impl Nla for TcFilterFlowerOption {
 impl<'a> Parseable<NlaBuffer<'a>> for TcFilterFlowerOption {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
-        Ok(match buf.kind() {
+        Ok(match buf.kind_bare() {
             // TCA_FLOWER_CLASSID => Self::ClassId(TcHandle::from(
             //    parse_u32(payload).context("failed to parse
             // TCA_FLOWER_CLASSID")?, )),

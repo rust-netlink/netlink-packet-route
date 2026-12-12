@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
-
-use netlink_packet_core::{append_bytes, DecodeError, Emitable, EncodeError};
+use netlink_packet_core::{
+    append_bytes, DecodeError, EmitWriter, Emitable, EncodeError,
+};
 use zerocopy::{FromBytes, Immutable, IntoBytes, KnownLayout, Unaligned};
 
 const VF_INFO_LINK_STATE_LEN: usize = 8;
@@ -58,7 +59,7 @@ impl From<&VfInfoLinkState> for VfInfoLinkStateBuffer {
 }
 
 impl Emitable for VfInfoLinkState {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         append_bytes(out, VfInfoLinkStateBuffer::from(self).as_bytes());
         Ok(())
     }

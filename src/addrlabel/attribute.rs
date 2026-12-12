@@ -1,10 +1,9 @@
 // SPDX-License-Identifier: MIT
-
 use std::net::IpAddr;
 
 use netlink_packet_core::{
-    append_bytes, append_u32, parse_u32, DecodeError, DefaultNla, EncodeError,
-    ErrorContext, Nla, NlaBuffer, Parseable,
+    append_bytes, append_u32, parse_u32, DecodeError, DefaultNla, EmitWriter,
+    EncodeError, ErrorContext, Nla, NlaBuffer, Parseable,
 };
 
 const IFAL_ADDRESS: u16 = 1;
@@ -24,7 +23,7 @@ pub enum AddrLabelAttribute {
 }
 
 impl Nla for AddrLabelAttribute {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
             Self::Address(IpAddr::V4(addr)) => {
                 append_bytes(out, &addr.octets())
@@ -50,7 +49,7 @@ impl Nla for AddrLabelAttribute {
 impl<'a> Parseable<NlaBuffer<'a>> for AddrLabelAttribute {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
-        Ok(match buf.kind() {
+        Ok(match buf.kind_bare() {
             IFAL_ADDRESS => {
                 if payload.len() == IPV4_ADDR_LEN {
                     let mut data = [0u8; IPV4_ADDR_LEN];

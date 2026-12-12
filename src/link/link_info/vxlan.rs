@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: MIT
-
 use std::{
     fmt,
     net::{Ipv4Addr, Ipv6Addr},
@@ -8,7 +7,8 @@ use std::{
 use netlink_packet_core::{
     append_bytes, append_u16_be, append_u32, append_u32_be, append_u64_be,
     parse_u16_be, parse_u32, parse_u32_be, parse_u64_be, parse_u8, DecodeError,
-    DefaultNla, EncodeError, ErrorContext, Nla, NlaBuffer, Parseable,
+    DefaultNla, EmitWriter, EncodeError, ErrorContext, Nla, NlaBuffer,
+    Parseable,
 };
 
 const IFLA_VXLAN_ID: u16 = 1;
@@ -192,7 +192,7 @@ pub enum InfoVxlan {
 }
 
 impl Nla for InfoVxlan {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
             Self::Id(value)
             | Self::Link(value)
@@ -284,7 +284,7 @@ impl Nla for InfoVxlan {
 impl<'a> Parseable<NlaBuffer<'a>> for InfoVxlan {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
-        Ok(match buf.kind() {
+        Ok(match buf.kind_bare() {
             IFLA_VXLAN_ID => Self::Id(
                 parse_u32(payload).context("invalid IFLA_VXLAN_ID value")?,
             ),

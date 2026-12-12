@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: MIT
-
 use netlink_packet_core::{
-    append_bytes, DecodeError, DefaultNla, Emitable, EncodeError, ErrorContext,
-    Nla, NlaBuffer, Parseable,
+    append_bytes, DecodeError, DefaultNla, EmitWriter, Emitable, EncodeError,
+    ErrorContext, Nla, NlaBuffer, Parseable,
 };
 
 use super::{
@@ -30,12 +29,14 @@ pub enum StatsAttribute {
 }
 
 impl Nla for StatsAttribute {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
-            Self::Link64(v) => v.emit(out),
-            Self::LinkXstats(v) | Self::LinkXstatsPort(v) => (v).emit(out),
-            Self::LinkOffloadXstats(v) => (v).emit(out),
-            Self::AfSpec(v) => v.emit(out),
+            Self::Link64(v) => v.emit_nested(out),
+            Self::LinkXstats(v) | Self::LinkXstatsPort(v) => {
+                (v).emit_nested(out)
+            }
+            Self::LinkOffloadXstats(v) => (v).emit_nested(out),
+            Self::AfSpec(v) => v.emit_nested(out),
             Self::Other(attr) => {
                 append_bytes(out, attr.value());
                 Ok(())
@@ -58,7 +59,7 @@ impl Nla for StatsAttribute {
 impl<'a> Parseable<NlaBuffer<'a>> for StatsAttribute {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
-        Ok(match buf.kind() {
+        Ok(match buf.kind_bare() {
             IFLA_STATS_LINK_64 => Self::Link64(
                 Stats64::parse(payload)
                     .context("invalid IFLA_STATS_LINK_64 value")?,

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
-
-use netlink_packet_core::{append_u32, DecodeError, Emitable, EncodeError};
+use netlink_packet_core::{
+    append_u32, DecodeError, EmitWriter, Emitable, EncodeError,
+};
 
 const RULE_REALM_LEN: usize = 4;
 
@@ -36,7 +37,7 @@ impl RouteRealm {
 }
 
 impl Emitable for RouteRealm {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         let all = ((self.source as u32) << 16) | self.destination as u32;
         append_u32(out, all);
         Ok(())

@@ -93,9 +93,9 @@ pub use self::address_family_freebsd::AddressFamily;
     target_os = "android",
 )))]
 mod address_family_fallback;
-// Re-export `EthernetProtocol` from `netlink-packet-core` so that
-// `netlink_packet_route::EthernetProtocol` stays available.
-pub use netlink_packet_core::EthernetProtocol;
+// Re-export protocol-independent types from `netlink-packet-core` so that
+// `netlink_packet_route::{DefaultMessage, EthernetProtocol}` stay available.
+pub use netlink_packet_core::{DefaultMessage, EthernetProtocol};
 
 #[cfg(not(any(
     target_os = "linux",
@@ -104,10 +104,7 @@ pub use netlink_packet_core::EthernetProtocol;
     target_os = "android",
 )))]
 pub use self::address_family_fallback::AddressFamily;
-pub use self::{
-    ip::IpProtocol,
-    message::{DefaultMessage, RouteNetlinkMessage},
-};
+pub use self::{ip::IpProtocol, message::RouteNetlinkMessage};
 
 #[cfg(all(test, has_message_family))]
 #[macro_use]

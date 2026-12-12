@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: MIT
-
 use netlink_packet_core::{
-    append_bytes, DecodeError, DefaultNla, Emitable, EncodeError, Nla,
-    NlaBuffer, Parseable, ParseableParametrized,
+    append_bytes, DecodeError, DefaultNla, EmitWriter, Emitable, EncodeError,
+    Nla, NlaBuffer, Parseable, ParseableParametrized,
 };
 
 use super::{
@@ -30,14 +29,14 @@ pub enum TcStats2 {
 }
 
 impl Nla for TcStats2 {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
-            Self::App(v) => v.emit(out)?,
-            Self::Basic(v) => v.emit(out)?,
-            Self::RateEst(v) => v.emit(out)?,
-            Self::Queue(v) => v.emit(out)?,
-            Self::RateEst64(v) => v.emit(out)?,
-            Self::BasicHw(v) => v.emit(out)?,
+            Self::App(v) => v.emit_nested(out)?,
+            Self::Basic(v) => v.emit_nested(out)?,
+            Self::RateEst(v) => v.emit_nested(out)?,
+            Self::Queue(v) => v.emit_nested(out)?,
+            Self::RateEst64(v) => v.emit_nested(out)?,
+            Self::BasicHw(v) => v.emit_nested(out)?,
             Self::Other(ref nla) => append_bytes(out, nla.value()),
         }
         Ok(())
@@ -62,7 +61,7 @@ impl<'a> ParseableParametrized<NlaBuffer<'a>, &str> for TcStats2 {
         kind: &str,
     ) -> Result<Self, DecodeError> {
         let payload = buf.value();
-        Ok(match buf.kind() {
+        Ok(match buf.kind_bare() {
             TCA_STATS_APP => Self::App(TcXstats::parse_with_param(buf, kind)?),
             TCA_STATS_BASIC => Self::Basic(TcStatsBasic::parse(payload)?),
             TCA_STATS_RATE_EST => {

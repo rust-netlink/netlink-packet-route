@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: MIT
-
 use netlink_packet_core::{
-    append_u32, append_u64, parse_u32, parse_u64, DecodeError, Emitable,
-    EncodeError, ErrorContext,
+    append_u32, append_u64, parse_u32, parse_u64, DecodeError, EmitWriter,
+    Emitable, EncodeError, ErrorContext,
 };
 
 /// Rate estimator configuration (`struct gnet_estimator`).
@@ -38,7 +37,7 @@ impl TcRateEstimator {
 }
 
 impl Emitable for TcRateEstimator {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         out.push(self.interval as u8);
         out.push(self.ewma_log);
         Ok(())
@@ -78,7 +77,7 @@ impl TcStatsRateEst {
 }
 
 impl Emitable for TcStatsRateEst {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         append_u32(out, self.bps);
         append_u32(out, self.pps);
         Ok(())
@@ -119,7 +118,7 @@ impl TcStatsRateEst64 {
 }
 
 impl Emitable for TcStatsRateEst64 {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         append_u64(out, self.bps);
         append_u64(out, self.pps);
         Ok(())
