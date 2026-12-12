@@ -1,11 +1,10 @@
 // SPDX-License-Identifier: MIT
-
 use std::net::IpAddr;
 
 use netlink_packet_core::{
     append_bytes, append_u32, append_u32_be, parse_u32, parse_u32_be,
-    DecodeError, DefaultNla, EncodeError, ErrorContext, Nla, NlaBuffer,
-    Parseable,
+    DecodeError, DefaultNla, EmitWriter, EncodeError, ErrorContext, Nla,
+    NlaBuffer, Parseable,
 };
 
 use crate::ip::parse_ip_addr;
@@ -30,7 +29,7 @@ pub enum InfoVti {
 }
 
 impl Nla for InfoVti {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
             Self::Local(value) | Self::Remote(value) => match value {
                 IpAddr::V4(ipv4) => append_bytes(out, &ipv4.octets()),
@@ -59,7 +58,7 @@ impl Nla for InfoVti {
 impl<'a> Parseable<NlaBuffer<'a>> for InfoVti {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
-        Ok(match buf.kind() {
+        Ok(match buf.kind_bare() {
             IFLA_VTI_LINK => Self::Link(
                 parse_u32(payload).context("invalid IFLA_VTI_LINK value")?,
             ),

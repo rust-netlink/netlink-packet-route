@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: MIT
-
 use netlink_packet_core::{
     append_bytes, append_u32, append_u8, parse_string, parse_u32, parse_u8,
-    DecodeError, DefaultNla, Emitable, EncodeError, ErrorContext, Nla,
-    NlaBuffer, NlasIterator, Parseable, ParseableParametrized,
+    DecodeError, DefaultNla, EmitWriter, Emitable, EncodeError, ErrorContext,
+    Nla, NlaBuffer, NlasIterator, Parseable, ParseableParametrized,
 };
 
 use super::{
@@ -52,23 +51,23 @@ pub enum TcAttribute {
 }
 
 impl Nla for TcAttribute {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match *self {
-            Self::Rate(ref value) => value.emit(out)?,
+            Self::Rate(ref value) => value.emit_nested(out)?,
             Self::Fcnt(v) => append_u32(out, v),
-            Self::Stats2(ref stats) => (stats.as_slice()).emit(out)?,
-            Self::Stab(ref nlas) => (nlas).emit(out)?,
+            Self::Stats2(ref stats) => (stats.as_slice()).emit_nested(out)?,
+            Self::Stab(ref nlas) => (nlas).emit_nested(out)?,
             Self::Chain(v) | Self::IngressBlock(v) | Self::EgressBlock(v) => {
                 append_u32(out, v)
             }
-            Self::Xstats(ref v) => v.emit(out)?,
+            Self::Xstats(ref v) => v.emit_nested(out)?,
             Self::HwOffload(ref val) => append_u8(out, u8::from(*val)),
-            Self::Stats(ref stats) => stats.emit(out)?,
+            Self::Stats(ref stats) => stats.emit_nested(out)?,
             Self::Kind(ref string) => {
                 append_bytes(out, string.as_bytes());
                 out.push(0);
             }
-            Self::Options(ref opt) => (opt.as_slice()).emit(out)?,
+            Self::Options(ref opt) => (opt.as_slice()).emit_nested(out)?,
             Self::DumpInvisible(_) => (),
             Self::Other(ref attr) => append_bytes(out, attr.value()),
         }
@@ -101,7 +100,7 @@ impl<'a> ParseableParametrized<NlaBuffer<'a>, &str> for TcAttribute {
         kind: &str,
     ) -> Result<Self, DecodeError> {
         let payload = buf.value();
-        Ok(match buf.kind() {
+        Ok(match buf.kind_bare() {
             TCA_KIND => TcAttribute::Kind(
                 parse_string(payload).context("invalid TCA_KIND")?,
             ),

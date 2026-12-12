@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: MIT
-
 use netlink_packet_core::{
-    append_bytes, DecodeError, DefaultNla, Emitable, EncodeError, ErrorContext,
-    Nla, NlaBuffer, Parseable,
+    append_bytes, DecodeError, DefaultNla, EmitWriter, Emitable, EncodeError,
+    ErrorContext, Nla, NlaBuffer, Parseable,
 };
 use zerocopy::{FromBytes, Immutable, IntoBytes, KnownLayout, Unaligned};
 
@@ -18,9 +17,9 @@ pub enum VfVlan {
 }
 
 impl Nla for VfVlan {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
-            Self::Info(v) => v.emit(out),
+            Self::Info(v) => v.emit_nested(out),
             Self::Other(attr) => {
                 append_bytes(out, attr.value());
                 Ok(())
@@ -39,7 +38,7 @@ impl Nla for VfVlan {
 impl<'a> Parseable<NlaBuffer<'a>> for VfVlan {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
-        Ok(match buf.kind() {
+        Ok(match buf.kind_bare() {
             IFLA_VF_VLAN_INFO => {
                 Self::Info(VfVlanInfo::parse(payload).with_context(|| {
                     format!("invalid IFLA_VF_VLAN_INFO {payload:?}")
@@ -127,7 +126,7 @@ impl From<&VfVlanInfo> for VfVlanInfoBuffer {
 }
 
 impl Emitable for VfVlanInfo {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         append_bytes(out, VfVlanInfoBuffer::from(self).as_bytes());
         Ok(())
     }

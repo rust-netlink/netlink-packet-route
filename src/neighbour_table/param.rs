@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MIT
-
 use netlink_packet_core::{
     append_bytes, append_u32, append_u64, parse_u32, parse_u64, DecodeError,
-    DefaultNla, EncodeError, ErrorContext, Nla, NlaBuffer, Parseable,
+    DefaultNla, EmitWriter, EncodeError, ErrorContext, Nla, NlaBuffer,
+    Parseable,
 };
 
 const NDTPA_IFINDEX: u16 = 1;
@@ -50,7 +50,7 @@ pub enum NeighbourTableParameter {
 }
 
 impl Nla for NeighbourTableParameter {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
             Self::Ifindex(v)
             | Self::ReferenceCount(v)
@@ -113,7 +113,7 @@ impl Nla for NeighbourTableParameter {
 impl<'a> Parseable<NlaBuffer<'a>> for NeighbourTableParameter {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
-        Ok(match buf.kind() {
+        Ok(match buf.kind_bare() {
             NDTPA_IFINDEX => {
                 Self::Ifindex(parse_u32(payload).with_context(|| {
                     format!("invalid NDTPA_IFINDEX value {payload:?}")

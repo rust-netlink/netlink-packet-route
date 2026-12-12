@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MIT
-
 use netlink_packet_core::{
-    append_bytes, parse_string, DecodeError, DefaultNla, Emitable, EncodeError,
-    ErrorContext, Nla, NlaBuffer, Parseable, ParseableParametrized,
+    append_bytes, parse_string, DecodeError, DefaultNla, EmitWriter, Emitable,
+    EncodeError, ErrorContext, Nla, NlaBuffer, Parseable,
+    ParseableParametrized,
 };
 
 use super::super::{InfoData, InfoPortData, InfoPortKind, LinkXstats};
@@ -74,9 +74,9 @@ pub enum LinkInfo {
 }
 
 impl Nla for LinkInfo {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
-            Self::Xstats(v) => v.emit(out)?,
+            Self::Xstats(v) => v.emit_nested(out)?,
             Self::Kind(nla) => nla.emit_value(out)?,
             Self::Data(nla) => nla.emit_value(out)?,
             Self::PortKind(nla) => nla.emit_value(out)?,
@@ -113,7 +113,7 @@ impl<'a> Parseable<NlaBuffer<'a>> for VecLinkInfo {
         let mut link_info_kind: Option<InfoKind> = None;
         let mut link_info_port_kind: Option<InfoPortKind> = None;
         for nla in buf.nlas()? {
-            match nla.kind() {
+            match nla.kind_bare() {
                 IFLA_INFO_XSTATS => {
                     if let Some(link_info_kind) = &link_info_kind {
                         nlas.push(LinkInfo::Xstats(
@@ -288,7 +288,7 @@ impl std::fmt::Display for InfoKind {
 }
 
 impl Nla for InfoKind {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         let kind = self.to_string();
         append_bytes(out, kind.as_bytes());
         out.push(0);
@@ -358,10 +358,10 @@ impl From<&str> for InfoKind {
 
 impl<'a> Parseable<NlaBuffer<'a>> for InfoKind {
     fn parse(buf: &NlaBuffer<'a>) -> Result<InfoKind, DecodeError> {
-        if buf.kind() != IFLA_INFO_KIND {
+        if buf.kind_bare() != IFLA_INFO_KIND {
             return Err(format!(
                 "failed to parse IFLA_INFO_KIND: NLA type is {}",
-                buf.kind()
+                buf.kind_bare()
             )
             .into());
         }

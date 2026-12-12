@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: MIT
-
 use netlink_packet_core::{
-    append_bytes, DecodeError, DefaultNla, Emitable, EncodeError, ErrorContext,
-    Nla, NlaBuffer, Parseable,
+    append_bytes, DecodeError, DefaultNla, EmitWriter, Emitable, EncodeError,
+    ErrorContext, Nla, NlaBuffer, Parseable,
 };
 
 #[derive(Debug, Clone, Eq, PartialEq)]
@@ -11,7 +10,7 @@ pub(crate) struct VecLinkVfPort(pub(crate) Vec<LinkVfPort>);
 impl<'a> Parseable<NlaBuffer<'a>> for VecLinkVfPort {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         Ok(Self(buf.parse_nlas_with(|nla| {
-            if nla.kind() == IFLA_VF_PORT {
+            if nla.kind_bare() == IFLA_VF_PORT {
                 Ok(Some(LinkVfPort::parse(&nla)?))
             } else {
                 log::warn!(
@@ -31,8 +30,8 @@ const IFLA_VF_PORT: u16 = 1;
 pub struct LinkVfPort(pub Vec<VfPort>);
 
 impl Nla for LinkVfPort {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
-        self.0.emit(out)
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
+        self.0.emit_nested(out)
     }
 
     fn kind(&self) -> u16 {
@@ -77,7 +76,7 @@ pub enum VfPort {
 }
 
 impl Nla for VfPort {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
             Self::Other(attr) => append_bytes(out, attr.value()),
         }
@@ -95,7 +94,7 @@ impl<'a> Parseable<NlaBuffer<'a>> for VfPort {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
         #[allow(clippy::match_single_binding)]
-        Ok(match buf.kind() {
+        Ok(match buf.kind_bare() {
             kind => Self::Other(DefaultNla::parse(buf).with_context(|| {
                 format!("failed to parse {kind} as DefaultNla: {payload:?}")
             })?),

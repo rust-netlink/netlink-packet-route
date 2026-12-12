@@ -1,10 +1,9 @@
 // SPDX-License-Identifier: MIT
-
 use std::mem::size_of;
 
 use netlink_packet_core::{
-    append_bytes, DecodeError, DefaultNla, Emitable, EncodeError, Nla,
-    NlaBuffer, Parseable,
+    append_bytes, DecodeError, DefaultNla, EmitWriter, Emitable, EncodeError,
+    Nla, NlaBuffer, Parseable,
 };
 use zerocopy::{FromBytes, Immutable, IntoBytes, KnownLayout, Unaligned};
 
@@ -35,10 +34,10 @@ pub enum TcActionMirrorOption {
 }
 
 impl Nla for TcActionMirrorOption {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
-            Self::Tm(p) => p.emit(out)?,
-            Self::Parms(p) => p.emit(out)?,
+            Self::Tm(p) => p.emit_nested(out)?,
+            Self::Parms(p) => p.emit_nested(out)?,
             Self::Other(attr) => append_bytes(out, attr.value()),
         }
         Ok(())
@@ -56,7 +55,7 @@ impl Nla for TcActionMirrorOption {
 impl<'a> Parseable<NlaBuffer<'a>> for TcActionMirrorOption {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
-        Ok(match buf.kind() {
+        Ok(match buf.kind_bare() {
             TCA_MIRRED_TM => Self::Tm(Tcf::parse(payload)?),
             TCA_MIRRED_PARMS => Self::Parms(TcMirror::parse(payload)?),
             _ => Self::Other(DefaultNla::parse(buf)?),
@@ -125,7 +124,7 @@ impl From<&TcMirror> for TcMirrorBuffer {
 }
 
 impl Emitable for TcMirror {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         let raw = TcMirrorBuffer::from(self);
         append_bytes(out, raw.as_bytes());
         Ok(())

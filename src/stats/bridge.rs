@@ -1,10 +1,9 @@
 // SPDX-License-Identifier: MIT
-
 use std::mem::size_of;
 
 use netlink_packet_core::{
-    append_bytes, DecodeError, DefaultNla, Emitable, EncodeError, ErrorContext,
-    Nla, NlaBuffer, Parseable,
+    append_bytes, DecodeError, DefaultNla, EmitWriter, Emitable, EncodeError,
+    ErrorContext, Nla, NlaBuffer, Parseable,
 };
 use zerocopy::{FromBytes, Immutable, IntoBytes, KnownLayout, Unaligned};
 
@@ -30,7 +29,7 @@ pub(crate) fn parse_bridge_xstats(
 ) -> Result<Vec<BridgeXstat>, DecodeError> {
     let mut result = Vec::new();
     for nla in buf.nlas().context("invalid NLA in bridge xstats")? {
-        let kind = nla.kind();
+        let kind = nla.kind_bare();
         let val = nla.value();
         result.push(match kind {
             BRIDGE_XSTATS_MCAST => BridgeXstat::Mcast(
@@ -52,11 +51,11 @@ pub(crate) fn parse_bridge_xstats(
 }
 
 impl Nla for BridgeXstat {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
-            Self::Mcast(v) => v.emit(out),
-            Self::Stp(v) => v.emit(out),
-            Self::Vlan(v) => v.emit(out),
+            Self::Mcast(v) => v.emit_nested(out),
+            Self::Stp(v) => v.emit_nested(out),
+            Self::Vlan(v) => v.emit_nested(out),
             Self::Other(v) => {
                 append_bytes(out, v.value());
                 Ok(())
@@ -237,7 +236,7 @@ impl From<&BridgeMcastStats> for BridgeMcastStatsBuffer {
 }
 
 impl Emitable for BridgeMcastStats {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         let raw = BridgeMcastStatsBuffer::from(self);
         append_bytes(out, raw.as_bytes());
         Ok(())
@@ -311,7 +310,7 @@ impl From<&BridgeStpXstats> for BridgeStpXstatsBuffer {
 }
 
 impl Emitable for BridgeStpXstats {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         let raw = BridgeStpXstatsBuffer::from(self);
         append_bytes(out, raw.as_bytes());
         Ok(())
@@ -387,7 +386,7 @@ impl From<&BridgeVlanXstats> for BridgeVlanXstatsBuffer {
 }
 
 impl Emitable for BridgeVlanXstats {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         let raw = BridgeVlanXstatsBuffer::from(self);
         append_bytes(out, raw.as_bytes());
         Ok(())

@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: MIT
-
 use netlink_packet_core::{
-    append_bytes, append_u32, parse_u32, DecodeError, DefaultNla, EncodeError,
-    ErrorContext, Nla, NlaBuffer, Parseable,
+    append_bytes, append_u32, parse_u32, DecodeError, DefaultNla, EmitWriter,
+    EncodeError, ErrorContext, Nla, NlaBuffer, Parseable,
 };
 
 const IFLA_DSA_UNSPEC: u16 = 0;
@@ -16,7 +15,7 @@ pub enum InfoDsa {
 }
 
 impl Nla for InfoDsa {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
             Self::Conduit(v) => append_u32(out, *v),
             Self::Other(nla) => append_bytes(out, nla.value()),
@@ -35,7 +34,7 @@ impl Nla for InfoDsa {
 impl<'a> Parseable<NlaBuffer<'a>> for InfoDsa {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
-        Ok(match buf.kind() {
+        Ok(match buf.kind_bare() {
             IFLA_DSA_UNSPEC => Self::Other(
                 DefaultNla::parse(buf)
                     .context("invalid IFLA_DSA_UNSPEC value")?,

@@ -1,10 +1,9 @@
 // SPDX-License-Identifier: MIT
-
 use std::{fmt::Debug, net::Ipv6Addr};
 
 use netlink_packet_core::{
-    append_bytes, append_u32, parse_u32, DecodeError, DefaultNla, EncodeError,
-    ErrorContext, Nla, NlaBuffer, Parseable,
+    append_bytes, append_u32, parse_u32, DecodeError, DefaultNla, EmitWriter,
+    EncodeError, ErrorContext, Nla, NlaBuffer, Parseable,
 };
 
 use crate::{ip::parse_ipv6_addr, route::Ipv6RoutingType};
@@ -56,7 +55,7 @@ impl RplSrh {
 }
 
 impl Nla for RplSrh {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         out.push(self.next_header);
         out.push(self.hdr_len());
         out.push(self.routing_type.into());
@@ -162,7 +161,7 @@ impl std::fmt::Display for RouteRplIpTunnel {
 }
 
 impl Nla for RouteRplIpTunnel {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
             Self::Unspecified => {}
             Self::Srh(srh) => srh.emit_value(out)?,
@@ -182,7 +181,7 @@ impl Nla for RouteRplIpTunnel {
 
 impl<'a> Parseable<NlaBuffer<'a>> for RouteRplIpTunnel {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
-        Ok(match buf.kind() {
+        Ok(match buf.kind_bare() {
             RPL_IPTUNNEL_UNSPEC => Self::Unspecified,
             RPL_IPTUNNEL_SRH => match RplSrh::parse(buf) {
                 Ok(srh) => Self::Srh(srh),

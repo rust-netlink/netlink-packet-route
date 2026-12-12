@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: MIT
-
 use netlink_packet_core::{
-    append_bytes, DecodeError, DefaultNla, Emitable, EncodeError, ErrorContext,
-    Nla, NlaBuffer, Parseable,
+    append_bytes, DecodeError, DefaultNla, EmitWriter, Emitable, EncodeError,
+    ErrorContext, Nla, NlaBuffer, Parseable,
 };
 
 use super::{
@@ -29,10 +28,10 @@ pub enum LinkXstatGroup {
 }
 
 impl Nla for LinkXstatGroup {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
-            Self::Bridge(v) => (v).emit(out),
-            Self::Bond(v) => (v).emit(out),
+            Self::Bridge(v) => (v).emit_nested(out),
+            Self::Bond(v) => (v).emit_nested(out),
             Self::Other(v) => {
                 append_bytes(out, v.value());
                 Ok(())
@@ -51,7 +50,7 @@ impl Nla for LinkXstatGroup {
 
 impl<'a> Parseable<NlaBuffer<'a>> for LinkXstatGroup {
     fn parse(nla: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
-        Ok(match nla.kind() {
+        Ok(match nla.kind_bare() {
             LINK_XSTATS_TYPE_BRIDGE => LinkXstatGroup::Bridge(
                 parse_bridge_xstats(nla)
                     .context("invalid bridge xstats in link xstats")?,

@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: MIT
-
 use netlink_packet_core::{
-    append_bytes, DecodeError, Emitable, EncodeError, NlaBuffer, Parseable,
-    ParseableParametrized,
+    append_bytes, DecodeError, EmitWriter, Emitable, EncodeError, NlaBuffer,
+    Parseable, ParseableParametrized,
 };
 
 use crate::tc::{TcFqCodelXstats, TcQdiscFqCodel};
@@ -15,9 +14,9 @@ pub enum TcXstats {
 }
 
 impl Emitable for TcXstats {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
-            Self::FqCodel(v) => v.emit(out),
+            Self::FqCodel(v) => v.emit_nested(out),
             Self::Other(v) => {
                 append_bytes(out, v.as_slice());
                 Ok(())

@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: MIT
-
 use netlink_packet_core::{
     append_bytes, append_u32, parse_u32, parse_u8, DecodeError, DefaultNla,
-    Emitable, EncodeError, ErrorContext, Nla, NlaBuffer, Parseable,
+    EmitWriter, Emitable, EncodeError, ErrorContext, Nla, NlaBuffer, Parseable,
     NLA_F_NESTED,
 };
 
@@ -35,9 +34,9 @@ pub enum TcFilterFlowerMplsOption {
 }
 
 impl Nla for TcFilterFlowerMplsOption {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
-            Self::Lse(attr) => (attr).emit(out)?,
+            Self::Lse(attr) => (attr).emit_nested(out)?,
             Self::Other(attr) => append_bytes(out, attr.value()),
         }
         Ok(())
@@ -53,7 +52,7 @@ impl Nla for TcFilterFlowerMplsOption {
 
 impl<'a> Parseable<NlaBuffer<'a>> for TcFilterFlowerMplsOption {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
-        Ok(match buf.kind() {
+        Ok(match buf.kind_bare() {
             TCA_FLOWER_KEY_MPLS_OPT_LSE => {
                 let mut nlas = vec![];
                 for nla in
@@ -93,7 +92,7 @@ pub enum TcFilterFlowerMplsLseOption {
 }
 
 impl Nla for TcFilterFlowerMplsLseOption {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
             Self::LseDepth(i)
             | Self::LseTtl(i)
@@ -122,7 +121,7 @@ impl Nla for TcFilterFlowerMplsLseOption {
 impl<'a> Parseable<NlaBuffer<'a>> for TcFilterFlowerMplsLseOption {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
-        Ok(match buf.kind() {
+        Ok(match buf.kind_bare() {
             TCA_FLOWER_KEY_MPLS_OPT_LSE_DEPTH => Self::LseDepth(
                 parse_u8(payload)
                     .context(nla_err!(TCA_FLOWER_KEY_MPLS_OPT_LSE_DEPTH))?,

@@ -1,11 +1,10 @@
 // SPDX-License-Identifier: MIT
-
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
 
 use netlink_packet_core::{
     append_bytes, append_u16_be, append_u32, append_u32_be, parse_ip,
     parse_u16_be, parse_u32, parse_u32_be, parse_u8, DecodeError, DefaultNla,
-    EncodeError, ErrorContext, Nla, NlaBuffer, Parseable,
+    EmitWriter, EncodeError, ErrorContext, Nla, NlaBuffer, Parseable,
 };
 
 const IFLA_GENEVE_ID: u16 = 1;
@@ -111,7 +110,7 @@ pub enum InfoGeneve {
 }
 
 impl Nla for InfoGeneve {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
             Self::Id(value) => append_u32(out, *value),
             Self::Remote(value) => append_bytes(out, &value.octets()),
@@ -158,7 +157,7 @@ impl Nla for InfoGeneve {
 impl<'a> Parseable<NlaBuffer<'a>> for InfoGeneve {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
-        Ok(match buf.kind() {
+        Ok(match buf.kind_bare() {
             IFLA_GENEVE_ID => Self::Id(
                 parse_u32(payload).context("invalid IFLA_GENEVE_ID value")?,
             ),

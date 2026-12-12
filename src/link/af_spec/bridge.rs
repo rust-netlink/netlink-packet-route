@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: MIT
-
 use netlink_packet_core::{
     append_bytes, append_u16, append_u32, append_u8, parse_u16, parse_u32,
-    parse_u8, DecodeError, DefaultNla, Emitable, EncodeError, ErrorContext,
-    Nla, NlaBuffer, Parseable, NLA_F_NESTED,
+    parse_u8, DecodeError, DefaultNla, EmitWriter, Emitable, EncodeError,
+    ErrorContext, Nla, NlaBuffer, Parseable, NLA_F_NESTED,
 };
 use zerocopy::{FromBytes, Immutable, IntoBytes, KnownLayout, Unaligned};
 
@@ -35,17 +34,17 @@ pub enum AfSpecBridge {
 }
 
 impl Nla for AfSpecBridge {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
             Self::Flags(value) => append_u16(out, u16::from(*value)),
             Self::Mode(value) => append_u16(out, u16::from(*value)),
             Self::VlanInfo(info) => {
                 append_bytes(out, <[u8; 4]>::from(info).as_slice())
             }
-            Self::VlanTunnelInfo(s) => (s).emit(out)?,
-            Self::Mrp(nlas) => (nlas).emit(out)?,
-            Self::Cfm(nlas) => (nlas).emit(out)?,
-            Self::Mst(entries) => (entries).emit(out)?,
+            Self::VlanTunnelInfo(s) => (s).emit_nested(out)?,
+            Self::Mrp(nlas) => (nlas).emit_nested(out)?,
+            Self::Cfm(nlas) => (nlas).emit_nested(out)?,
+            Self::Mst(entries) => (entries).emit_nested(out)?,
             Self::Other(nla) => append_bytes(out, nla.value()),
         }
         Ok(())
@@ -68,7 +67,7 @@ impl Nla for AfSpecBridge {
 impl<'a> Parseable<NlaBuffer<'a>> for AfSpecBridge {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
-        Ok(match buf.kind() {
+        Ok(match buf.kind_bare() {
             IFLA_BRIDGE_FLAGS => Self::Flags(
                 parse_u16(payload)
                     .context("Invalid IFLA_BRIDGE_FLAGS value")?
@@ -139,7 +138,7 @@ pub struct BridgeMstEntry {
 }
 
 impl Nla for BridgeMstEntry {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         append_u16(out, 6);
         append_u16(out, IFLA_BRIDGE_MST_ENTRY_MSTI);
         append_u16(out, self.msti);
@@ -164,7 +163,7 @@ impl<'a> Parseable<NlaBuffer<'a>> for BridgeMstEntry {
         for nla in buf.nlas().with_context(|| {
             format!("invalid IFLA_BRIDGE_MST_ENTRY {payload:?}")
         })? {
-            match nla.kind() {
+            match nla.kind_bare() {
                 IFLA_BRIDGE_MST_ENTRY_MSTI => {
                     msti = parse_u16(nla.value()).with_context(|| {
                         "invalid IFLA_BRIDGE_MST_ENTRY_MSTI value"
@@ -184,27 +183,31 @@ impl<'a> Parseable<NlaBuffer<'a>> for BridgeMstEntry {
     }
 }
 
-pub(super) fn append_nla_u16(out: &mut Vec<u8>, kind: u16, value: u16) {
+pub(super) fn append_nla_u16(out: &mut EmitWriter<'_>, kind: u16, value: u16) {
     append_u16(out, 6);
     append_u16(out, kind);
     append_u16(out, value);
     out.extend_from_slice(&[0, 0]);
 }
 
-pub(super) fn append_nla_u32(out: &mut Vec<u8>, kind: u16, value: u32) {
+pub(super) fn append_nla_u32(out: &mut EmitWriter<'_>, kind: u16, value: u32) {
     append_u16(out, 8);
     append_u16(out, kind);
     append_u32(out, value);
 }
 
-pub(super) fn append_nla_u8(out: &mut Vec<u8>, kind: u16, value: u8) {
+pub(super) fn append_nla_u8(out: &mut EmitWriter<'_>, kind: u16, value: u8) {
     append_u16(out, 5);
     append_u16(out, kind);
     append_u8(out, value);
     out.extend_from_slice(&[0, 0, 0]);
 }
 
-pub(super) fn append_nla_bytes(out: &mut Vec<u8>, kind: u16, value: &[u8]) {
+pub(super) fn append_nla_bytes(
+    out: &mut EmitWriter<'_>,
+    kind: u16,
+    value: &[u8],
+) {
     let len = 4 + value.len();
     append_u16(out, len as u16);
     append_u16(out, kind);
@@ -411,7 +414,7 @@ pub enum BridgeVlanTunnelInfo {
 }
 
 impl Nla for BridgeVlanTunnelInfo {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
             Self::Id(v) => append_u32(out, *v),
             Self::Vid(v) => append_u16(out, *v),
@@ -434,7 +437,7 @@ impl Nla for BridgeVlanTunnelInfo {
 impl<'a> Parseable<NlaBuffer<'a>> for BridgeVlanTunnelInfo {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
-        Ok(match buf.kind() {
+        Ok(match buf.kind_bare() {
             IFLA_BRIDGE_VLAN_TUNNEL_ID => {
                 Self::Id(parse_u32(payload).with_context(|| {
                     format!("Invalid IFLA_BRIDGE_VLAN_TUNNEL_ID {payload:?}")

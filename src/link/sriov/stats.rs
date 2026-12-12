@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: MIT
-
 use netlink_packet_core::{
-    append_bytes, append_u64, parse_u64, DecodeError, DefaultNla, EncodeError,
-    ErrorContext, Nla, NlaBuffer, Parseable,
+    append_bytes, append_u64, parse_u64, DecodeError, DefaultNla, EmitWriter,
+    EncodeError, ErrorContext, Nla, NlaBuffer, Parseable,
 };
 
 const IFLA_VF_STATS_RX_PACKETS: u16 = 0;
@@ -30,7 +29,7 @@ pub enum VfStats {
 }
 
 impl Nla for VfStats {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
             Self::RxPackets(v)
             | Self::TxPackets(v)
@@ -63,7 +62,7 @@ impl Nla for VfStats {
 impl<'a> Parseable<NlaBuffer<'a>> for VfStats {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
-        Ok(match buf.kind() {
+        Ok(match buf.kind_bare() {
             IFLA_VF_STATS_RX_PACKETS => {
                 Self::RxPackets(parse_u64(payload).with_context(|| {
                     format!(

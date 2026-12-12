@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MIT
-
 use netlink_packet_core::{
     append_bytes, append_i32, append_u32, parse_i32, parse_u32, DecodeError,
-    DefaultNla, EncodeError, ErrorContext, Nla, NlaBuffer, Parseable,
+    DefaultNla, EmitWriter, EncodeError, ErrorContext, Nla, NlaBuffer,
+    Parseable,
 };
 
 const NETNSA_NSID: u16 = 1;
@@ -24,7 +24,7 @@ pub enum NsidAttribute {
 }
 
 impl Nla for NsidAttribute {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
             Self::Fd(v) | Self::Pid(v) => append_u32(out, *v),
             Self::Id(v) | Self::TargetNsid(v) | Self::CurrentNsid(v) => {
@@ -50,7 +50,7 @@ impl Nla for NsidAttribute {
 impl<'a> Parseable<NlaBuffer<'a>> for NsidAttribute {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
-        Ok(match buf.kind() {
+        Ok(match buf.kind_bare() {
             NETNSA_NSID => {
                 Self::Id(parse_i32(payload).context("invalid NETNSA_NSID")?)
             }

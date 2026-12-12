@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: MIT
-
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
 
-use netlink_packet_core::{append_bytes, DecodeError, Emitable, EncodeError};
+use netlink_packet_core::{
+    append_bytes, DecodeError, EmitWriter, Emitable, EncodeError,
+};
 
 use crate::{
     ip::{parse_ipv4_addr, parse_ipv6_addr},
@@ -44,11 +45,11 @@ impl RouteAddress {
 }
 
 impl Emitable for RouteAddress {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
             Self::Inet(v) => append_bytes(out, &v.octets()),
             Self::Inet6(v) => append_bytes(out, &v.octets()),
-            Self::Mpls(v) => v.emit(out)?,
+            Self::Mpls(v) => v.emit_nested(out)?,
             Self::Other(v) => append_bytes(out, v.as_slice()),
         }
         Ok(())

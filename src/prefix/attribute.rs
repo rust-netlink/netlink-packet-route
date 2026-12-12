@@ -1,10 +1,9 @@
 // SPDX-License-Identifier: MIT
-
 use std::net::Ipv6Addr;
 
 use netlink_packet_core::{
-    append_bytes, DecodeError, DefaultNla, Emitable, EncodeError, ErrorContext,
-    Nla, NlaBuffer, Parseable,
+    append_bytes, DecodeError, DefaultNla, EmitWriter, Emitable, EncodeError,
+    ErrorContext, Nla, NlaBuffer, Parseable,
 };
 
 use super::cache_info::CacheInfo;
@@ -21,10 +20,10 @@ pub enum PrefixAttribute {
 }
 
 impl Nla for PrefixAttribute {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match *self {
             Self::Address(ref addr) => append_bytes(out, &addr.octets()),
-            Self::CacheInfo(ref cache_info) => cache_info.emit(out)?,
+            Self::CacheInfo(ref cache_info) => cache_info.emit_nested(out)?,
             Self::Other(ref attr) => append_bytes(out, attr.value()),
         }
         Ok(())
@@ -42,7 +41,7 @@ impl Nla for PrefixAttribute {
 impl<'a> Parseable<NlaBuffer<'a>> for PrefixAttribute {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
-        match buf.kind() {
+        match buf.kind_bare() {
             PREFIX_ADDRESS => {
                 if let Ok(payload) = TryInto::<[u8; 16]>::try_into(payload) {
                     Ok(Self::Address(Ipv6Addr::from(payload)))

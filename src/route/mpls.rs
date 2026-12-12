@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: MIT
-
 use netlink_packet_core::{
-    append_bytes, append_u32_be, parse_u8, DecodeError, DefaultNla, Emitable,
-    EncodeError, ErrorContext, Nla, NlaBuffer, Parseable,
+    append_bytes, append_u32_be, parse_u8, DecodeError, DefaultNla, EmitWriter,
+    Emitable, EncodeError, ErrorContext, Nla, NlaBuffer, Parseable,
 };
 
 const MPLS_IPTUNNEL_DST: u16 = 1;
@@ -19,11 +18,11 @@ pub enum RouteMplsIpTunnel {
 }
 
 impl Nla for RouteMplsIpTunnel {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
             Self::Destination(v) => {
                 for label in v {
-                    label.emit(out)?;
+                    label.emit_nested(out)?;
                 }
             }
             Self::Ttl(ttl) => out.push(*ttl),
@@ -44,7 +43,7 @@ impl Nla for RouteMplsIpTunnel {
 impl<'a> Parseable<NlaBuffer<'a>> for RouteMplsIpTunnel {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
-        Ok(match buf.kind() {
+        Ok(match buf.kind_bare() {
             MPLS_IPTUNNEL_DST => Self::Destination(
                 VecMplsLabel::parse(payload)
                     .with_context(|| {
@@ -118,7 +117,7 @@ impl MplsLabel {
 }
 
 impl Emitable for MplsLabel {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         append_u32_be(out, u32::from(*self));
         Ok(())
     }
@@ -163,9 +162,9 @@ impl VecMplsLabel {
 }
 
 impl Emitable for VecMplsLabel {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         for label in &self.0 {
-            label.emit(out)?;
+            label.emit_nested(out)?;
         }
         Ok(())
     }

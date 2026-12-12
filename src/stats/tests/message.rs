@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 use netlink_packet_core::{
-    Emitable, NetlinkHeader, NetlinkMessage, NetlinkPayload, Nla, Parseable,
+    EmitWriter, Emitable, NetlinkHeader, NetlinkMessage, NetlinkPayload, Nla,
+    Parseable,
 };
 
 use crate::{
@@ -165,7 +166,8 @@ fn test_parsing_unknown_stats_attribute() {
         StatsAttribute::Other(nla) => {
             assert_eq!(nla.kind(), 99);
             let mut val = Vec::new();
-            nla.emit_value(&mut val).unwrap();
+            let mut writer = EmitWriter::new(&mut val);
+            nla.emit_value(&mut writer).unwrap();
             assert_eq!(val, &[0xde, 0xad, 0xbe, 0xef]);
         }
         other => panic!("expected Other, got {other:?}"),

@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: MIT
-
 use netlink_packet_core::{
-    append_bytes, append_i32, parse_i32, DecodeError, DefaultNla, EncodeError,
-    ErrorContext, Nla, NlaBuffer, Parseable,
+    append_bytes, append_i32, parse_i32, DecodeError, DefaultNla, EmitWriter,
+    EncodeError, ErrorContext, Nla, NlaBuffer, Parseable,
 };
 
 const IFLA_PPP_UNSPEC: u16 = 0;
@@ -16,7 +15,7 @@ pub enum InfoPpp {
 }
 
 impl Nla for InfoPpp {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
             Self::DevFd(value) => append_i32(out, *value),
             Self::Other(nla) => append_bytes(out, nla.value()),
@@ -35,7 +34,7 @@ impl Nla for InfoPpp {
 impl<'a> Parseable<NlaBuffer<'a>> for InfoPpp {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
-        Ok(match buf.kind() {
+        Ok(match buf.kind_bare() {
             IFLA_PPP_UNSPEC => Self::Other(
                 DefaultNla::parse(buf)
                     .context("invalid IFLA_PPP_UNSPEC value")?,

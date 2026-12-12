@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT
+use netlink_packet_core::EmitWriter;
 
 const BUFF_LEN: usize = 8;
 
@@ -48,7 +49,7 @@ impl<T: AsRef<[u8]> + ?Sized> Parseable<T> for BridgeBooleanOptions {
 }
 
 impl Emitable for BridgeBooleanOptions {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         append_u32(out, self.value.bits());
         append_u32(out, self.mask.bits());
         Ok(())

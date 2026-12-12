@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: MIT
-
 use netlink_packet_core::{
-    append_bytes, parse_u16, parse_u32, DecodeError, DefaultNla, Emitable,
-    EncodeError, Nla, NlaBuffer, Parseable,
+    append_bytes, parse_u16, parse_u32, DecodeError, DefaultNla, EmitWriter,
+    Emitable, EncodeError, Nla, NlaBuffer, Parseable,
 };
 
 use super::bridge::{append_nla_u16, append_nla_u32};
@@ -124,18 +123,18 @@ pub enum BridgeMrp {
 }
 
 impl Nla for BridgeMrp {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
-            Self::Instance(v) => v.emit(out),
-            Self::PortState(v) => v.emit(out),
-            Self::PortRole(v) => v.emit(out),
-            Self::RingState(v) => v.emit(out),
-            Self::RingRole(v) => v.emit(out),
-            Self::StartTest(v) => v.emit(out),
-            Self::Info(v) => v.emit(out),
-            Self::InRole(v) => v.emit(out),
-            Self::InState(v) => v.emit(out),
-            Self::StartInTest(v) => v.emit(out),
+            Self::Instance(v) => v.emit_nested(out),
+            Self::PortState(v) => v.emit_nested(out),
+            Self::PortRole(v) => v.emit_nested(out),
+            Self::RingState(v) => v.emit_nested(out),
+            Self::RingRole(v) => v.emit_nested(out),
+            Self::StartTest(v) => v.emit_nested(out),
+            Self::Info(v) => v.emit_nested(out),
+            Self::InRole(v) => v.emit_nested(out),
+            Self::InState(v) => v.emit_nested(out),
+            Self::StartInTest(v) => v.emit_nested(out),
             Self::Other(nla) => {
                 append_bytes(out, nla.value());
                 Ok(())
@@ -162,7 +161,7 @@ impl Nla for BridgeMrp {
 
 impl<'a> Parseable<NlaBuffer<'a>> for BridgeMrp {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
-        Ok(match buf.kind() {
+        Ok(match buf.kind_bare() {
             IFLA_BRIDGE_MRP_INSTANCE => {
                 Self::Instance(BridgeMrpInstance::parse(buf)?)
             }
@@ -198,7 +197,7 @@ impl<'a> Parseable<NlaBuffer<'a>> for BridgeMrp {
 
 macro_rules! get_u32 {
     ($nla:expr, $kind:expr) => {
-        if $nla.kind() == $kind {
+        if $nla.kind_bare() == $kind {
             Some(parse_u32($nla.value())?)
         } else {
             None
@@ -216,7 +215,7 @@ impl BridgeMrpInstance {
                 p = Some(v);
             } else if let Some(v) = get_u32!(nla, 3) {
                 s = Some(v);
-            } else if nla.kind() == 4 {
+            } else if nla.kind_bare() == 4 {
                 prio = Some(parse_u16(nla.value())?);
             }
         }
@@ -233,7 +232,7 @@ impl BridgeMrpInstance {
 }
 
 impl Emitable for BridgeMrpInstance {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         append_nla_u32(out, 1, self.ring_id);
         append_nla_u32(out, 2, self.p_ifindex);
         append_nla_u32(out, 3, self.s_ifindex);
@@ -257,7 +256,7 @@ impl BridgeMrpPortState {
 }
 
 impl Emitable for BridgeMrpPortState {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         append_nla_u32(out, 1, self.state);
         Ok(())
     }
@@ -278,7 +277,7 @@ impl BridgeMrpPortRole {
 }
 
 impl Emitable for BridgeMrpPortRole {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         append_nla_u32(out, 1, self.role);
         Ok(())
     }
@@ -304,7 +303,7 @@ impl BridgeMrpRingState {
 }
 
 impl Emitable for BridgeMrpRingState {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         append_nla_u32(out, 1, self.ring_id);
         append_nla_u32(out, 2, self.ring_state);
         Ok(())
@@ -331,7 +330,7 @@ impl BridgeMrpRingRole {
 }
 
 impl Emitable for BridgeMrpRingRole {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         append_nla_u32(out, 1, self.ring_id);
         append_nla_u32(out, 2, self.ring_role);
         Ok(())
@@ -364,7 +363,7 @@ impl BridgeMrpStartTest {
 }
 
 impl Emitable for BridgeMrpStartTest {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         append_nla_u32(out, 1, self.ring_id);
         append_nla_u32(out, 2, self.interval);
         append_nla_u32(out, 3, self.max_miss);
@@ -378,7 +377,7 @@ impl BridgeMrpInfo {
     fn parse(buf: &NlaBuffer<'_>) -> Result<Self, DecodeError> {
         let mut info = Self::default();
         for nla in buf.nlas()? {
-            match nla.kind() {
+            match nla.kind_bare() {
                 1 => info.ring_id = parse_u32(nla.value())?,
                 2 => info.p_ifindex = Some(parse_u32(nla.value())?),
                 3 => info.s_ifindex = Some(parse_u32(nla.value())?),
@@ -401,7 +400,7 @@ impl BridgeMrpInfo {
 }
 
 impl Emitable for BridgeMrpInfo {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         append_nla_u32(out, 1, self.ring_id);
         if let Some(v) = self.p_ifindex {
             append_nla_u32(out, 2, v);
@@ -433,7 +432,7 @@ impl BridgeMrpInRole {
         let mut in_role = None;
         let mut i_ifindex = None;
         for nla in buf.nlas()? {
-            match nla.kind() {
+            match nla.kind_bare() {
                 1 => ring_id = Some(parse_u32(nla.value())?),
                 2 => in_id = Some(parse_u16(nla.value())?),
                 3 => in_role = Some(parse_u32(nla.value())?),
@@ -454,7 +453,7 @@ impl BridgeMrpInRole {
 }
 
 impl Emitable for BridgeMrpInRole {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         append_nla_u32(out, 1, self.ring_id);
         append_nla_u16(out, 2, self.in_id);
         append_nla_u32(out, 3, self.in_role);
@@ -468,7 +467,7 @@ impl BridgeMrpInState {
         let mut in_state = None;
         let mut in_id = None;
         for nla in buf.nlas()? {
-            match nla.kind() {
+            match nla.kind_bare() {
                 1 => in_id = Some(parse_u32(nla.value())?),
                 2 => in_state = Some(parse_u32(nla.value())?),
                 _ => {}
@@ -483,7 +482,7 @@ impl BridgeMrpInState {
 }
 
 impl Emitable for BridgeMrpInState {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         append_nla_u32(out, 1, self.in_id);
         append_nla_u32(out, 2, self.in_state);
         Ok(())
@@ -497,7 +496,7 @@ impl BridgeMrpStartInTest {
         let mut period = None;
         let mut in_id = None;
         for nla in buf.nlas()? {
-            match nla.kind() {
+            match nla.kind_bare() {
                 1 => in_id = Some(parse_u32(nla.value())?),
                 2 => interval = Some(parse_u32(nla.value())?),
                 3 => max_miss = Some(parse_u32(nla.value())?),
@@ -518,7 +517,7 @@ impl BridgeMrpStartInTest {
 }
 
 impl Emitable for BridgeMrpStartInTest {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         append_nla_u32(out, 1, self.in_id);
         append_nla_u32(out, 2, self.interval);
         append_nla_u32(out, 3, self.max_miss);

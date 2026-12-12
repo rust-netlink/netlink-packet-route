@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
-
-use netlink_packet_core::{append_bytes, DecodeError, Emitable, EncodeError};
+use netlink_packet_core::{
+    append_bytes, DecodeError, EmitWriter, Emitable, EncodeError,
+};
 use zerocopy::{FromBytes, Immutable, IntoBytes, KnownLayout, Unaligned};
 
 const VF_INFO_RSS_QUERY_EN_LEN: usize = 8;
@@ -61,7 +62,7 @@ impl From<&VfInfoRssQueryEn> for VfInfoRssQueryEnBuffer {
 }
 
 impl Emitable for VfInfoRssQueryEn {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         append_bytes(out, VfInfoRssQueryEnBuffer::from(self).as_bytes());
         Ok(())
     }

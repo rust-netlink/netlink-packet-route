@@ -1,10 +1,9 @@
 // SPDX-License-Identifier: MIT
-
 use std::net::{Ipv4Addr, Ipv6Addr};
 
 use netlink_packet_core::{
     append_bytes, append_u32, parse_u32, parse_u8, DecodeError, DefaultNla,
-    EncodeError, ErrorContext, Nla, NlaBuffer, Parseable,
+    EmitWriter, EncodeError, ErrorContext, Nla, NlaBuffer, Parseable,
 };
 
 const IFLA_GTP_FD0: u16 = 1;
@@ -71,7 +70,7 @@ pub enum InfoGtp {
 }
 
 impl Nla for InfoGtp {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
             Self::Fd0(value) | Self::Fd1(value) | Self::PdpHashsize(value) => {
                 append_u32(out, *value);
@@ -122,7 +121,7 @@ impl Nla for InfoGtp {
 impl<'a> Parseable<NlaBuffer<'a>> for InfoGtp {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
-        Ok(match buf.kind() {
+        Ok(match buf.kind_bare() {
             IFLA_GTP_FD0 => Self::Fd0(
                 parse_u32(payload).context("invalid IFLA_GTP_FD0 value")?,
             ),

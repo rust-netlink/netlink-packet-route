@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: MIT
-
 use netlink_packet_core::{
     append_bytes, append_u16, append_u16_be, parse_u16_be, DecodeError,
-    DefaultNla, EncodeError, ErrorContext, EthernetProtocol, Nla, NlaBuffer,
-    Parseable,
+    DefaultNla, EmitWriter, EncodeError, ErrorContext, EthernetProtocol, Nla,
+    NlaBuffer, Parseable,
 };
 
 const IFLA_BAREUDP_PORT: u16 = 1;
@@ -22,7 +21,7 @@ pub enum InfoBareUdp {
 }
 
 impl Nla for InfoBareUdp {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
             Self::Port(value) => append_u16_be(out, *value),
             Self::Ethertype(value) => append_u16_be(out, u16::from(*value)),
@@ -47,7 +46,7 @@ impl Nla for InfoBareUdp {
 impl<'a> Parseable<NlaBuffer<'a>> for InfoBareUdp {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
-        Ok(match buf.kind() {
+        Ok(match buf.kind_bare() {
             IFLA_BAREUDP_PORT => Self::Port(
                 parse_u16_be(payload)
                     .context("invalid IFLA_BAREUDP_PORT value")?,

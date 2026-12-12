@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: MIT
-
 use netlink_packet_core::{
-    DecodeError, EncodeError, NetlinkDeserializable, NetlinkHeader,
-    NetlinkPayload, ParseableParametrized,
+    DecodeError, DefaultMessage, EmitWriter, EncodeError,
+    NetlinkDeserializable, NetlinkHeader, ParseableParametrized,
 };
 #[cfg(has_message_family)]
 use netlink_packet_core::{ErrorContext, Parseable};
@@ -362,44 +361,6 @@ impl ParseableParametrized<[u8], u16> for RouteNetlinkMessage {
                 buf.to_vec(),
             ))),
         }
-    }
-}
-
-/// An opaque rtnetlink message whose type is unknown to this crate.
-///
-/// The raw message type and payload are preserved so the message can be
-/// inspected or emitted unchanged.
-#[derive(Debug, PartialEq, Eq, Clone)]
-#[non_exhaustive]
-pub struct DefaultMessage {
-    message_type: u16,
-    payload: Vec<u8>,
-}
-
-impl DefaultMessage {
-    /// Create an opaque message from its raw message type and payload.
-    pub fn new(message_type: u16, payload: Vec<u8>) -> Self {
-        Self {
-            message_type,
-            payload,
-        }
-    }
-
-    /// Return the raw rtnetlink message type.
-    pub fn message_type(&self) -> u16 {
-        self.message_type
-    }
-
-    /// Return the raw message payload.
-    pub fn payload(&self) -> &[u8] {
-        &self.payload
-    }
-}
-
-impl ::netlink_packet_core::Emitable for DefaultMessage {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
-        out.extend_from_slice(&self.payload);
-        Ok(())
     }
 }
 
@@ -809,7 +770,7 @@ impl RouteNetlinkMessage {
 }
 
 impl ::netlink_packet_core::Emitable for RouteNetlinkMessage {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
             #[cfg(feature = "link")]
             Self::NewLink(msg)
@@ -817,35 +778,35 @@ impl ::netlink_packet_core::Emitable for RouteNetlinkMessage {
             | Self::GetLink(msg)
             | Self::SetLink(msg)
             | Self::NewLinkProp(msg)
-            | Self::DelLinkProp(msg) => msg.emit(out),
+            | Self::DelLinkProp(msg) => msg.emit_nested(out),
 
             #[cfg(feature = "address")]
             Self::NewAddress(msg)
             | Self::DelAddress(msg)
-            | Self::GetAddress(msg) => msg.emit(out),
+            | Self::GetAddress(msg) => msg.emit_nested(out),
 
             #[cfg(feature = "addrlabel")]
             Self::NewAddrLabel(msg)
             | Self::DelAddrLabel(msg)
-            | Self::GetAddrLabel(msg) => msg.emit(out),
+            | Self::GetAddrLabel(msg) => msg.emit_nested(out),
 
             #[cfg(feature = "neighbour")]
             Self::NewNeighbour(msg)
             | Self::GetNeighbour(msg)
-            | Self::DelNeighbour(msg) => msg.emit(out),
+            | Self::DelNeighbour(msg) => msg.emit_nested(out),
 
             #[cfg(feature = "neighbour-table")]
             Self::NewNeighbourTable(msg)
             | Self::GetNeighbourTable(msg)
-            | Self::SetNeighbourTable(msg) => msg.emit(out),
+            | Self::SetNeighbourTable(msg) => msg.emit_nested(out),
 
             #[cfg(feature = "route")]
             Self::NewRoute(msg) | Self::DelRoute(msg) | Self::GetRoute(msg) => {
-                msg.emit(out)
+                msg.emit_nested(out)
             }
 
             #[cfg(feature = "prefix")]
-            Self::NewPrefix(msg) => msg.emit(out),
+            Self::NewPrefix(msg) => msg.emit_nested(out),
 
             #[cfg(feature = "tc")]
             Self::NewQueueDiscipline(msg)
@@ -859,27 +820,27 @@ impl ::netlink_packet_core::Emitable for RouteNetlinkMessage {
             | Self::GetTrafficFilter(msg)
             | Self::NewTrafficChain(msg)
             | Self::DelTrafficChain(msg)
-            | Self::GetTrafficChain(msg) => msg.emit(out),
+            | Self::GetTrafficChain(msg) => msg.emit_nested(out),
 
             #[cfg(feature = "tc")]
             Self::NewTrafficAction(msg)
             | Self::DelTrafficAction(msg)
-            | Self::GetTrafficAction(msg) => msg.emit(out),
+            | Self::GetTrafficAction(msg) => msg.emit_nested(out),
 
             #[cfg(feature = "stats")]
-            Self::NewStats(msg) | Self::GetStats(msg) => msg.emit(out),
+            Self::NewStats(msg) | Self::GetStats(msg) => msg.emit_nested(out),
 
             #[cfg(feature = "nsid")]
             Self::NewNsId(msg) | Self::DelNsId(msg) | Self::GetNsId(msg) => {
-                msg.emit(out)
+                msg.emit_nested(out)
             }
 
             #[cfg(feature = "rule")]
             Self::NewRule(msg) | Self::DelRule(msg) | Self::GetRule(msg) => {
-                msg.emit(out)
+                msg.emit_nested(out)
             }
 
-            Self::Other(msg) => msg.emit(out),
+            Self::Other(msg) => msg.emit_nested(out),
         }
     }
 }
@@ -896,12 +857,6 @@ impl NetlinkDeserializable for RouteNetlinkMessage {
         payload: &[u8],
     ) -> Result<Self, DecodeError> {
         RouteNetlinkMessage::parse_with_param(payload, header.message_type)
-    }
-}
-
-impl From<RouteNetlinkMessage> for NetlinkPayload<RouteNetlinkMessage> {
-    fn from(message: RouteNetlinkMessage) -> Self {
-        NetlinkPayload::InnerMessage(message)
     }
 }
 

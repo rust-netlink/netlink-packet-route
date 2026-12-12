@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: MIT
-
 use std::mem::size_of;
 
 use netlink_packet_core::{
-    DecodeError, Emitable, EncodeError, ErrorContext, ParseableParametrized,
+    DecodeError, EmitWriter, Emitable, EncodeError, ErrorContext,
+    ParseableParametrized,
 };
 use zerocopy::{FromBytes, Immutable, IntoBytes, KnownLayout, Unaligned};
 
@@ -179,11 +179,11 @@ impl ParseableParametrized<[u8], (AddressFamily, RouteType, RouteLwEnCapType)>
 }
 
 impl Emitable for RouteNextHop {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         let start = out.len();
         let header_end = start + size_of::<RouteNextHopBuffer>();
-        out.resize(header_end, 0);
-        self.attributes.emit(out)?;
+        out.append_zeroed(header_end - start);
+        self.attributes.emit_nested(out)?;
         let length = out.len() - start;
         let length = u16::try_from(length).map_err(|_| {
             EncodeError::too_large(format!(
@@ -197,7 +197,7 @@ impl Emitable for RouteNextHop {
             hops: self.hops,
             interface_index: self.interface_index,
         };
-        out[start..header_end].copy_from_slice(raw.as_bytes());
+        out.patch(start, raw.as_bytes())?;
         Ok(())
     }
 }

@@ -1,10 +1,9 @@
 // SPDX-License-Identifier: MIT
-
 use bitflags::bitflags;
 use netlink_packet_core::{
     append_bytes, append_i32, append_u16, append_u32, parse_i32, parse_u16,
-    parse_u32, parse_u8, DecodeError, DefaultNla, EncodeError, ErrorContext,
-    Nla, NlaBuffer, Parseable,
+    parse_u32, parse_u8, DecodeError, DefaultNla, EmitWriter, EncodeError,
+    ErrorContext, Nla, NlaBuffer, Parseable,
 };
 
 const IFLA_BOND_PORT_STATE_ACTIVE: u8 = 0;
@@ -252,7 +251,7 @@ pub enum InfoBondPort {
 }
 
 impl Nla for InfoBondPort {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
             Self::QueueId(ref value) => {
                 append_u16(out, *value);
@@ -337,7 +336,7 @@ impl Nla for InfoBondPort {
 impl<'a> Parseable<NlaBuffer<'a>> for InfoBondPort {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
-        Ok(match buf.kind() {
+        Ok(match buf.kind_bare() {
             IFLA_BOND_PORT_LINK_FAILURE_COUNT => {
                 Self::LinkFailureCount(parse_u32(payload).context(
                     "invalid IFLA_BOND_PORT_LINK_FAILURE_COUNT value",

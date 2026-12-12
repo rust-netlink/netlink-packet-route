@@ -1,11 +1,10 @@
 // SPDX-License-Identifier: MIT
-
 use std::fmt::Debug;
 
 use netlink_packet_core::{
     append_bytes, append_u32, append_u32_be, parse_u16_be, parse_u32,
-    parse_u32_be, parse_u8, DecodeError, DefaultNla, Emitable, EncodeError,
-    ErrorContext, Nla, NlaBuffer, Parseable, NLA_F_NESTED,
+    parse_u32_be, parse_u8, DecodeError, DefaultNla, EmitWriter, Emitable,
+    EncodeError, ErrorContext, Nla, NlaBuffer, Parseable, NLA_F_NESTED,
 };
 
 // `LWTUNNEL_IP_OPTS` and its `LWTUNNEL_IP6_OPTS` twin share the same
@@ -89,7 +88,7 @@ pub enum RouteLwTunnelOpt {
 }
 
 impl Nla for RouteVxlanOpt {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
             Self::Gbp(gbp) => append_u32(out, *gbp),
             Self::Other(other) => append_bytes(out, other.value()),
@@ -108,7 +107,7 @@ impl Nla for RouteVxlanOpt {
 impl<'a> Parseable<NlaBuffer<'a>> for RouteVxlanOpt {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
-        Ok(match buf.kind() {
+        Ok(match buf.kind_bare() {
             LWTUNNEL_IP_OPT_VXLAN_GBP => Self::Gbp(
                 parse_u32(payload)
                     .context("Invalid LWTUNNEL_IP_OPT_VXLAN_GBP value")?,
@@ -119,7 +118,7 @@ impl<'a> Parseable<NlaBuffer<'a>> for RouteVxlanOpt {
 }
 
 impl Nla for RouteErspanOpt {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
             Self::Ver(value) | Self::Dir(value) | Self::Hwid(value) => {
                 out.push(*value)
@@ -144,7 +143,7 @@ impl Nla for RouteErspanOpt {
 impl<'a> Parseable<NlaBuffer<'a>> for RouteErspanOpt {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
-        Ok(match buf.kind() {
+        Ok(match buf.kind_bare() {
             LWTUNNEL_IP_OPT_ERSPAN_VER => Self::Ver(
                 parse_u8(payload)
                     .context("Invalid LWTUNNEL_IP_OPT_ERSPAN_VER value")?,
@@ -242,13 +241,13 @@ fn geneve_nlas(opts: &[RouteGeneveOpt]) -> Vec<DefaultNla> {
 }
 
 impl Nla for RouteLwTunnelOpt {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
             Self::Geneve(opts) => {
-                geneve_nlas(opts).emit(out)?;
+                geneve_nlas(opts).emit_nested(out)?;
             }
-            Self::Vxlan(opts) => (opts).emit(out)?,
-            Self::Erspan(opts) => (opts).emit(out)?,
+            Self::Vxlan(opts) => (opts).emit_nested(out)?,
+            Self::Erspan(opts) => (opts).emit_nested(out)?,
             Self::Other(other) => append_bytes(out, other.value()),
         }
         Ok(())
@@ -266,7 +265,7 @@ impl Nla for RouteLwTunnelOpt {
 
 impl<'a> Parseable<NlaBuffer<'a>> for RouteLwTunnelOpt {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
-        Ok(match buf.kind() {
+        Ok(match buf.kind_bare() {
             LWTUNNEL_IP_OPTS_GENEVE => {
                 let mut opts: Vec<RouteGeneveOpt> = Vec::new();
                 let mut current: Option<RouteGeneveOpt> = None;
@@ -274,7 +273,7 @@ impl<'a> Parseable<NlaBuffer<'a>> for RouteLwTunnelOpt {
                     .nlas()
                     .context("Invalid LWTUNNEL_IP_OPTS_GENEVE value")?
                 {
-                    match nla.kind() {
+                    match nla.kind_bare() {
                         LWTUNNEL_IP_OPT_GENEVE_CLASS => {
                             if let Some(opt) = current.take() {
                                 opts.push(opt);

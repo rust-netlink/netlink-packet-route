@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: MIT
-
 use netlink_packet_core::{
-    append_u32, parse_u32, DecodeError, Emitable, EncodeError, ErrorContext,
-    Parseable,
+    append_u32, parse_u32, DecodeError, EmitWriter, Emitable, EncodeError,
+    ErrorContext, Parseable,
 };
 
 const IFLA_EVENT_NONE: u32 = 0;
@@ -66,7 +65,7 @@ impl<T: AsRef<[u8]> + ?Sized> Parseable<T> for LinkEvent {
 }
 
 impl Emitable for LinkEvent {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         append_u32(out, u32::from(*self));
         Ok(())
     }

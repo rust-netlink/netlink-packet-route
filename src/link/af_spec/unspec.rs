@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: MIT
-
 use netlink_packet_core::{
-    append_bytes, DecodeError, DefaultNla, Emitable, EncodeError, ErrorContext,
-    Nla, NlaBuffer, Parseable,
+    append_bytes, DecodeError, DefaultNla, EmitWriter, Emitable, EncodeError,
+    ErrorContext, Nla, NlaBuffer, Parseable,
 };
 
 #[allow(unused)]
@@ -46,7 +45,7 @@ pub enum AfSpecUnspec {
 impl<'a> Parseable<NlaBuffer<'a>> for AfSpecUnspec {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let err = "Invalid NLA for IFLA_AF_SPEC(AF_UNSPEC)";
-        Ok(match buf.kind() {
+        Ok(match buf.kind_bare() {
             k if k == u8::from(AddressFamily::Inet) as u16 => {
                 AfSpecUnspec::Inet(Vec::<AfSpecInet>::parse(buf).context(err)?)
             }
@@ -76,11 +75,11 @@ impl<'a> Parseable<NlaBuffer<'a>> for AfSpecUnspec {
 }
 
 impl Nla for AfSpecUnspec {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match *self {
-            Self::Inet(ref nlas) => (nlas).emit(out),
-            Self::Inet6(ref nlas) => (nlas).emit(out),
-            Self::Mctp(ref nlas) => (nlas).emit(out),
+            Self::Inet(ref nlas) => (nlas).emit_nested(out),
+            Self::Inet6(ref nlas) => (nlas).emit_nested(out),
+            Self::Mctp(ref nlas) => (nlas).emit_nested(out),
             Self::Other(ref nla) => {
                 append_bytes(out, nla.value());
                 Ok(())

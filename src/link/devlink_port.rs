@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: MIT
-
 use netlink_packet_core::{
     append_bytes, append_u32, parse_string, parse_u32, DecodeError, DefaultNla,
-    EncodeError, ErrorContext, Nla, NlaBuffer, Parseable,
+    EmitWriter, EncodeError, ErrorContext, Nla, NlaBuffer, Parseable,
 };
 
 const DEVLINK_ATTR_BUS_NAME: u16 = 1;
@@ -19,7 +18,7 @@ pub enum DevlinkPort {
 }
 
 impl Nla for DevlinkPort {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
             Self::BusName(s) | Self::DevName(s) => {
                 append_bytes(out, s.as_bytes());
@@ -44,7 +43,7 @@ impl Nla for DevlinkPort {
 impl<'a> Parseable<NlaBuffer<'a>> for DevlinkPort {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
-        Ok(match buf.kind() {
+        Ok(match buf.kind_bare() {
             DEVLINK_ATTR_BUS_NAME => Self::BusName(
                 parse_string(payload)
                     .context("invalid DEVLINK_ATTR_BUS_NAME value")?,
@@ -58,7 +57,7 @@ impl<'a> Parseable<NlaBuffer<'a>> for DevlinkPort {
                     .context("invalid DEVLINK_ATTR_PORT_INDEX value")?,
             ),
             _ => Self::Other(DefaultNla::parse(buf).with_context(|| {
-                format!("unknown DEVLINK_ATTR type {}", buf.kind())
+                format!("unknown DEVLINK_ATTR type {}", buf.kind_bare())
             })?),
         })
     }

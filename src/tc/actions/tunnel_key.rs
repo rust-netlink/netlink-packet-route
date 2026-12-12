@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: MIT
-
 use std::{
     mem::size_of,
     net::{Ipv4Addr, Ipv6Addr},
@@ -7,8 +6,8 @@ use std::{
 
 use netlink_packet_core::{
     append_bytes, append_u16_be, append_u32_be, parse_u16_be, parse_u32_be,
-    parse_u8, DecodeError, DefaultNla, Emitable, EncodeError, ErrorContext,
-    Nla, NlaBuffer, Parseable,
+    parse_u8, DecodeError, DefaultNla, EmitWriter, Emitable, EncodeError,
+    ErrorContext, Nla, NlaBuffer, Parseable,
 };
 use zerocopy::{FromBytes, Immutable, IntoBytes, KnownLayout, Unaligned};
 
@@ -59,10 +58,10 @@ pub enum TcActionTunnelKeyOption {
 }
 
 impl Nla for TcActionTunnelKeyOption {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
-            Self::Tm(p) => p.emit(out)?,
-            Self::Parms(p) => p.emit(out)?,
+            Self::Tm(p) => p.emit_nested(out)?,
+            Self::Parms(p) => p.emit_nested(out)?,
             Self::EncIpv4Src(ip) | Self::EncIpv4Dst(ip) => {
                 append_bytes(out, &ip.octets())
             }
@@ -99,7 +98,7 @@ impl Nla for TcActionTunnelKeyOption {
 impl<'a> Parseable<NlaBuffer<'a>> for TcActionTunnelKeyOption {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
-        Ok(match buf.kind() {
+        Ok(match buf.kind_bare() {
             TCA_TUNNEL_KEY_TM => Self::Tm(Tcf::parse(payload)?),
             TCA_TUNNEL_KEY_PARMS => Self::Parms(TcTunnelKey::parse(payload)?),
             TCA_TUNNEL_KEY_ENC_IPV4_SRC => Self::EncIpv4Src(
@@ -247,7 +246,7 @@ impl From<&TcTunnelKey> for TcTunnelKeyBuffer {
 }
 
 impl Emitable for TcTunnelKey {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         let raw = TcTunnelKeyBuffer::from(self);
         append_bytes(out, raw.as_bytes());
         Ok(())

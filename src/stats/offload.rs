@@ -1,10 +1,9 @@
 // SPDX-License-Identifier: MIT
-
 use std::mem::size_of;
 
 use netlink_packet_core::{
-    append_bytes, DecodeError, DefaultNla, Emitable, EncodeError, ErrorContext,
-    Nla, NlaBuffer, Parseable, NLA_F_NESTED,
+    append_bytes, DecodeError, DefaultNla, EmitWriter, Emitable, EncodeError,
+    ErrorContext, Nla, NlaBuffer, Parseable, NLA_F_NESTED,
 };
 use zerocopy::{FromBytes, Immutable, IntoBytes, KnownLayout, Unaligned};
 
@@ -28,11 +27,11 @@ pub enum OffloadXstat {
 }
 
 impl Nla for OffloadXstat {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
-            Self::CpuHit(v) => v.emit(out),
-            Self::HwStatsInfo(v) => v.emit(out),
-            Self::L3Stats(v) => v.emit(out),
+            Self::CpuHit(v) => v.emit_nested(out),
+            Self::HwStatsInfo(v) => v.emit_nested(out),
+            Self::L3Stats(v) => v.emit_nested(out),
             Self::Other(v) => {
                 append_bytes(out, v.value());
                 Ok(())
@@ -57,7 +56,7 @@ pub(crate) fn parse_offload_xstats_inner(
 ) -> Result<Vec<OffloadXstat>, DecodeError> {
     let mut result = Vec::new();
     for nla in buf.nlas().context("invalid NLA in offload xstats")? {
-        let kind = nla.kind();
+        let kind = nla.kind_bare();
         let val = nla.value();
         result.push(match kind {
             IFLA_OFFLOAD_XSTATS_CPU_HIT => OffloadXstat::CpuHit(
@@ -159,7 +158,7 @@ impl From<&HwStats64> for HwStats64Buffer {
 }
 
 impl Emitable for HwStats64 {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         let raw = HwStats64Buffer::from(self);
         append_bytes(out, raw.as_bytes());
         Ok(())
@@ -179,7 +178,7 @@ impl HwStatsInfo {
         let mut info = HwStatsInfo::default();
         for nla in buf.nlas().context("invalid NLA in hw stats info")? {
             let val = nla.value();
-            match nla.kind() {
+            match nla.kind_bare() {
                 IFLA_OFFLOAD_XSTATS_HW_S_INFO_REQUEST if !val.is_empty() => {
                     info.request = Some(val[0] > 0)
                 }
@@ -194,7 +193,7 @@ impl HwStatsInfo {
                         .context("invalid NLA in hw stats info L3 stats")?
                     {
                         let iv = inner.value();
-                        match inner.kind() {
+                        match inner.kind_bare() {
                             IFLA_OFFLOAD_XSTATS_HW_S_INFO_REQUEST
                                 if !iv.is_empty() =>
                             {
@@ -217,7 +216,7 @@ impl HwStatsInfo {
 }
 
 impl Emitable for HwStatsInfo {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         let mut inner = Vec::new();
         if let Some(v) = self.request {
             DefaultNla::new(
@@ -237,6 +236,6 @@ impl Emitable for HwStatsInfo {
             return Ok(());
         }
         DefaultNla::new(IFLA_OFFLOAD_XSTATS_L3_STATS | NLA_F_NESTED, inner)
-            .emit(out)
+            .emit_nested(out)
     }
 }

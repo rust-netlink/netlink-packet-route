@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: MIT
-
 use netlink_packet_core::{
-    append_bytes, parse_u8, DecodeError, DefaultNla, EncodeError, ErrorContext,
-    Nla, NlaBuffer, Parseable,
+    append_bytes, parse_u8, DecodeError, DefaultNla, EmitWriter, EncodeError,
+    ErrorContext, Nla, NlaBuffer, Parseable,
 };
 
 const IFLA_BRPORT_NEIGH_FORWARD_GRAT: u16 = 45;
@@ -15,7 +14,7 @@ pub enum LinkProtoInfoBridge {
 }
 
 impl Nla for LinkProtoInfoBridge {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match *self {
             Self::NeighForwardGrat(value) => {
                 out.push(if value { 1 } else { 0 })
@@ -35,7 +34,7 @@ impl Nla for LinkProtoInfoBridge {
 
 impl<'a> Parseable<NlaBuffer<'a>> for LinkProtoInfoBridge {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
-        Ok(match buf.kind() {
+        Ok(match buf.kind_bare() {
             IFLA_BRPORT_NEIGH_FORWARD_GRAT => Self::NeighForwardGrat(
                 parse_u8(buf.value())
                     .context("invalid IFLA_BRPORT_NEIGH_FORWARD_GRAT value")?

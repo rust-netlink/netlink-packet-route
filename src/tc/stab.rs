@@ -1,10 +1,9 @@
 // SPDX-License-Identifier: MIT
-
 use std::mem::size_of;
 
 use netlink_packet_core::{
-    append_bytes, append_u16, DecodeError, DefaultNla, Emitable, EncodeError,
-    ErrorContext, Nla, NlaBuffer, Parseable,
+    append_bytes, append_u16, DecodeError, DefaultNla, EmitWriter, Emitable,
+    EncodeError, ErrorContext, Nla, NlaBuffer, Parseable,
 };
 use zerocopy::{FromBytes, Immutable, IntoBytes, KnownLayout, Unaligned};
 
@@ -86,7 +85,7 @@ impl From<&TcSizeSpec> for TcSizeSpecBuffer {
 }
 
 impl Emitable for TcSizeSpec {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         let raw = TcSizeSpecBuffer::from(self);
         append_bytes(out, raw.as_bytes());
         Ok(())
@@ -103,9 +102,9 @@ pub enum TcStab {
 }
 
 impl Nla for TcStab {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
-            Self::Base(value) => value.emit(out),
+            Self::Base(value) => value.emit_nested(out),
             Self::Data(values) => {
                 for value in values {
                     append_u16(out, *value);
@@ -131,7 +130,7 @@ impl Nla for TcStab {
 impl<'a> Parseable<NlaBuffer<'a>> for TcStab {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
-        Ok(match buf.kind() {
+        Ok(match buf.kind_bare() {
             TCA_STAB_BASE => Self::Base(
                 TcSizeSpec::parse(payload)
                     .context("invalid TCA_STAB_BASE value")?,

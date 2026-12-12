@@ -1,11 +1,10 @@
 // SPDX-License-Identifier: MIT
-
 use std::net::IpAddr;
 
 use netlink_packet_core::{
     append_bytes, append_u32, append_u64_be, parse_string, parse_u32,
-    parse_u64_be, parse_u8, DecodeError, DefaultNla, Emitable, EncodeError,
-    ErrorContext, Nla, NlaBuffer, Parseable,
+    parse_u64_be, parse_u8, DecodeError, DefaultNla, EmitWriter, Emitable,
+    EncodeError, EncodeErrorKind, ErrorContext, Nla, NlaBuffer, Parseable,
 };
 
 use crate::{
@@ -71,7 +70,7 @@ pub enum RuleAttribute {
 }
 
 impl Nla for RuleAttribute {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
             Self::Destination(ip) | Self::Source(ip) => {
                 match ip {
@@ -81,15 +80,15 @@ impl Nla for RuleAttribute {
                 Ok(())
             }
             Self::SourcePortRange(v) | Self::DestinationPortRange(v) => {
-                v.emit(out)
+                v.emit_nested(out)
             }
-            Self::UidRange(v) => v.emit(out),
+            Self::UidRange(v) => v.emit_nested(out),
             Self::Iifname(s) | Self::Oifname(s) => {
                 append_bytes(out, s.as_bytes());
                 out.push(0);
                 Ok(())
             }
-            Self::Realm(v) => v.emit(out),
+            Self::Realm(v) => v.emit_nested(out),
             Self::Priority(value)
             | Self::FwMark(value)
             | Self::FwMask(value)
@@ -109,7 +108,16 @@ impl Nla for RuleAttribute {
                 Ok(())
             }
             Self::IpProtocol(value) => {
-                out.push(u8::from(*value));
+                let value = u8::try_from(*value).map_err(|_| {
+                    EncodeError::new(
+                        EncodeErrorKind::InvalidValue,
+                        format!(
+                            "IP protocol {value:?} cannot be encoded in one \
+                             byte"
+                        ),
+                    )
+                })?;
+                out.push(value);
                 Ok(())
             }
             Self::Protocol(value) => {
@@ -153,7 +161,7 @@ impl<'a> Parseable<NlaBuffer<'a>> for RuleAttribute {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
 
-        Ok(match buf.kind() {
+        Ok(match buf.kind_bare() {
             FRA_DST => Self::Destination(parse_ip_addr(payload).with_context(
                 || format!("Invalid FRA_DST value {payload:?}"),
             )?),

@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: MIT
-
 use bitflags::bitflags;
 use netlink_packet_core::{
     append_bytes, append_u16, append_u32, parse_u16, parse_u32, DecodeError,
-    DefaultNla, EncodeError, ErrorContext, Nla, NlaBuffer, Parseable,
+    DefaultNla, EmitWriter, EncodeError, ErrorContext, Nla, NlaBuffer,
+    Parseable,
 };
 
 const IFLA_RMNET_MUX_ID: u16 = 1;
@@ -52,7 +52,7 @@ pub enum InfoRmNet {
 }
 
 impl Nla for InfoRmNet {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
             Self::MuxId(value) => append_u16(out, *value),
             Self::Flags(flags) => {
@@ -76,7 +76,7 @@ impl Nla for InfoRmNet {
 impl<'a> Parseable<NlaBuffer<'a>> for InfoRmNet {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
-        Ok(match buf.kind() {
+        Ok(match buf.kind_bare() {
             IFLA_RMNET_MUX_ID => Self::MuxId(
                 parse_u16(payload)
                     .context("invalid IFLA_RMNET_MUX_ID value")?,

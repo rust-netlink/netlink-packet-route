@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: MIT
-
 use netlink_packet_core::{
     append_bytes, append_u32, append_u64, parse_string, parse_u32, parse_u64,
-    DecodeError, DefaultNla, Emitable, EncodeError, ErrorContext, Nla,
-    NlaBuffer, Parseable,
+    DecodeError, DefaultNla, EmitWriter, Emitable, EncodeError, ErrorContext,
+    Nla, NlaBuffer, Parseable,
 };
 
 use super::{
@@ -34,11 +33,11 @@ pub enum NeighbourTableAttribute {
 }
 
 impl Nla for NeighbourTableAttribute {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
-            Self::Parms(v) => (v.as_slice()).emit(out),
-            Self::Stats(v) => v.emit(out),
-            Self::Config(v) => v.emit(out),
+            Self::Parms(v) => (v.as_slice()).emit_nested(out),
+            Self::Stats(v) => v.emit_nested(out),
+            Self::Config(v) => v.emit_nested(out),
             Self::Name(string) => {
                 append_bytes(out, string.as_bytes());
                 out.push(0);
@@ -79,7 +78,7 @@ impl Nla for NeighbourTableAttribute {
 impl<'a> Parseable<NlaBuffer<'a>> for NeighbourTableAttribute {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
-        Ok(match buf.kind() {
+        Ok(match buf.kind_bare() {
             NDTA_NAME => Self::Name(
                 parse_string(payload).context("invalid NDTA_NAME value")?,
             ),

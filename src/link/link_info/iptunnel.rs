@@ -1,12 +1,11 @@
 // SPDX-License-Identifier: MIT
-
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
 
 use netlink_packet_core::{
     append_bytes, append_u16, append_u16_be, append_u32, append_u32_be,
     parse_u16, parse_u16_be, parse_u32, parse_u32_be, parse_u8, DecodeError,
-    DefaultNla, EncodeError, ErrorContext, Nla, NlaBuffer, Parseable,
-    ParseableParametrized,
+    DefaultNla, EmitWriter, EncodeError, EncodeErrorKind, ErrorContext, Nla,
+    NlaBuffer, Parseable, ParseableParametrized,
 };
 
 use crate::ip::{parse_ip_addr, IpProtocol};
@@ -73,7 +72,7 @@ pub enum InfoIpTunnel {
 }
 
 impl Nla for InfoIpTunnel {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
             Self::Ipv6RdPrefix(value) => append_bytes(out, &value.octets()),
             Self::Ipv6RdRelayPrefix(value) => {
@@ -95,7 +94,18 @@ impl Nla for InfoIpTunnel {
             }
             Self::Ipv6RdPrefixLen(value)
             | Self::Ipv6RdRelayPrefixLen(value) => append_u16(out, *value),
-            Self::Protocol(value) => out.push(u8::from(*value)),
+            Self::Protocol(value) => {
+                let value = u8::try_from(*value).map_err(|_| {
+                    EncodeError::new(
+                        EncodeErrorKind::InvalidValue,
+                        format!(
+                            "IP protocol {value:?} cannot be encoded in one \
+                             byte"
+                        ),
+                    )
+                })?;
+                out.push(value)
+            }
             Self::Ttl(value) | Self::Tos(value) | Self::EncapLimit(value) => {
                 out.push(*value)
             }
@@ -143,7 +153,7 @@ impl<'a> ParseableParametrized<NlaBuffer<'a>, super::InfoKind>
         kind: super::InfoKind,
     ) -> Result<Self, DecodeError> {
         let payload = buf.value();
-        Ok(match buf.kind() {
+        Ok(match buf.kind_bare() {
             IFLA_IPTUN_LINK => Self::Link(
                 parse_u32(payload).context("invalid IFLA_IPTUN_LINK value")?,
             ),

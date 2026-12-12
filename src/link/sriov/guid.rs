@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
-
-use netlink_packet_core::{append_bytes, DecodeError, Emitable, EncodeError};
+use netlink_packet_core::{
+    append_bytes, DecodeError, EmitWriter, Emitable, EncodeError,
+};
 use zerocopy::{FromBytes, Immutable, IntoBytes, KnownLayout, Unaligned};
 
 // `struct ifla_vf_guid` is `{ __u32 vf; __u64 guid; }` with the compiler
@@ -64,7 +65,7 @@ impl From<&VfInfoGuid> for VfInfoGuidBuffer {
 }
 
 impl Emitable for VfInfoGuid {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         append_bytes(out, VfInfoGuidBuffer::from(self).as_bytes());
         Ok(())
     }

@@ -1,12 +1,11 @@
 // SPDX-License-Identifier: MIT
-
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
 
 use netlink_packet_core::{
     append_bytes, append_u16, append_u16_be, append_u32, append_u64, parse_ip,
     parse_mac, parse_u16, parse_u16_be, parse_u32, parse_u64, parse_u8,
-    DecodeError, DefaultNla, Emitable, EncodeError, ErrorContext, Nla,
-    NlaBuffer, Parseable, NLA_F_NESTED,
+    DecodeError, DefaultNla, EmitWriter, Emitable, EncodeError, ErrorContext,
+    Nla, NlaBuffer, Parseable, NLA_F_NESTED,
 };
 use zerocopy::{
     byteorder::big_endian::U16, FromBytes, Immutable, IntoBytes, KnownLayout,
@@ -222,7 +221,7 @@ pub enum InfoBridge {
 }
 
 impl Nla for InfoBridge {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
             Self::FdbFlush => Ok(()),
 
@@ -240,7 +239,7 @@ impl Nla for InfoBridge {
                 Ok(())
             }
 
-            Self::MultiBoolOpt(value) => value.emit(out),
+            Self::MultiBoolOpt(value) => value.emit_nested(out),
 
             Self::ForwardDelay(value)
             | Self::HelloTime(value)
@@ -284,7 +283,7 @@ impl Nla for InfoBridge {
             }
 
             Self::RootId(bridge_id) | Self::BridgeId(bridge_id) => {
-                bridge_id.emit(out)
+                bridge_id.emit_nested(out)
             }
 
             Self::GroupAddr(value) => {
@@ -328,7 +327,9 @@ impl Nla for InfoBridge {
                 Ok(())
             }
 
-            Self::MulticastQuerierState(nlas) => (nlas.as_slice()).emit(out),
+            Self::MulticastQuerierState(nlas) => {
+                (nlas.as_slice()).emit_nested(out)
+            }
 
             Self::Other(nla) => {
                 append_bytes(out, nla.value());
@@ -408,7 +409,7 @@ impl Nla for InfoBridge {
 impl<'a> Parseable<NlaBuffer<'a>> for InfoBridge {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
-        Ok(match buf.kind() {
+        Ok(match buf.kind_bare() {
             IFLA_BR_FDB_FLUSH => Self::FdbFlush,
             IFLA_BR_HELLO_TIMER => Self::HelloTimer(
                 parse_u64(payload)
@@ -707,7 +708,7 @@ impl From<&BridgeId> for BridgeIdBuffer {
 }
 
 impl Emitable for BridgeId {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         let raw = BridgeIdBuffer::from(self);
         append_bytes(out, raw.as_bytes());
         Ok(())
@@ -735,7 +736,7 @@ pub enum BridgeQuerierState {
 }
 
 impl Nla for BridgeQuerierState {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
             Self::Ipv4Port(d) | Self::Ipv6Port(d) => {
                 append_u32(out, *d);
@@ -776,7 +777,7 @@ impl Nla for BridgeQuerierState {
 impl<'a> Parseable<NlaBuffer<'a>> for BridgeQuerierState {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
-        Ok(match buf.kind() {
+        Ok(match buf.kind_bare() {
             BRIDGE_QUERIER_IP_ADDRESS => match parse_ip(payload) {
                 Ok(IpAddr::V4(addr)) => Self::Ipv4Address(addr),
                 Ok(v) => {

@@ -1,10 +1,9 @@
 // SPDX-License-Identifier: MIT
-
 use std::mem::size_of;
 
 use netlink_packet_core::{
     append_bytes, append_u32, parse_string, parse_u32, DecodeError, DefaultNla,
-    Emitable, EncodeError, ErrorContext, Nla, NlaBuffer, Parseable,
+    EmitWriter, Emitable, EncodeError, ErrorContext, Nla, NlaBuffer, Parseable,
     ParseableParametrized, NLA_F_NESTED,
 };
 use zerocopy::{FromBytes, Immutable, IntoBytes, KnownLayout, Unaligned};
@@ -43,8 +42,8 @@ impl Default for TcAction {
 }
 
 impl Nla for TcAction {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
-        self.attributes.emit(out)
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
+        self.attributes.emit_nested(out)
     }
 
     fn kind(&self) -> u16 {
@@ -66,7 +65,7 @@ impl<'a> Parseable<NlaBuffer<'a>> for TcAction {
         let kind = match buf
             .nlas()
             .context("failed to parse action nla")?
-            .filter_map(|nla| match nla.kind() {
+            .filter_map(|nla| match nla.kind_bare() {
                 TCA_ACT_KIND => Some(
                     parse_string(nla.value())
                         .context("failed to parse TCA_ACT_KIND"),
@@ -93,7 +92,7 @@ impl<'a> Parseable<NlaBuffer<'a>> for TcAction {
             .collect::<Result<Vec<_>, _>>()?;
 
         Ok(Self {
-            tab: buf.kind(),
+            tab: buf.kind_bare(),
             attributes,
         })
     }
@@ -163,18 +162,18 @@ pub enum TcActionAttribute {
 }
 
 impl Nla for TcActionAttribute {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
             Self::Cookie(bytes) => append_bytes(out, bytes.as_slice()),
             Self::Kind(string) => {
                 append_bytes(out, string.as_bytes());
                 out.push(0);
             }
-            Self::Options(opt) => (opt).emit(out)?,
+            Self::Options(opt) => (opt).emit_nested(out)?,
             Self::Index(value) | Self::InHwCount(value) => {
                 append_u32(out, *value);
             }
-            Self::Stats(s) => (s).emit(out)?,
+            Self::Stats(s) => (s).emit_nested(out)?,
             Self::Other(attr) => append_bytes(out, attr.value()),
         }
         Ok(())
@@ -201,7 +200,7 @@ where
         buf: &NlaBuffer<'a>,
         kind: P,
     ) -> Result<Self, DecodeError> {
-        Ok(match buf.kind() {
+        Ok(match buf.kind_bare() {
             TCA_ACT_KIND => {
                 let buf_value = buf.value();
                 TcActionAttribute::Kind(
@@ -273,7 +272,7 @@ pub enum TcActionOption {
 }
 
 impl Nla for TcActionOption {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
             Self::Mirror(nla) => nla.emit_value(out)?,
             Self::Nat(nla) => nla.emit_value(out)?,
@@ -443,7 +442,7 @@ impl From<&TcActionGeneric> for TcActionGenericBuffer {
 }
 
 impl Emitable for TcActionGeneric {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         let raw = TcActionGenericBuffer::from(self);
         append_bytes(out, raw.as_bytes());
         Ok(())
@@ -604,7 +603,7 @@ impl From<&Tcf> for TcfBuffer {
 }
 
 impl Emitable for Tcf {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         let raw = TcfBuffer::from(self);
         append_bytes(out, raw.as_bytes());
         Ok(())

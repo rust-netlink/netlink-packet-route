@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: MIT
-
 use netlink_packet_core::{
     append_bytes, append_u16, append_u32, append_u64, parse_u16, parse_u32,
-    parse_u64, parse_u8, DecodeError, DefaultNla, Emitable, EncodeError,
-    ErrorContext, Nla, NlaBuffer, Parseable,
+    parse_u64, parse_u8, DecodeError, DefaultNla, EmitWriter, Emitable,
+    EncodeError, ErrorContext, Nla, NlaBuffer, Parseable,
 };
 
 use crate::link::{
@@ -107,7 +106,7 @@ pub enum InfoBridgePort {
 }
 
 impl Nla for InfoBridgePort {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
             InfoBridgePort::Flush => Ok(()),
             InfoBridgePort::HairpinMode(value)
@@ -165,7 +164,7 @@ impl Nla for InfoBridgePort {
                 Ok(())
             }
             InfoBridgePort::RootId(bridge_id)
-            | InfoBridgePort::BridgeId(bridge_id) => bridge_id.emit(out),
+            | InfoBridgePort::BridgeId(bridge_id) => bridge_id.emit_nested(out),
             InfoBridgePort::State(state) => {
                 out.push((*state).into());
                 Ok(())
@@ -250,7 +249,7 @@ impl<'a> Parseable<NlaBuffer<'a>> for InfoBridgePort {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
 
-        Ok(match buf.kind() {
+        Ok(match buf.kind_bare() {
             IFLA_BRPORT_STATE => InfoBridgePort::State(
                 parse_u8(payload)
                     .with_context(|| {

@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: MIT
-
 use netlink_packet_core::{
     append_bytes, append_u32, parse_string, parse_u32, DecodeError, DefaultNla,
-    Emitable, EncodeError, ErrorContext, Nla, NlaBuffer, Parseable,
+    EmitWriter, Emitable, EncodeError, ErrorContext, Nla, NlaBuffer, Parseable,
 };
 
 use crate::tc::{
@@ -63,7 +62,7 @@ pub struct TcActionMessageFlagsWithSelector {
 }
 
 impl Nla for TcActionMessageFlagsWithSelector {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         append_u32(out, self.flags.bits());
         append_u32(out, self.selector.bits());
         Ok(())
@@ -151,7 +150,7 @@ pub enum TcActionMessageAttribute {
 
 impl<'a> Parseable<NlaBuffer<'a>> for TcActionMessageAttribute {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
-        Ok(match buf.kind() {
+        Ok(match buf.kind_bare() {
             TCA_ACT_TAB => {
                 let actions = buf
                     .nlas()?
@@ -183,9 +182,9 @@ impl<'a> Parseable<NlaBuffer<'a>> for TcActionMessageAttribute {
 }
 
 impl Nla for TcActionMessageAttribute {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
-            Self::Actions(actions) => (actions).emit(out)?,
+            Self::Actions(actions) => (actions).emit_nested(out)?,
             Self::Flags(flags) => flags.emit_value(out)?,
             Self::RootCount(count) => append_u32(out, *count),
             Self::RootTimeDelta(delta) => append_u32(out, *delta),
@@ -219,9 +218,9 @@ impl Parseable<[u8]> for TcActionMessage {
 }
 
 impl Emitable for TcActionMessage {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
-        self.header.emit(out)?;
-        self.attributes.emit(out)?;
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
+        self.header.emit_nested(out)?;
+        self.attributes.emit_nested(out)?;
         Ok(())
     }
 }

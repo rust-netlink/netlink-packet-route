@@ -5,7 +5,7 @@ use std::{
 };
 
 use netlink_packet_core::{
-    Emitable, Nla, NlaBuffer, Parseable, ParseableParametrized,
+    EmitWriter, Emitable, Nla, NlaBuffer, Parseable, ParseableParametrized,
 };
 
 use crate::{
@@ -33,7 +33,8 @@ fn test_parsing_iptunnel_sit_isatap_flags() {
     assert_eq!(parsed, InfoIpTunnel::Ipv6SitFlags(SitFlags::Isatap));
 
     let mut buf = Vec::new();
-    parsed.emit_value(&mut buf).unwrap();
+    let mut writer = EmitWriter::new(&mut buf);
+    parsed.emit_value(&mut writer).unwrap();
     assert_eq!(buf, raw[4..6]);
 }
 

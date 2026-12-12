@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: MIT
-
 use netlink_packet_core::{
     append_bytes, append_u16_be, append_u32, append_u32_be, append_u64,
     parse_u16, parse_u16_be, parse_u32, parse_u32_be, parse_u64, parse_u8,
-    DecodeError, DefaultNla, Emitable, EncodeError, ErrorContext, Nla,
-    NlaBuffer, NlasIterator, Parseable, ParseableParametrized, NLA_F_NESTED,
+    DecodeError, DefaultNla, EmitWriter, Emitable, EncodeError, ErrorContext,
+    Nla, NlaBuffer, NlasIterator, Parseable, ParseableParametrized,
+    NLA_F_NESTED,
 };
 
 use super::{
@@ -92,32 +92,32 @@ pub enum RouteAttribute {
 }
 
 impl Nla for RouteAttribute {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
             Self::Destination(addr)
             | Self::PrefSource(addr)
             | Self::Source(addr)
-            | Self::Gateway(addr) => addr.emit(out)?,
-            Self::Via(v) => v.emit(out)?,
+            | Self::Gateway(addr) => addr.emit_nested(out)?,
+            Self::Via(v) => v.emit_nested(out)?,
             Self::NewDestination(v) => {
                 for label in v {
-                    label.emit(out)?;
+                    label.emit_nested(out)?;
                 }
             }
-            Self::NewDestinationAddress(v) => v.emit(out)?,
+            Self::NewDestinationAddress(v) => v.emit_nested(out)?,
 
-            Self::Encap(nlas) => (nlas).emit(out)?,
+            Self::Encap(nlas) => (nlas).emit_nested(out)?,
             Self::TtlPropagate(v) => out.push(u8::from(*v)),
             Self::Preference(p) => out.push((*p).into()),
-            Self::CacheInfo(cache_info) => cache_info.emit(out)?,
-            Self::MfcStats(stats) => stats.emit(out)?,
-            Self::Metrics(metrics) => (metrics).emit(out)?,
+            Self::CacheInfo(cache_info) => cache_info.emit_nested(out)?,
+            Self::MfcStats(stats) => stats.emit_nested(out)?,
+            Self::Metrics(metrics) => (metrics).emit_nested(out)?,
             Self::MultiPath(next_hops) => {
                 for nh in next_hops {
-                    nh.emit(out)?;
+                    nh.emit_nested(out)?;
                 }
             }
-            Self::EncapType(v) => v.emit(out)?,
+            Self::EncapType(v) => v.emit_nested(out)?,
             Self::Uid(value)
             | Self::Expires(value)
             | Self::Iif(value)
@@ -125,7 +125,7 @@ impl Nla for RouteAttribute {
             | Self::Priority(value)
             | Self::Table(value)
             | Self::Mark(value) => append_u32(out, *value),
-            Self::Realm(v) => v.emit(out)?,
+            Self::Realm(v) => v.emit_nested(out)?,
             Self::MulticastExpires(value) => append_u64(out, *value),
             Self::IpProto(value) => out.push(*value),
             Self::Sport(value) | Self::Dport(value) => {
@@ -211,7 +211,7 @@ impl<'a>
         ),
     ) -> Result<Self, DecodeError> {
         let payload = buf.value();
-        Ok(match buf.kind() {
+        Ok(match buf.kind_bare() {
             RTA_DST => {
                 Self::Destination(RouteAddress::parse(address_family, payload)?)
             }
@@ -362,7 +362,7 @@ impl ParseableParametrized<[u8], (AddressFamily, RouteType)>
         // RTA_ENCAP_TYPE first.
         let nlas = NlasIterator::new(buf)?.collect::<Vec<_>>();
         for nla in &nlas {
-            if nla.kind() == RTA_ENCAP_TYPE {
+            if nla.kind_bare() == RTA_ENCAP_TYPE {
                 if let Ok(RouteAttribute::EncapType(v)) =
                     RouteAttribute::parse_with_param(
                         nla,

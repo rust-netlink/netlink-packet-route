@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: MIT
-
 use std::{
     fmt::Debug,
     net::{Ipv4Addr, Ipv6Addr},
@@ -7,8 +6,8 @@ use std::{
 
 use netlink_packet_core::{
     append_bytes, append_u16_be, append_u32, parse_u16_be, parse_u32,
-    DecodeError, DefaultNla, EncodeError, ErrorContext, Nla, NlaBuffer,
-    Parseable,
+    DecodeError, DefaultNla, EmitWriter, EncodeError, ErrorContext, Nla,
+    NlaBuffer, Parseable,
 };
 
 use crate::{
@@ -168,7 +167,7 @@ impl Seg6LocalSrh {
 }
 
 impl Nla for Seg6LocalSrh {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         out.push(self.next_header);
         out.push(self.hdr_len());
         out.push(self.routing_type.into());
@@ -274,7 +273,7 @@ impl std::fmt::Display for RouteSeg6LocalTunnel {
 }
 
 impl Nla for RouteSeg6LocalTunnel {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
             Self::Unspecified => {}
             Self::Action(action) => append_u32(out, u32::from(*action)),
@@ -309,7 +308,7 @@ impl Nla for RouteSeg6LocalTunnel {
 impl<'a> Parseable<NlaBuffer<'a>> for RouteSeg6LocalTunnel {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
-        Ok(match buf.kind() {
+        Ok(match buf.kind_bare() {
             SEG6_LOCAL_UNSPEC => Self::Unspecified,
             SEG6_LOCAL_ACTION => Self::Action(Seg6LocalAction::from(
                 parse_u32(payload).context("invalid SEG6_LOCAL_ACTION")?,

@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: MIT
-
 use netlink_packet_core::{
-    append_bytes, append_u8, parse_u8, DecodeError, DefaultNla, EncodeError,
-    ErrorContext, Nla, NlaBuffer, Parseable,
+    append_bytes, append_u8, parse_u8, DecodeError, DefaultNla, EmitWriter,
+    EncodeError, ErrorContext, Nla, NlaBuffer, Parseable,
 };
 
 const IFLA_OVPN_UNSPEC: u16 = 0;
@@ -59,7 +58,7 @@ pub enum InfoOvpn {
 }
 
 impl Nla for InfoOvpn {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
             Self::Mode(value) => append_u8(out, u8::from(*value)),
             Self::Other(nla) => append_bytes(out, nla.value()),
@@ -78,7 +77,7 @@ impl Nla for InfoOvpn {
 impl<'a> Parseable<NlaBuffer<'a>> for InfoOvpn {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
-        Ok(match buf.kind() {
+        Ok(match buf.kind_bare() {
             IFLA_OVPN_UNSPEC => Self::Other(
                 DefaultNla::parse(buf)
                     .context("invalid IFLA_OVPN_UNSPEC value")?,
