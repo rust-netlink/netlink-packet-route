@@ -263,6 +263,57 @@ fn test_parsing_link_carrier_and_proto_down() {
     );
 }
 
+// nlmon capture of the kernel reply to `ip -d link show vnet3` (netlink
+// header removed) on Linux 7.4.0-rc6, trimmed to `IFLA_IFNAME` and
+// `IFLA_PACING_OFFLOAD`.
+// test data are using hard coded little endian byte order, not for big-endian
+#[cfg(not(target_endian = "big"))]
+#[test]
+fn test_parsing_link_pacing_offload() {
+    let raw = vec![
+        0x00, 0x00, 0x01, 0x00, 0x09, 0x00, 0x00, 0x00, 0x43, 0x10, 0x01, 0x00,
+        0x00, 0x00, 0x00, 0x00, 0x0a, 0x00, 0x03, 0x00, 0x76, 0x6e, 0x65, 0x74,
+        0x33, 0x00, 0x00, 0x00, 0x08, 0x00, 0x46, 0x00, 0x00, 0x00, 0x00, 0x00,
+    ];
+
+    let expected = LinkMessage {
+        header: LinkHeader {
+            interface_family: AddressFamily::Unspec,
+            index: 9,
+            link_layer_type: LinkLayerType::Ether,
+            flags: LinkFlags::Up
+                | LinkFlags::Broadcast
+                | LinkFlags::Running
+                | LinkFlags::Multicast
+                | LinkFlags::LowerUp,
+            change_mask: LinkFlags::empty(),
+        },
+        attributes: vec![
+            LinkAttribute::IfName("vnet3".to_string()),
+            LinkAttribute::PacingOffload(false),
+        ],
+    };
+
+    assert_eq!(expected, LinkMessage::parse(&raw).unwrap());
+
+    let mut buf = Vec::new();
+    expected.emit(&mut buf).unwrap();
+    assert_eq!(buf, raw);
+
+    let enabled = LinkAttribute::PacingOffload(true);
+    let mut buf = Vec::new();
+    enabled.emit(&mut buf).unwrap();
+    assert_eq!(buf, vec![0x08, 0x00, 0x46, 0x00, 0x01, 0x00, 0x00, 0x00]);
+    assert_eq!(
+        LinkAttribute::parse_with_param(
+            &NlaBuffer::new(&buf).unwrap(),
+            AddressFamily::Unspec,
+        )
+        .unwrap(),
+        enabled
+    );
+}
+
 // nlmon capture of the kernel reply to `ip -d link show sit0` (netlink
 // header removed) on Linux 7.2.14, trimmed to `IFLA_IFNAME`,
 // `IFLA_MAX_PACING_OFFLOAD_HORIZON`, `IFLA_HEADROOM` and `IFLA_TAILROOM`.
