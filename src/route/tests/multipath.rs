@@ -6,7 +6,7 @@ use netlink_packet_core::{DefaultNla, Emitable, Parseable};
 use crate::{
     route::{
         flags::RouteFlags, MplsLabel, RouteAddress, RouteAttribute,
-        RouteHeader, RouteIpTunnel, RouteIpTunnelFlags, RouteLwEnCapType,
+        RouteHeader, RouteIpTunnel, RouteIpTunnelFlags, RouteLwEncapType,
         RouteLwTunnelEncap, RouteMessage, RouteMfcStats, RouteNextHop,
         RouteNextHopAttribute, RouteNextHopFlags, RouteProtocol, RouteRealm,
         RouteScope, RouteType, RouteVia,
@@ -336,7 +336,7 @@ fn test_route_multipath_encap_type_after_encap() {
                                 | RouteIpTunnelFlags::Checksum,
                         )),
                     ]),
-                    RouteNextHopAttribute::EncapType(RouteLwEnCapType::Ip),
+                    RouteNextHopAttribute::EncapType(RouteLwEncapType::Ip),
                 ],
             }]),
         ],

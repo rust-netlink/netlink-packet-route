@@ -92,7 +92,7 @@ pub use self::{
     down_reason::LinkProtocolDownReason,
     dpll_pin::DpllPin,
     event::LinkEvent,
-    ext_mask::LinkExtentMask,
+    ext_mask::LinkExtMask,
     header::LinkHeader,
     link_flag::LinkFlags,
     link_layer_type::LinkLayerType,

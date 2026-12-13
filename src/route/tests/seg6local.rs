@@ -10,7 +10,7 @@ use crate::{
     route::{
         seg6local::{RouteSeg6LocalTunnel, Seg6LocalAction, Seg6LocalSrh},
         Ipv6RoutingType, RouteAttribute, RouteCacheInfo, RouteFlags,
-        RouteHeader, RouteLwEnCapType, RouteLwTunnelEncap, RouteMessage,
+        RouteHeader, RouteLwEncapType, RouteLwTunnelEncap, RouteMessage,
         RoutePreference, RouteProtocol, RouteScope, RouteType,
     },
     AddressFamily,
@@ -66,7 +66,7 @@ fn test_seg6local_end_dx4() {
                     Ipv4Addr::from_str("10.0.0.2").unwrap(),
                 )),
             ]),
-            RouteAttribute::EncapType(RouteLwEnCapType::Seg6Local),
+            RouteAttribute::EncapType(RouteLwEncapType::Seg6Local),
             RouteAttribute::CacheInfo(RouteCacheInfo {
                 clntref: 0,
                 last_use: 0,
@@ -90,7 +90,7 @@ fn test_seg6local_end_dx4() {
     assert_eq!(buf, raw);
 
     // The encapsulation type name is printed as iproute2 spells it.
-    assert_eq!(RouteLwEnCapType::Seg6Local.to_string(), "seg6local");
+    assert_eq!(RouteLwEncapType::Seg6Local.to_string(), "seg6local");
 }
 
 // Setup:
@@ -155,7 +155,7 @@ fn test_seg6local_end_b6_encaps() {
                     },
                 )),
             ]),
-            RouteAttribute::EncapType(RouteLwEnCapType::Seg6Local),
+            RouteAttribute::EncapType(RouteLwEncapType::Seg6Local),
             RouteAttribute::CacheInfo(RouteCacheInfo {
                 clntref: 0,
                 last_use: 0,
@@ -228,7 +228,7 @@ fn test_seg6local_end_dx6() {
                     Ipv6Addr::from_str("2001:db8::5").unwrap(),
                 )),
             ]),
-            RouteAttribute::EncapType(RouteLwEnCapType::Seg6Local),
+            RouteAttribute::EncapType(RouteLwEncapType::Seg6Local),
             RouteAttribute::CacheInfo(RouteCacheInfo {
                 clntref: 0,
                 last_use: 0,
@@ -287,7 +287,7 @@ fn test_seg6local_end() {
             RouteAttribute::Encap(vec![RouteLwTunnelEncap::Seg6Local(
                 RouteSeg6LocalTunnel::Action(Seg6LocalAction::End),
             )]),
-            RouteAttribute::EncapType(RouteLwEnCapType::Seg6Local),
+            RouteAttribute::EncapType(RouteLwEncapType::Seg6Local),
             RouteAttribute::Oif(2),
         ],
     };
@@ -347,7 +347,7 @@ fn test_seg6local_end_x() {
                     Ipv6Addr::from_str("fe80:1:2::").unwrap(),
                 )),
             ]),
-            RouteAttribute::EncapType(RouteLwEnCapType::Seg6Local),
+            RouteAttribute::EncapType(RouteLwEncapType::Seg6Local),
             RouteAttribute::Oif(2),
         ],
     };
@@ -404,7 +404,7 @@ fn test_seg6local_end_t() {
                 )),
                 RouteLwTunnelEncap::Seg6Local(RouteSeg6LocalTunnel::Table(10)),
             ]),
-            RouteAttribute::EncapType(RouteLwEnCapType::Seg6Local),
+            RouteAttribute::EncapType(RouteLwEncapType::Seg6Local),
             RouteAttribute::Oif(2),
         ],
     };
@@ -479,7 +479,7 @@ fn test_seg6local_end_b6() {
                     },
                 )),
             ]),
-            RouteAttribute::EncapType(RouteLwEnCapType::Seg6Local),
+            RouteAttribute::EncapType(RouteLwEncapType::Seg6Local),
             RouteAttribute::Oif(2),
         ],
     };
@@ -534,7 +534,7 @@ fn test_seg6local_end_dx2() {
                 )),
                 RouteLwTunnelEncap::Seg6Local(RouteSeg6LocalTunnel::Oif(2)),
             ]),
-            RouteAttribute::EncapType(RouteLwEnCapType::Seg6Local),
+            RouteAttribute::EncapType(RouteLwEncapType::Seg6Local),
             RouteAttribute::Oif(2),
         ],
     };
@@ -591,7 +591,7 @@ fn test_seg6local_end_dt6() {
                 )),
                 RouteLwTunnelEncap::Seg6Local(RouteSeg6LocalTunnel::Table(10)),
             ]),
-            RouteAttribute::EncapType(RouteLwEnCapType::Seg6Local),
+            RouteAttribute::EncapType(RouteLwEncapType::Seg6Local),
             RouteAttribute::Oif(2),
         ],
     };
@@ -652,7 +652,7 @@ fn test_seg6local_end_dt4() {
                     10,
                 )),
             ]),
-            RouteAttribute::EncapType(RouteLwEnCapType::Seg6Local),
+            RouteAttribute::EncapType(RouteLwEncapType::Seg6Local),
             RouteAttribute::Oif(2),
         ],
     };
@@ -713,7 +713,7 @@ fn test_seg6local_end_dt46() {
                     10,
                 )),
             ]),
-            RouteAttribute::EncapType(RouteLwEnCapType::Seg6Local),
+            RouteAttribute::EncapType(RouteLwEncapType::Seg6Local),
             RouteAttribute::Oif(2),
         ],
     };

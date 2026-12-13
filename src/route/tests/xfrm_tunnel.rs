@@ -5,7 +5,7 @@ use netlink_packet_core::{Emitable, Parseable};
 
 use crate::{
     route::{
-        RouteAttribute, RouteFlags, RouteHeader, RouteLwEnCapType,
+        RouteAttribute, RouteFlags, RouteHeader, RouteLwEncapType,
         RouteLwTunnelEncap, RouteMessage, RouteProtocol, RouteScope, RouteType,
         RouteXfrmTunnel,
     },
@@ -49,7 +49,7 @@ fn test_xfrm_tunnel() {
             RouteAttribute::Encap(vec![RouteLwTunnelEncap::Xfrm(
                 RouteXfrmTunnel::IfId(1),
             )]),
-            RouteAttribute::EncapType(RouteLwEnCapType::Xfrm),
+            RouteAttribute::EncapType(RouteLwEncapType::Xfrm),
         ],
     };
 

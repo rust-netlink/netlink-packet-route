@@ -9,7 +9,7 @@ use netlink_packet_core::{Emitable, Parseable};
 use crate::{
     route::{
         flags::RouteFlags, MplsLabel, RouteAddress, RouteAttribute,
-        RouteCacheInfo, RouteHeader, RouteLwEnCapType, RouteLwTunnelEncap,
+        RouteCacheInfo, RouteHeader, RouteLwEncapType, RouteLwTunnelEncap,
         RouteMessage, RouteMplsIpTunnel, RouteMplsTtlPropagation,
         RoutePreference, RouteProtocol, RouteScope, RouteType,
     },
@@ -69,7 +69,7 @@ fn test_mpls_route_to_ipv4() {
                 ])),
                 RouteLwTunnelEncap::Mpls(RouteMplsIpTunnel::Ttl(25)),
             ]),
-            RouteAttribute::EncapType(RouteLwEnCapType::Mpls),
+            RouteAttribute::EncapType(RouteLwEncapType::Mpls),
         ],
     };
 
@@ -158,7 +158,7 @@ fn test_ipv6_to_mpls_route() {
                     ttl: 0,
                 }]),
             )]),
-            RouteAttribute::EncapType(RouteLwEnCapType::Mpls),
+            RouteAttribute::EncapType(RouteLwEncapType::Mpls),
             RouteAttribute::CacheInfo(RouteCacheInfo {
                 clntref: 0,
                 last_use: 0,

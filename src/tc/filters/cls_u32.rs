@@ -50,7 +50,7 @@ pub enum TcFilterU32Option {
     Police(Vec<TcPoliceOption>),
     Action(Vec<TcAction>),
     Indev(String),
-    Pnct(TcU32Pcnt),
+    Pcnt(TcU32Pcnt),
     Mark(TcU32Mark),
     Flags(TcFilterFlags),
     Other(DefaultNla),
@@ -64,7 +64,7 @@ impl Nla for TcFilterU32Option {
                 append_bytes(out, name.as_bytes());
                 out.push(0);
             }
-            Self::Pnct(value) => value.emit_nested(out)?,
+            Self::Pcnt(value) => value.emit_nested(out)?,
             Self::Mark(value) => value.emit_nested(out)?,
             Self::Hash(i) | Self::Link(i) | Self::Divisor(i) => {
                 append_u32(out, *i);
@@ -88,7 +88,7 @@ impl Nla for TcFilterU32Option {
             Self::Police(_) => TCA_U32_POLICE,
             Self::Action(_) => TCA_U32_ACT,
             Self::Indev(_) => TCA_U32_INDEV,
-            Self::Pnct(_) => TCA_U32_PCNT,
+            Self::Pcnt(_) => TCA_U32_PCNT,
             Self::Mark(_) => TCA_U32_MARK,
             Self::Flags(_) => TCA_U32_FLAGS,
             Self::Other(attr) => attr.kind(),
@@ -142,7 +142,7 @@ impl<'a> Parseable<NlaBuffer<'a>> for TcFilterU32Option {
                 parse_string(payload)
                     .context("failed to parse TCA_U32_INDEV")?,
             ),
-            TCA_U32_PCNT => Self::Pnct(
+            TCA_U32_PCNT => Self::Pcnt(
                 TcU32Pcnt::parse(payload)
                     .context("failed to parse TCA_U32_PCNT")?,
             ),

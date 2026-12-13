@@ -6,7 +6,7 @@ use netlink_packet_core::{Emitable, Parseable};
 use crate::{
     route::{
         Ipv6RoutingType, RouteAttribute, RouteCacheInfo, RouteFlags,
-        RouteHeader, RouteLwEnCapType, RouteLwTunnelEncap, RouteMessage,
+        RouteHeader, RouteLwEncapType, RouteLwTunnelEncap, RouteMessage,
         RoutePreference, RouteProtocol, RouteRplIpTunnel, RouteScope,
         RouteType, RplSrh,
     },
@@ -71,7 +71,7 @@ fn test_rpl_tunnel() {
                     ],
                 }),
             )]),
-            RouteAttribute::EncapType(RouteLwEnCapType::Rpl),
+            RouteAttribute::EncapType(RouteLwEncapType::Rpl),
             RouteAttribute::CacheInfo(RouteCacheInfo {
                 clntref: 0,
                 last_use: 0,
@@ -144,7 +144,7 @@ fn test_rpl_tunnel_request() {
                     ],
                 }),
             )]),
-            RouteAttribute::EncapType(RouteLwEnCapType::Rpl),
+            RouteAttribute::EncapType(RouteLwEncapType::Rpl),
             RouteAttribute::Oif(11),
         ],
     };
@@ -217,7 +217,7 @@ fn test_rpl_tunnel_pad() {
                     ],
                 }),
             )]),
-            RouteAttribute::EncapType(RouteLwEnCapType::Rpl),
+            RouteAttribute::EncapType(RouteLwEncapType::Rpl),
             RouteAttribute::CacheInfo(RouteCacheInfo {
                 clntref: 0,
                 last_use: 0,

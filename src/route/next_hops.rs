@@ -15,7 +15,7 @@ use super::{
     },
     lwtunnel::tunnel_encap_is_nested,
     mpls::VecMplsLabel,
-    MplsLabel, RouteAddress, RouteLwEnCapType, RouteLwTunnelEncap, RouteRealm,
+    MplsLabel, RouteAddress, RouteLwEncapType, RouteLwTunnelEncap, RouteRealm,
     RouteType, RouteVia,
 };
 
@@ -158,7 +158,7 @@ pub enum RouteNextHopAttribute {
     Realm(RouteRealm),
     /// MPLS labels (`RTA_NEWDST`).
     NewDestination(Vec<MplsLabel>),
-    EncapType(RouteLwEnCapType),
+    EncapType(RouteLwEncapType),
     Encap(Vec<RouteLwTunnelEncap>),
     Other(DefaultNla),
 }
@@ -200,12 +200,12 @@ impl Nla for RouteNextHopAttribute {
     }
 }
 
-impl<'a> ParseableParametrized<NlaBuffer<'a>, (AddressFamily, RouteLwEnCapType)>
+impl<'a> ParseableParametrized<NlaBuffer<'a>, (AddressFamily, RouteLwEncapType)>
     for RouteNextHopAttribute
 {
     fn parse_with_param(
         buf: &NlaBuffer<'a>,
-        (address_family, encap_type): (AddressFamily, RouteLwEnCapType),
+        (address_family, encap_type): (AddressFamily, RouteLwEncapType),
     ) -> Result<Self, DecodeError> {
         let payload = buf.value();
         Ok(match buf.kind_bare() {
@@ -226,7 +226,7 @@ impl<'a> ParseableParametrized<NlaBuffer<'a>, (AddressFamily, RouteLwEnCapType)>
                     .context("invalid RTA_NEWDST value in next-hop")?
                     .0,
             ),
-            RTA_ENCAP_TYPE => Self::EncapType(RouteLwEnCapType::from(
+            RTA_ENCAP_TYPE => Self::EncapType(RouteLwEncapType::from(
                 parse_u16(payload)
                     .context("invalid RTA_ENCAP_TYPE value in next-hop")?,
             )),
@@ -260,7 +260,7 @@ pub struct RouteNextHop {
     pub attributes: Vec<RouteNextHopAttribute>,
 }
 
-impl ParseableParametrized<[u8], (AddressFamily, RouteType, RouteLwEnCapType)>
+impl ParseableParametrized<[u8], (AddressFamily, RouteType, RouteLwEncapType)>
     for RouteNextHop
 {
     fn parse_with_param(
@@ -268,7 +268,7 @@ impl ParseableParametrized<[u8], (AddressFamily, RouteType, RouteLwEnCapType)>
         (address_family, _route_type, encap_type): (
             AddressFamily,
             RouteType,
-            RouteLwEnCapType,
+            RouteLwEncapType,
         ),
     ) -> Result<RouteNextHop, DecodeError> {
         let err = "cannot parse route attributes in next-hop";
@@ -316,7 +316,7 @@ impl Emitable for RouteNextHop {
 fn parse_next_hop_attributes(
     buf: &[u8],
     address_family: AddressFamily,
-    default_encap_type: RouteLwEnCapType,
+    default_encap_type: RouteLwEncapType,
 ) -> Result<Vec<RouteNextHopAttribute>, DecodeError> {
     let nlas = NlasIterator::new(buf)?.collect::<Vec<_>>();
     let mut encap_type = default_encap_type;
@@ -324,7 +324,7 @@ fn parse_next_hop_attributes(
     // before decoding the encapsulation payload.
     for nla in &nlas {
         if nla.kind_bare() == RTA_ENCAP_TYPE {
-            encap_type = RouteLwEnCapType::from(
+            encap_type = RouteLwEncapType::from(
                 parse_u16(nla.value())
                     .context("invalid RTA_ENCAP_TYPE value in next-hop")?,
             );
@@ -349,7 +349,7 @@ pub(crate) fn parse_multipath_next_hops(
     (address_family, route_type, encap_type): (
         AddressFamily,
         RouteType,
-        RouteLwEnCapType,
+        RouteLwEncapType,
     ),
 ) -> Result<Vec<RouteNextHop>, DecodeError> {
     let mut next_hops = vec![];
@@ -375,11 +375,11 @@ pub(crate) fn parse_multipath_next_hops(
 mod tests {
     use super::*;
 
-    fn params() -> (AddressFamily, RouteType, RouteLwEnCapType) {
+    fn params() -> (AddressFamily, RouteType, RouteLwEncapType) {
         (
             AddressFamily::Inet,
             RouteType::Unicast,
-            RouteLwEnCapType::None,
+            RouteLwEncapType::None,
         )
     }
 

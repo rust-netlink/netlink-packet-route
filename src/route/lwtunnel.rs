@@ -58,7 +58,7 @@ const LWT_XFRM_LINK: u16 = 2;
 
 #[derive(Debug, PartialEq, Eq, Clone, Copy, Default)]
 #[non_exhaustive]
-pub enum RouteLwEnCapType {
+pub enum RouteLwEncapType {
     #[default]
     None,
     Mpls,
@@ -74,7 +74,7 @@ pub enum RouteLwEnCapType {
     Other(u16),
 }
 
-impl From<u16> for RouteLwEnCapType {
+impl From<u16> for RouteLwEncapType {
     fn from(d: u16) -> Self {
         match d {
             LWTUNNEL_ENCAP_NONE => Self::None,
@@ -93,33 +93,33 @@ impl From<u16> for RouteLwEnCapType {
     }
 }
 
-impl From<RouteLwEnCapType> for u16 {
-    fn from(v: RouteLwEnCapType) -> u16 {
+impl From<RouteLwEncapType> for u16 {
+    fn from(v: RouteLwEncapType) -> u16 {
         match v {
-            RouteLwEnCapType::None => LWTUNNEL_ENCAP_NONE,
-            RouteLwEnCapType::Mpls => LWTUNNEL_ENCAP_MPLS,
-            RouteLwEnCapType::Ip => LWTUNNEL_ENCAP_IP,
-            RouteLwEnCapType::Ila => LWTUNNEL_ENCAP_ILA,
-            RouteLwEnCapType::Ip6 => LWTUNNEL_ENCAP_IP6,
-            RouteLwEnCapType::Seg6 => LWTUNNEL_ENCAP_SEG6,
-            RouteLwEnCapType::Bpf => LWTUNNEL_ENCAP_BPF,
-            RouteLwEnCapType::Seg6Local => LWTUNNEL_ENCAP_SEG6_LOCAL,
-            RouteLwEnCapType::Rpl => LWTUNNEL_ENCAP_RPL,
-            RouteLwEnCapType::Ioam6 => LWTUNNEL_ENCAP_IOAM6,
-            RouteLwEnCapType::Xfrm => LWTUNNEL_ENCAP_XFRM,
-            RouteLwEnCapType::Other(d) => d,
+            RouteLwEncapType::None => LWTUNNEL_ENCAP_NONE,
+            RouteLwEncapType::Mpls => LWTUNNEL_ENCAP_MPLS,
+            RouteLwEncapType::Ip => LWTUNNEL_ENCAP_IP,
+            RouteLwEncapType::Ila => LWTUNNEL_ENCAP_ILA,
+            RouteLwEncapType::Ip6 => LWTUNNEL_ENCAP_IP6,
+            RouteLwEncapType::Seg6 => LWTUNNEL_ENCAP_SEG6,
+            RouteLwEncapType::Bpf => LWTUNNEL_ENCAP_BPF,
+            RouteLwEncapType::Seg6Local => LWTUNNEL_ENCAP_SEG6_LOCAL,
+            RouteLwEncapType::Rpl => LWTUNNEL_ENCAP_RPL,
+            RouteLwEncapType::Ioam6 => LWTUNNEL_ENCAP_IOAM6,
+            RouteLwEncapType::Xfrm => LWTUNNEL_ENCAP_XFRM,
+            RouteLwEncapType::Other(d) => d,
         }
     }
 }
 
-impl Emitable for RouteLwEnCapType {
+impl Emitable for RouteLwEncapType {
     fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         append_u16(out, u16::from(*self));
         Ok(())
     }
 }
 
-impl std::fmt::Display for RouteLwEnCapType {
+impl std::fmt::Display for RouteLwEncapType {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             Self::None => write!(f, "none"),
@@ -506,30 +506,30 @@ impl Nla for RouteLwTunnelEncap {
     }
 }
 
-impl<'a> ParseableParametrized<NlaBuffer<'a>, RouteLwEnCapType>
+impl<'a> ParseableParametrized<NlaBuffer<'a>, RouteLwEncapType>
     for RouteLwTunnelEncap
 {
     fn parse_with_param(
         buf: &NlaBuffer<'a>,
-        kind: RouteLwEnCapType,
+        kind: RouteLwEncapType,
     ) -> Result<Self, DecodeError> {
         Ok(match kind {
-            RouteLwEnCapType::Mpls => {
+            RouteLwEncapType::Mpls => {
                 Self::Mpls(RouteMplsIpTunnel::parse(buf)?)
             }
-            RouteLwEnCapType::Seg6 => {
+            RouteLwEncapType::Seg6 => {
                 Self::Seg6(RouteSeg6IpTunnel::parse(buf)?)
             }
-            RouteLwEnCapType::Ip => Self::Ip(RouteIpTunnel::parse(buf)?),
-            RouteLwEnCapType::Ip6 => Self::Ip6(RouteIp6Tunnel::parse(buf)?),
-            RouteLwEnCapType::Ioam6 => {
+            RouteLwEncapType::Ip => Self::Ip(RouteIpTunnel::parse(buf)?),
+            RouteLwEncapType::Ip6 => Self::Ip6(RouteIp6Tunnel::parse(buf)?),
+            RouteLwEncapType::Ioam6 => {
                 Self::Ioam6(RouteIoam6Tunnel::parse(buf)?)
             }
-            RouteLwEnCapType::Rpl => Self::Rpl(RouteRplIpTunnel::parse(buf)?),
-            RouteLwEnCapType::Seg6Local => {
+            RouteLwEncapType::Rpl => Self::Rpl(RouteRplIpTunnel::parse(buf)?),
+            RouteLwEncapType::Seg6Local => {
                 Self::Seg6Local(RouteSeg6LocalTunnel::parse(buf)?)
             }
-            RouteLwEnCapType::Xfrm => Self::Xfrm(RouteXfrmTunnel::parse(buf)?),
+            RouteLwEncapType::Xfrm => Self::Xfrm(RouteXfrmTunnel::parse(buf)?),
             _ => Self::Other(DefaultNla::parse(buf)?),
         })
     }

@@ -179,7 +179,7 @@ pub enum InfoVxlan {
     TtlInherit(bool),
     Df(VxlanDf),
     Vnifilter(bool),
-    Localbypass(bool),
+    LocalBypass(bool),
     LabelPolicy(VxlanLabelPolicy),
     /// Tolerated reserved bits in VxLAN header
     ///
@@ -208,7 +208,7 @@ impl Nla for InfoVxlan {
             Self::Tos(value) | Self::Ttl(value) => out.push(*value),
             Self::Df(value) => out.push(u8::from(*value)),
             Self::Vnifilter(value)
-            | Self::Localbypass(value)
+            | Self::LocalBypass(value)
             | Self::Learning(value)
             | Self::Proxy(value)
             | Self::Rsc(value)
@@ -272,7 +272,7 @@ impl Nla for InfoVxlan {
             }
             Self::Df(_) => IFLA_VXLAN_DF,
             Self::Vnifilter(_) => IFLA_VXLAN_VNIFILTER,
-            Self::Localbypass(_) => IFLA_VXLAN_LOCALBYPASS,
+            Self::LocalBypass(_) => IFLA_VXLAN_LOCALBYPASS,
             Self::LabelPolicy(_) => IFLA_VXLAN_LABEL_POLICY,
             Self::ReservedBits(_) => IFLA_VXLAN_RESERVED_BITS,
             Self::McRoute(_) => IFLA_VXLAN_MC_ROUTE,
@@ -441,7 +441,7 @@ impl<'a> Parseable<NlaBuffer<'a>> for InfoVxlan {
                     .context("invalid IFLA_VXLAN_VNIFILTER value")?
                     > 0,
             ),
-            IFLA_VXLAN_LOCALBYPASS => Self::Localbypass(
+            IFLA_VXLAN_LOCALBYPASS => Self::LocalBypass(
                 parse_u8(payload)
                     .context("invalid IFLA_VXLAN_LOCALBYPASS value")?
                     > 0,

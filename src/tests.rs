@@ -8,7 +8,7 @@ use netlink_packet_core::{
 };
 
 use crate::{
-    link::{LinkAttribute, LinkExtentMask, LinkMessage},
+    link::{LinkAttribute, LinkExtMask, LinkMessage},
     RouteNetlinkMessage,
 };
 
@@ -40,7 +40,7 @@ fn test_get_link() {
         NetlinkPayload::from(RouteNetlinkMessage::GetLink(LinkMessage {
             attributes: vec![
                 LinkAttribute::ExtMask(
-                    LinkExtentMask::Vf | LinkExtentMask::SkipStats,
+                    LinkExtMask::Vf | LinkExtMask::SkipStats,
                 ),
                 LinkAttribute::IfName("lo".to_string()),
             ],

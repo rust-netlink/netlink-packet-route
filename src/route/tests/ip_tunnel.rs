@@ -6,7 +6,7 @@ use netlink_packet_core::{Emitable, Parseable};
 use crate::{
     route::{
         RouteAttribute, RouteFlags, RouteHeader, RouteIpTunnel,
-        RouteIpTunnelFlags, RouteLwEnCapType, RouteLwTunnelEncap, RouteMessage,
+        RouteIpTunnelFlags, RouteLwEncapType, RouteLwTunnelEncap, RouteMessage,
         RouteProtocol, RouteScope, RouteType,
     },
     AddressFamily,
@@ -65,7 +65,7 @@ fn test_ip_tunnel() {
                     RouteIpTunnelFlags::Key | RouteIpTunnelFlags::Checksum,
                 )),
             ]),
-            RouteAttribute::EncapType(RouteLwEnCapType::Ip),
+            RouteAttribute::EncapType(RouteLwEncapType::Ip),
         ],
     };
 

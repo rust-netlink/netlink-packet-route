@@ -94,7 +94,7 @@ fn test_get_filter_u32() {
                     minor: 4,
                 })),
                 TcOption::U32(TcFilterU32Option::Flags(TcFilterFlags::NotInHw)),
-                TcOption::U32(TcFilterU32Option::Pnct(TcU32Pcnt {
+                TcOption::U32(TcFilterU32Option::Pcnt(TcU32Pcnt {
                     rcnt: 0,
                     rhit: 0,
                     kcnts: vec![0, 0],
@@ -319,7 +319,7 @@ fn test_parsing_u32_mark_indev_pnct_police() {
         (indev, TcFilterU32Option::Indev("tc1".to_string())),
         (
             pnct,
-            TcFilterU32Option::Pnct(TcU32Pcnt {
+            TcFilterU32Option::Pcnt(TcU32Pcnt {
                 rcnt: 0,
                 rhit: 0,
                 kcnts: vec![0],

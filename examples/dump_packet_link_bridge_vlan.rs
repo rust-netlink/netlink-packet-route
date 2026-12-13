@@ -6,7 +6,7 @@ use netlink_packet_core::{
     NLM_F_REQUEST,
 };
 use netlink_packet_route::{
-    link::{LinkAttribute, LinkExtentMask, LinkMessage},
+    link::{LinkAttribute, LinkExtMask, LinkMessage},
     AddressFamily, RouteNetlinkMessage,
 };
 use netlink_sys::{Socket, SocketAddr};
@@ -20,7 +20,7 @@ fn main() {
     message.header.interface_family = AddressFamily::Bridge;
     message
         .attributes
-        .push(LinkAttribute::ExtMask(LinkExtentMask::BrvlanCompressed));
+        .push(LinkAttribute::ExtMask(LinkExtMask::BrvlanCompressed));
 
     let mut packet = NetlinkMessage::new(
         NetlinkHeader::default(),

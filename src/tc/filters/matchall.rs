@@ -27,7 +27,7 @@ impl TcFilterMatchAll {
 pub enum TcFilterMatchAllOption {
     ClassId(TcHandle),
     Action(Vec<TcAction>),
-    Pnct(TcMatchAllPcnt),
+    Pcnt(TcMatchAllPcnt),
     Flags(TcFilterFlags),
     Other(DefaultNla),
 }
@@ -35,7 +35,7 @@ pub enum TcFilterMatchAllOption {
 impl Nla for TcFilterMatchAllOption {
     fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
-            Self::Pnct(v) => v.emit_nested(out)?,
+            Self::Pcnt(v) => v.emit_nested(out)?,
             Self::ClassId(i) => append_u32(out, (*i).into()),
             Self::Flags(flags) => append_u32(out, flags.bits()),
             Self::Action(acts) => (acts).emit_nested(out)?,
@@ -48,7 +48,7 @@ impl Nla for TcFilterMatchAllOption {
         match self {
             Self::ClassId(_) => TCA_MATCHALL_CLASSID,
             Self::Action(_) => TCA_MATCHALL_ACT,
-            Self::Pnct(_) => TCA_MATCHALL_PCNT,
+            Self::Pcnt(_) => TCA_MATCHALL_PCNT,
             Self::Flags(_) => TCA_MATCHALL_FLAGS,
             Self::Other(attr) => attr.kind(),
         }
@@ -74,7 +74,7 @@ impl<'a> Parseable<NlaBuffer<'a>> for TcFilterMatchAllOption {
                 }
                 Self::Action(acts)
             }
-            TCA_MATCHALL_PCNT => Self::Pnct(
+            TCA_MATCHALL_PCNT => Self::Pcnt(
                 TcMatchAllPcnt::parse(payload)
                     .context("failed to parse TCA_MATCHALL_PCNT")?,
             ),

@@ -7,7 +7,7 @@ use crate::{
     route::{
         ioam6::{Ioam6Mode, Ioam6TraceHdr, RouteIoam6Tunnel},
         RouteAttribute, RouteCacheInfo, RouteFlags, RouteHeader,
-        RouteLwEnCapType, RouteLwTunnelEncap, RouteMessage, RoutePreference,
+        RouteLwEncapType, RouteLwTunnelEncap, RouteMessage, RoutePreference,
         RouteProtocol, RouteScope, RouteType,
     },
     AddressFamily,
@@ -73,7 +73,7 @@ fn test_ioam6_tunnel() {
                     },
                 )),
             ]),
-            RouteAttribute::EncapType(RouteLwEnCapType::Ioam6),
+            RouteAttribute::EncapType(RouteLwEncapType::Ioam6),
             RouteAttribute::CacheInfo(RouteCacheInfo {
                 clntref: 0,
                 last_use: 0,
@@ -158,7 +158,7 @@ fn test_ioam6_tunnel_request() {
                     },
                 )),
             ]),
-            RouteAttribute::EncapType(RouteLwEnCapType::Ioam6),
+            RouteAttribute::EncapType(RouteLwEncapType::Ioam6),
             RouteAttribute::Oif(11),
         ],
     };
