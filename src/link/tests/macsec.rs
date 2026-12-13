@@ -44,8 +44,9 @@ fn test_macsec_link_info() {
             LinkInfo::Data(InfoData::MacSec(vec![
                 InfoMacSec::Sci(72146879057152754),
                 InfoMacSec::IcvLen(16),
-                #[allow(deprecated)]
-                InfoMacSec::CipherSuite(MacSecCipherId::DefaultGcmAes128),
+                InfoMacSec::CipherSuite(MacSecCipherId::Other(
+                    0x0080020001000001,
+                )),
                 InfoMacSec::EncodingSa(0),
                 InfoMacSec::Encrypt(true),
                 InfoMacSec::Protect(true),
@@ -66,6 +67,14 @@ fn test_macsec_link_info() {
     expected.emit(&mut buf).unwrap();
 
     assert_eq!(buf, raw);
+}
+
+#[test]
+fn test_macsec_default_cipher_id_is_preserved() {
+    let value = 0x0080020001000001;
+
+    assert_eq!(MacSecCipherId::from(value), MacSecCipherId::Other(value));
+    assert_eq!(u64::from(MacSecCipherId::Other(value)), value);
 }
 
 #[test]
