@@ -5,13 +5,15 @@ use netlink_packet_core::{
     append_bytes, append_u16, append_u16_be, append_u32, append_u32_be,
     parse_mac, parse_string, parse_u16, parse_u16_be, parse_u32, parse_u32_be,
     parse_u8, DecodeError, DefaultNla, EmitWriter, Emitable, EncodeError,
-    ErrorContext, Nla, NlaBuffer, Parseable, NLA_F_NESTED,
+    EncodeErrorKind, ErrorContext, EthernetProtocol, Nla, NlaBuffer, Parseable,
+    NLA_F_NESTED,
 };
 
 use super::TcFilterFlowerMplsOption;
 use crate::{
     ip::{parse_ipv4_addr, parse_ipv6_addr},
     tc::TcAction,
+    IpProtocol,
 };
 
 const TCA_FLOWER_CLASSID: u16 = 1;
@@ -148,8 +150,8 @@ pub enum TcFilterFlowerOption {
     EthDstMask([u8; 6]),
     EthSrc([u8; 6]),
     EthSrcMask([u8; 6]),
-    EthType(u16),
-    IpProto(u8),
+    EthType(EthernetProtocol),
+    IpProto(IpProtocol),
     IpTtl(u8),
     IpTtlMask(u8),
     IpTos(u8),
@@ -204,11 +206,11 @@ pub enum TcFilterFlowerOption {
     Flags(u32),
     VlanId(u16),
     VlanPrio(u8),
-    VlanEthType(u16),
+    VlanEthType(EthernetProtocol),
 
     CvlanId(u16),
     CvlanPrio(u8),
-    CvlanEthType(u16),
+    CvlanEthType(EthernetProtocol),
     EncKeyId(u32),
     EncKeyUdpSrcPort(u16),
     EncKeyUdpSrcPortMask(u16),
@@ -263,9 +265,20 @@ impl Nla for TcFilterFlowerOption {
             | Self::EthDstMask(b)
             | Self::EthSrc(b)
             | Self::EthSrcMask(b) => append_bytes(out, b.as_slice()),
-            Self::EthType(i) => append_u16_be(out, *i),
-            Self::IpProto(i)
-            | Self::IpTtl(i)
+            Self::EthType(i) => append_u16_be(out, u16::from(*i)),
+            Self::IpProto(i) => {
+                let value = u8::try_from(*i).map_err(|_| {
+                    EncodeError::new(
+                        EncodeErrorKind::InvalidValue,
+                        format!(
+                            "IP protocol {} cannot be represented in one byte",
+                            i32::from(*i)
+                        ),
+                    )
+                })?;
+                out.push(value);
+            }
+            Self::IpTtl(i)
             | Self::IpTtlMask(i)
             | Self::IpTos(i)
             | Self::IpTosMask(i) => out.push(*i),
@@ -315,10 +328,10 @@ impl Nla for TcFilterFlowerOption {
             Self::Flags(i) => append_u32(out, *i),
             Self::VlanId(i) => append_u16(out, *i),
             Self::VlanPrio(i) => out.push(*i),
-            Self::VlanEthType(i) => append_u16_be(out, *i),
+            Self::VlanEthType(i) => append_u16_be(out, u16::from(*i)),
             Self::CvlanId(i) => append_u16(out, *i),
             Self::CvlanPrio(i) => out.push(*i),
-            Self::CvlanEthType(i) => append_u16_be(out, *i),
+            Self::CvlanEthType(i) => append_u16_be(out, u16::from(*i)),
             Self::EncKeyId(i) => append_u32_be(out, *i),
             Self::EncKeyIpTtl(i)
             | Self::EncKeyIpTtlMask(i)
@@ -500,13 +513,13 @@ impl<'a> Parseable<NlaBuffer<'a>> for TcFilterFlowerOption {
                 parse_mac(payload)
                     .context(nla_err!(TCA_FLOWER_KEY_ETH_SRC_MASK))?,
             ),
-            TCA_FLOWER_KEY_ETH_TYPE => Self::EthType(
+            TCA_FLOWER_KEY_ETH_TYPE => Self::EthType(EthernetProtocol::from(
                 parse_u16_be(payload)
                     .context(nla_err!(TCA_FLOWER_KEY_ETH_TYPE))?,
-            ),
-            TCA_FLOWER_KEY_IP_PROTO => Self::IpProto(
+            )),
+            TCA_FLOWER_KEY_IP_PROTO => Self::IpProto(IpProtocol::from(
                 parse_u8(payload).context(nla_err!(TCA_FLOWER_KEY_IP_PROTO))?,
-            ),
+            )),
             TCA_FLOWER_KEY_IP_TTL => Self::IpTtl(
                 parse_u8(payload).context(nla_err!(TCA_FLOWER_KEY_IP_TTL))?,
             ),
@@ -613,10 +626,12 @@ impl<'a> Parseable<NlaBuffer<'a>> for TcFilterFlowerOption {
                 parse_u8(payload)
                     .context(nla_err!(TCA_FLOWER_KEY_VLAN_PRIO))?,
             ),
-            TCA_FLOWER_KEY_VLAN_ETH_TYPE => Self::VlanEthType(
-                parse_u16_be(payload)
-                    .context(nla_err!(TCA_FLOWER_KEY_VLAN_ETH_TYPE))?,
-            ),
+            TCA_FLOWER_KEY_VLAN_ETH_TYPE => {
+                Self::VlanEthType(EthernetProtocol::from(
+                    parse_u16_be(payload)
+                        .context(nla_err!(TCA_FLOWER_KEY_VLAN_ETH_TYPE))?,
+                ))
+            }
             TCA_FLOWER_KEY_CVLAN_ID => Self::CvlanId(
                 parse_u16(payload)
                     .context(nla_err!(TCA_FLOWER_KEY_CVLAN_ID))?,
@@ -625,10 +640,12 @@ impl<'a> Parseable<NlaBuffer<'a>> for TcFilterFlowerOption {
                 parse_u8(payload)
                     .context(nla_err!(TCA_FLOWER_KEY_CVLAN_PRIO))?,
             ),
-            TCA_FLOWER_KEY_CVLAN_ETH_TYPE => Self::CvlanEthType(
-                parse_u16_be(payload)
-                    .context(nla_err!(TCA_FLOWER_KEY_CVLAN_ETH_TYPE))?,
-            ),
+            TCA_FLOWER_KEY_CVLAN_ETH_TYPE => {
+                Self::CvlanEthType(EthernetProtocol::from(
+                    parse_u16_be(payload)
+                        .context(nla_err!(TCA_FLOWER_KEY_CVLAN_ETH_TYPE))?,
+                ))
+            }
             TCA_FLOWER_KEY_ENC_KEY_ID => Self::EncKeyId(
                 parse_u32_be(payload)
                     .context(nla_err!(TCA_FLOWER_KEY_ENC_KEY_ID))?,
