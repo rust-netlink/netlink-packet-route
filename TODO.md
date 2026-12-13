@@ -40,3 +40,7 @@
 - Add post-rc2 changes, including `IFLA_PACING_OFFLOAD`, to `CHANGELOG`.
 - Re-run `cargo test --all-targets`, the feature-matrix builds and
   `tools/test_cross_build.sh`.
+- Gate Linux-only examples/tests for non-Linux targets. `cargo check --lib
+  --target x86_64-unknown-freebsd` passes, while `--all-targets` currently
+  fails in examples that use Linux-only `AddressFamily::Bridge` and
+  `netlink-sys::Socket::connect`.
