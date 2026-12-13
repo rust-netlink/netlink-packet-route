@@ -166,3 +166,19 @@ fn test_parsing_tc_stats_rate_est64() {
     parsed.emit(&mut buf).unwrap();
     assert_eq!(buf, raw);
 }
+
+// Synthetic `TCA_DUMP_INVISIBLE` attribute: it is an `NLA_FLAG`, so its
+// presence means true and it has no payload.
+#[test]
+fn test_parsing_tc_dump_invisible() {
+    let raw = vec![0x04, 0x00, 0x0a, 0x00];
+
+    let parsed =
+        TcAttribute::parse_with_param(&NlaBuffer::new(&raw).unwrap(), "")
+            .unwrap();
+    assert_eq!(parsed, TcAttribute::DumpInvisible);
+
+    let mut buf = Vec::new();
+    parsed.emit(&mut buf).unwrap();
+    assert_eq!(buf, raw);
+}

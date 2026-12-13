@@ -44,7 +44,7 @@ pub enum TcAttribute {
     Stab(Vec<TcStab>),
     Chain(u32),
     HwOffload(bool),
-    DumpInvisible(bool),
+    DumpInvisible,
     IngressBlock(u32),
     EgressBlock(u32),
     Other(DefaultNla),
@@ -68,7 +68,7 @@ impl Nla for TcAttribute {
                 out.push(0);
             }
             Self::Options(ref opt) => (opt.as_slice()).emit_nested(out)?,
-            Self::DumpInvisible(_) => (),
+            Self::DumpInvisible => (),
             Self::Other(ref attr) => append_bytes(out, attr.value()),
         }
         Ok(())
@@ -86,7 +86,7 @@ impl Nla for TcAttribute {
             Self::Stab(_) => TCA_STAB,
             Self::Chain(_) => TCA_CHAIN,
             Self::HwOffload(_) => TCA_HW_OFFLOAD,
-            Self::DumpInvisible(_) => TCA_DUMP_INVISIBLE,
+            Self::DumpInvisible => TCA_DUMP_INVISIBLE,
             Self::IngressBlock(_) => TCA_INGRESS_BLOCK,
             Self::EgressBlock(_) => TCA_EGRESS_BLOCK,
             Self::Other(ref nla) => nla.kind(),
@@ -162,7 +162,7 @@ impl<'a> ParseableParametrized<NlaBuffer<'a>, &str> for TcAttribute {
                 parse_u8(payload).context("failed to parse TCA_HW_OFFLOAD")?
                     > 0,
             ),
-            TCA_DUMP_INVISIBLE => TcAttribute::DumpInvisible(true),
+            TCA_DUMP_INVISIBLE => TcAttribute::DumpInvisible,
             _ => TcAttribute::Other(
                 DefaultNla::parse(buf).context("failed to parse tc nla")?,
             ),
