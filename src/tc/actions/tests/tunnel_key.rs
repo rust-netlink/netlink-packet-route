@@ -6,7 +6,7 @@ use netlink_packet_core::{Nla, NlaBuffer, Parseable};
 use crate::tc::{
     TcAction, TcActionAttribute, TcActionGeneric, TcActionOption,
     TcActionTunnelKeyOption, TcActionType, TcStats2, TcStatsBasic,
-    TcStatsQueue, TcTunnelKey, TcTunnelKeyAction, Tcf,
+    TcStatsQueue, TcTimestamp, TcTunnelKey, TcTunnelKeyAction,
 };
 
 //      > tc actions add action tunnel_key set id 33 src_ip 1.2.3.4 dst_ip
@@ -87,12 +87,14 @@ fn get_tunnel_key_vxlan_action_ipv4() {
                 )),
                 TcActionOption::TunnelKey(TcActionTunnelKeyOption::EncTos(1)),
                 TcActionOption::TunnelKey(TcActionTunnelKeyOption::EncTtl(2)),
-                TcActionOption::TunnelKey(TcActionTunnelKeyOption::Tm(Tcf {
-                    install: 9136,
-                    lastuse: 9136,
-                    expires: 0,
-                    firstuse: 0,
-                })),
+                TcActionOption::TunnelKey(TcActionTunnelKeyOption::Tm(
+                    TcTimestamp {
+                        install: 9136,
+                        lastuse: 9136,
+                        expires: 0,
+                        firstuse: 0,
+                    },
+                )),
             ]),
         ],
     };
@@ -189,12 +191,14 @@ fn test_action_tunnel_key_vxlan_ipv6() {
                 )),
                 TcActionOption::TunnelKey(TcActionTunnelKeyOption::EncTos(1)),
                 TcActionOption::TunnelKey(TcActionTunnelKeyOption::EncTtl(2)),
-                TcActionOption::TunnelKey(TcActionTunnelKeyOption::Tm(Tcf {
-                    install: 3830267,
-                    lastuse: 3830267,
-                    expires: 0,
-                    firstuse: 0,
-                })),
+                TcActionOption::TunnelKey(TcActionTunnelKeyOption::Tm(
+                    TcTimestamp {
+                        install: 3830267,
+                        lastuse: 3830267,
+                        expires: 0,
+                        firstuse: 0,
+                    },
+                )),
             ]),
         ],
     };

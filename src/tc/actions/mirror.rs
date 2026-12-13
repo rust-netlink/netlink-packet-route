@@ -7,7 +7,7 @@ use netlink_packet_core::{
 };
 use zerocopy::{FromBytes, Immutable, IntoBytes, KnownLayout, Unaligned};
 
-use super::{TcActionGeneric, TcActionGenericBuffer, Tcf};
+use super::{TcActionGeneric, TcActionGenericBuffer, TcTimestamp};
 
 /// Traffic control action used to mirror or redirect packets.
 #[derive(Debug, PartialEq, Eq, Clone)]
@@ -26,7 +26,7 @@ const TCA_MIRRED_PARMS: u16 = 2;
 #[non_exhaustive]
 pub enum TcActionMirrorOption {
     /// Rule installation and usage time
-    Tm(Tcf),
+    Tm(TcTimestamp),
     /// Parameters for the mirred action.
     Parms(TcMirror),
     /// Other attributes unknown at the time of writing.
@@ -56,7 +56,7 @@ impl<'a> Parseable<NlaBuffer<'a>> for TcActionMirrorOption {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
         Ok(match buf.kind_bare() {
-            TCA_MIRRED_TM => Self::Tm(Tcf::parse(payload)?),
+            TCA_MIRRED_TM => Self::Tm(TcTimestamp::parse(payload)?),
             TCA_MIRRED_PARMS => Self::Parms(TcMirror::parse(payload)?),
             _ => Self::Other(DefaultNla::parse(buf)?),
         })

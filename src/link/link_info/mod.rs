@@ -65,9 +65,7 @@ pub use self::{
     },
     dsa::InfoDsa,
     geneve::{GeneveDf, InfoGeneve},
-    gre::{
-        ErSpanDir, GreEncapFlags, GreEncapType, GreIOFlags, InfoGre, InfoGre6,
-    },
+    gre::{ErSpanDir, GreIOFlags, InfoGre, InfoGre6},
     gtp::{GtpRole, InfoGtp},
     hsr::{HsrProtocol, HsrVersion, InfoHsr},
     info_data::InfoData,

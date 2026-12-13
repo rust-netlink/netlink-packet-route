@@ -17,7 +17,7 @@ use netlink_packet_core::{EmitWriter, ErrorContext};
 use zerocopy::{FromBytes, Immutable, IntoBytes, KnownLayout, Unaligned};
 
 use super::u32_flags::{TcU32OptionFlags, TcU32SelectorFlags};
-use crate::tc::{TcAction, TcActionType, TcHandle};
+use crate::tc::{TcAction, TcActionType, TcHandle, TcTimestamp};
 
 const TCA_U32_CLASSID: u16 = 1;
 const TCA_U32_HASH: u16 = 2;
@@ -534,63 +534,6 @@ pub struct TcPolice {
     pub capab: u32,
 }
 
-#[derive(Debug, PartialEq, Eq, Clone, Copy)]
-#[non_exhaustive]
-pub struct TcPoliceTm {
-    pub install: u64,
-    pub lastuse: u64,
-    pub expires: u64,
-    pub firstuse: u64,
-}
-
-#[derive(
-    Debug,
-    PartialEq,
-    Eq,
-    Clone,
-    FromBytes,
-    IntoBytes,
-    KnownLayout,
-    Immutable,
-    Unaligned,
-)]
-#[repr(C, packed)]
-pub(crate) struct TcPoliceTmBuffer {
-    install: u64,
-    lastuse: u64,
-    expires: u64,
-    firstuse: u64,
-}
-
-impl From<&TcPoliceTm> for TcPoliceTmBuffer {
-    fn from(value: &TcPoliceTm) -> Self {
-        Self {
-            install: value.install,
-            lastuse: value.lastuse,
-            expires: value.expires,
-            firstuse: value.firstuse,
-        }
-    }
-}
-
-impl TcPoliceTm {
-    fn parse(payload: &[u8]) -> Result<Self, DecodeError> {
-        let (raw, _) =
-            TcPoliceTmBuffer::ref_from_prefix(payload).map_err(|_| {
-                DecodeError::buffer_too_small(
-                    payload.len(),
-                    size_of::<TcPoliceTmBuffer>(),
-                )
-            })?;
-        Ok(Self {
-            install: raw.install,
-            lastuse: raw.lastuse,
-            expires: raw.expires,
-            firstuse: raw.firstuse,
-        })
-    }
-}
-
 impl TcPolice {
     fn parse(payload: &[u8]) -> Result<Self, DecodeError> {
         const LEN: usize = 56;
@@ -640,14 +583,6 @@ impl Emitable for TcPolice {
     }
 }
 
-impl Emitable for TcPoliceTm {
-    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
-        let raw = TcPoliceTmBuffer::from(self);
-        append_bytes(out, raw.as_bytes());
-        Ok(())
-    }
-}
-
 const TCA_POLICE_TBF: u16 = 1;
 const TCA_POLICE_RATE: u16 = 2;
 const TCA_POLICE_PEAKRATE: u16 = 3;
@@ -668,7 +603,7 @@ pub enum TcPoliceOption {
     PeakRate(Vec<u8>),
     AvRate(u32),
     Result(u32),
-    Tm(TcPoliceTm),
+    Tm(TcTimestamp),
     Rate64(u64),
     PeakRate64(u64),
     PktRate64(u64),
@@ -728,7 +663,7 @@ impl<'a> Parseable<NlaBuffer<'a>> for TcPoliceOption {
                     .context("invalid TCA_POLICE_RESULT value")?,
             ),
             TCA_POLICE_TM => Self::Tm(
-                TcPoliceTm::parse(payload)
+                TcTimestamp::parse(payload)
                     .context("invalid TCA_POLICE_TM value")?,
             ),
             TCA_POLICE_RATE64 => Self::Rate64(

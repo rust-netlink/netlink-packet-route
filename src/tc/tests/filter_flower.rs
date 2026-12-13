@@ -9,7 +9,7 @@ use crate::{
         TcActionOption, TcActionType, TcAttribute, TcFilterFlowerMplsLseOption,
         TcFilterFlowerMplsOption, TcFilterFlowerOption, TcHandle, TcHeader,
         TcMessage, TcMirror, TcMirrorActionType, TcOption, TcStats2,
-        TcStatsBasic, TcStatsQueue, Tcf,
+        TcStatsBasic, TcStatsQueue, TcTimestamp,
     },
     AddressFamily,
 };
@@ -62,7 +62,7 @@ fn get_mirred_action(gen_idx: u32) -> TcAction {
                     eaction: TcMirrorActionType::EgressRedir,
                     ifindex: 7,
                 })),
-                TcActionOption::Mirror(TcActionMirrorOption::Tm(Tcf {
+                TcActionOption::Mirror(TcActionMirrorOption::Tm(TcTimestamp {
                     install: 4123,
                     lastuse: 4123,
                     expires: 0,

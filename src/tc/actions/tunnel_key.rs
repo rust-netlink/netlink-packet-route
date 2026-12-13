@@ -11,7 +11,7 @@ use netlink_packet_core::{
 };
 use zerocopy::{FromBytes, Immutable, IntoBytes, KnownLayout, Unaligned};
 
-use super::{TcActionGeneric, TcActionGenericBuffer, Tcf};
+use super::{TcActionGeneric, TcActionGenericBuffer, TcTimestamp};
 /// set tunnel key
 ///
 /// The set_tunnel action allows to set tunnel encap applied
@@ -43,7 +43,7 @@ const TCA_TUNNEL_KEY_ENC_TTL: u16 = 13;
 #[derive(Debug, PartialEq, Eq, Clone)]
 #[non_exhaustive]
 pub enum TcActionTunnelKeyOption {
-    Tm(Tcf),
+    Tm(TcTimestamp),
     Parms(TcTunnelKey),
     EncIpv4Src(Ipv4Addr),
     EncIpv4Dst(Ipv4Addr),
@@ -99,7 +99,7 @@ impl<'a> Parseable<NlaBuffer<'a>> for TcActionTunnelKeyOption {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
         Ok(match buf.kind_bare() {
-            TCA_TUNNEL_KEY_TM => Self::Tm(Tcf::parse(payload)?),
+            TCA_TUNNEL_KEY_TM => Self::Tm(TcTimestamp::parse(payload)?),
             TCA_TUNNEL_KEY_PARMS => Self::Parms(TcTunnelKey::parse(payload)?),
             TCA_TUNNEL_KEY_ENC_IPV4_SRC => Self::EncIpv4Src(
                 parse_ipv4_addr(payload)

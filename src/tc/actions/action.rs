@@ -550,7 +550,7 @@ impl From<TcActionType> for i32 {
 
 #[derive(Debug, PartialEq, Eq, Clone, Default)]
 #[non_exhaustive]
-pub struct Tcf {
+pub struct TcTimestamp {
     pub install: u64,
     pub lastuse: u64,
     pub expires: u64,
@@ -570,18 +570,22 @@ pub struct Tcf {
     Unaligned,
 )]
 #[repr(C, packed)]
-pub(crate) struct TcfBuffer {
+pub(crate) struct TcTimestampBuffer {
     install: u64,
     lastuse: u64,
     expires: u64,
     firstuse: u64,
 }
 
-impl Tcf {
+impl TcTimestamp {
     pub fn parse(payload: &[u8]) -> Result<Self, DecodeError> {
-        let (raw, _) = TcfBuffer::ref_from_prefix(payload).map_err(|_| {
-            DecodeError::buffer_too_small(payload.len(), size_of::<TcfBuffer>())
-        })?;
+        let (raw, _) =
+            TcTimestampBuffer::ref_from_prefix(payload).map_err(|_| {
+                DecodeError::buffer_too_small(
+                    payload.len(),
+                    size_of::<TcTimestampBuffer>(),
+                )
+            })?;
         Ok(Self {
             install: raw.install,
             lastuse: raw.lastuse,
@@ -591,20 +595,20 @@ impl Tcf {
     }
 }
 
-impl From<&Tcf> for TcfBuffer {
-    fn from(tcf: &Tcf) -> Self {
+impl From<&TcTimestamp> for TcTimestampBuffer {
+    fn from(timestamp: &TcTimestamp) -> Self {
         Self {
-            install: tcf.install,
-            lastuse: tcf.lastuse,
-            expires: tcf.expires,
-            firstuse: tcf.firstuse,
+            install: timestamp.install,
+            lastuse: timestamp.lastuse,
+            expires: timestamp.expires,
+            firstuse: timestamp.firstuse,
         }
     }
 }
 
-impl Emitable for Tcf {
+impl Emitable for TcTimestamp {
     fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
-        let raw = TcfBuffer::from(self);
+        let raw = TcTimestampBuffer::from(self);
         append_bytes(out, raw.as_bytes());
         Ok(())
     }

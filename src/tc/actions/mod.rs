@@ -6,7 +6,7 @@ pub(crate) use self::action::TcActionGenericBuffer;
 pub use self::{
     action::{
         TcAction, TcActionAttribute, TcActionGeneric, TcActionOption,
-        TcActionType, Tcf,
+        TcActionType, TcTimestamp,
     },
     header::TcActionMessageHeader,
     message::{

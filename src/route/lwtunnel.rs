@@ -279,22 +279,11 @@ pub enum RouteIp6Tunnel {
     Source(Ipv6Addr),
     Hoplimit(u8),
     Tc(u8),
-    Flags(RouteIp6TunnelFlags),
+    Flags(RouteIpTunnelFlags),
     /// The `LWTUNNEL_IP6_OPTS` attributes of the `geneve_opts`, `vxlan_opts`
     /// and `erspan_opts` options.
     Opts(Vec<RouteLwTunnelOpt>),
     Other(DefaultNla),
-}
-
-bitflags! {
-    #[non_exhaustive]
-    #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-    pub struct RouteIp6TunnelFlags : u16 {
-        const Key = IP_TUNNEL_KEY_BIT;
-        const Checksum = IP_TUNNEL_CSUM_BIT;
-        const Sequence = IP_TUNNEL_SEQ_BIT;
-        const _ = !0;
-    }
 }
 
 impl std::fmt::Display for RouteIp6Tunnel {
@@ -307,14 +296,14 @@ impl std::fmt::Display for RouteIp6Tunnel {
             Self::Hoplimit(hoplimit) => write!(f, "hoplimit {hoplimit}"),
             Self::Tc(tc) => write!(f, "tc {tc}"),
             Self::Flags(flags) => {
-                if flags.contains(RouteIp6TunnelFlags::Key) {
+                if flags.contains(RouteIpTunnelFlags::Key) {
                     write!(f, "key ")?;
                 }
-                if flags.contains(RouteIp6TunnelFlags::Checksum) {
+                if flags.contains(RouteIpTunnelFlags::Checksum) {
                     write!(f, "csum ")?;
                 }
 
-                if flags.contains(RouteIp6TunnelFlags::Sequence) {
+                if flags.contains(RouteIpTunnelFlags::Sequence) {
                     write!(f, "seq ")?;
                 }
 
@@ -390,7 +379,7 @@ impl<'a> Parseable<NlaBuffer<'a>> for RouteIp6Tunnel {
                 parse_u8(payload).context("invalid LWTUNNEL_IP6_TC value")?,
             ),
             LWTUNNEL_IP6_FLAGS => {
-                Self::Flags(RouteIp6TunnelFlags::from_bits_retain(
+                Self::Flags(RouteIpTunnelFlags::from_bits_retain(
                     parse_u16_be(payload)
                         .context("invalid LWTUNNEL_IP6_FLAGS value")?,
                 ))

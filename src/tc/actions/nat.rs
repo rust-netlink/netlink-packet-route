@@ -8,7 +8,7 @@ use netlink_packet_core::{
 use zerocopy::{FromBytes, Immutable, IntoBytes, KnownLayout, Unaligned};
 
 use super::{
-    nat_flag::TcNatFlags, TcActionGeneric, TcActionGenericBuffer, Tcf,
+    nat_flag::TcNatFlags, TcActionGeneric, TcActionGenericBuffer, TcTimestamp,
 };
 const TCA_NAT_PARMS: u16 = 1;
 const TCA_NAT_TM: u16 = 2;
@@ -27,7 +27,7 @@ impl TcActionNat {
 #[non_exhaustive]
 pub enum TcActionNatOption {
     /// Rule installation and usage time
-    Tm(Tcf),
+    Tm(TcTimestamp),
     /// Parameters for the nat action.
     Parms(TcNat),
     /// Other attributes unknown at the time of writing.
@@ -57,7 +57,7 @@ impl<'a> Parseable<NlaBuffer<'a>> for TcActionNatOption {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
         Ok(match buf.kind_bare() {
-            TCA_NAT_TM => Self::Tm(Tcf::parse(payload)?),
+            TCA_NAT_TM => Self::Tm(TcTimestamp::parse(payload)?),
             TCA_NAT_PARMS => Self::Parms(TcNat::parse(payload)?),
             _ => Self::Other(DefaultNla::parse(buf)?),
         })
