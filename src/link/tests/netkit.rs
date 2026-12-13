@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-use netlink_packet_core::{Emitable, Parseable};
+use netlink_packet_core::{Emitable, Nla, NlaBuffer, Parseable};
 
 use crate::{
     link::{
@@ -127,4 +127,18 @@ fn test_netkit_scrub_from_str() {
     assert_eq!(NetkitScrub::None, "none".parse().unwrap());
     assert_eq!(NetkitScrub::Default, "default".parse().unwrap());
     assert!(NetkitScrub::from_str("bogus").is_err());
+}
+
+#[test]
+fn test_netkit_scrub_unknown_value_round_trip() {
+    // Synthetic IFLA_NETKIT_SCRUB value. The kernel currently defines only
+    // none/default, but future values must round-trip unchanged.
+    let raw = vec![0x08, 0x00, 0x06, 0x00, 0x2a, 0x00, 0x00, 0x00];
+
+    let parsed = InfoNetkit::parse(&NlaBuffer::new(&raw).unwrap()).unwrap();
+    assert_eq!(parsed, InfoNetkit::Scrub(NetkitScrub::Other(42)));
+
+    let mut buf = Vec::new();
+    parsed.emit(&mut buf).unwrap();
+    assert_eq!(buf, raw);
 }

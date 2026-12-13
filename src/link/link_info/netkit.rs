@@ -132,6 +132,7 @@ const NETKIT_SCRUB_DEFAULT: u32 = 1;
 pub enum NetkitScrub {
     None,
     Default,
+    Other(u32),
 }
 
 impl From<NetkitScrub> for u32 {
@@ -139,6 +140,7 @@ impl From<NetkitScrub> for u32 {
         match scrub {
             NetkitScrub::None => NETKIT_SCRUB_NONE,
             NetkitScrub::Default => NETKIT_SCRUB_DEFAULT,
+            NetkitScrub::Other(value) => value,
         }
     }
 }
@@ -148,13 +150,7 @@ impl From<u32> for NetkitScrub {
         match value {
             NETKIT_SCRUB_NONE => NetkitScrub::None,
             NETKIT_SCRUB_DEFAULT => NetkitScrub::Default,
-            _ => {
-                log::warn!(
-                    "BUG: Got unknown NETKIT_SCRUB value {value}, treating it \
-                     as NetkitScrub::Default"
-                );
-                NetkitScrub::Default
-            }
+            _ => NetkitScrub::Other(value),
         }
     }
 }
@@ -164,6 +160,7 @@ impl std::fmt::Display for NetkitScrub {
         match self {
             Self::None => f.write_str("none"),
             Self::Default => f.write_str("default"),
+            Self::Other(value) => write!(f, "{value}"),
         }
     }
 }
