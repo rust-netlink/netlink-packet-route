@@ -22,12 +22,35 @@ const XDP_ATTACHED_SKB: u8 = 2;
 const XDP_ATTACHED_HW: u8 = 3;
 const XDP_ATTACHED_MULTI: u8 = 4;
 
+const XDP_FLAGS_UPDATE_IF_NOEXIST: u32 = 1 << 0;
+const XDP_FLAGS_SKB_MODE: u32 = 1 << 1;
+const XDP_FLAGS_DRV_MODE: u32 = 1 << 2;
+const XDP_FLAGS_HW_MODE: u32 = 1 << 3;
+const XDP_FLAGS_REPLACE: u32 = 1 << 4;
+
+bitflags! {
+    /// Flags of the `IFLA_XDP_FLAGS` attribute.
+    #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+    #[non_exhaustive]
+    pub struct XdpFlags: u32 {
+        const UpdateIfNoExist = XDP_FLAGS_UPDATE_IF_NOEXIST;
+        const SkbMode = XDP_FLAGS_SKB_MODE;
+        const DrvMode = XDP_FLAGS_DRV_MODE;
+        const HwMode = XDP_FLAGS_HW_MODE;
+        const Replace = XDP_FLAGS_REPLACE;
+        const Modes = Self::SkbMode.bits()
+            | Self::DrvMode.bits()
+            | Self::HwMode.bits();
+        const _ = !0;
+    }
+}
+
 #[non_exhaustive]
 #[derive(Debug, PartialEq, Eq, Clone)]
 pub enum LinkXdp {
     Fd(RawFd),
     Attached(XdpAttached),
-    Flags(u32),
+    Flags(XdpFlags),
     ProgId(u32),
     DrvProgId(u32),
     SkbProgId(u32),
@@ -41,7 +64,7 @@ impl Nla for LinkXdp {
         match self {
             Self::Fd(ref value) => append_i32(out, *value),
             Self::Attached(ref value) => out.push(value.as_u8()),
-            Self::Flags(ref value) => append_u32(out, *value),
+            Self::Flags(flags) => append_u32(out, flags.bits()),
             Self::ProgId(ref value) => append_u32(out, *value),
             Self::DrvProgId(ref value) => append_u32(out, *value),
             Self::SkbProgId(ref value) => append_u32(out, *value),
@@ -79,9 +102,9 @@ impl<'a> Parseable<NlaBuffer<'a>> for LinkXdp {
                 let value = parse_u8(payload).context(err)?;
                 Self::Attached(XdpAttached::try_from(value).context(err)?)
             }
-            IFLA_XDP_FLAGS => Self::Flags(
+            IFLA_XDP_FLAGS => Self::Flags(XdpFlags::from_bits_retain(
                 parse_u32(payload).context("invalid IFLA_XDP_FLAGS value")?,
-            ),
+            )),
             IFLA_XDP_PROG_ID => Self::ProgId(
                 parse_u32(payload).context("invalid IFLA_XDP_PROG_ID value")?,
             ),

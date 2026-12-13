@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
-use netlink_packet_core::{DefaultNla, Emitable, NlaBuffer, Parseable};
+use netlink_packet_core::{DefaultNla, Emitable, Nla, NlaBuffer, Parseable};
 
-use crate::link::{LinkXdp, XdpAttached};
+use crate::link::{LinkXdp, XdpAttached, XdpFlags};
 
 static ATTACHED: [u8; 48] = [
     0x05, 0x00, // length = 5
@@ -120,7 +120,7 @@ fn parse_xdp() {
     let parsed = Vec::<LinkXdp>::parse(&XDP[..]).unwrap();
     let expected = vec![
         LinkXdp::Fd(29856),
-        LinkXdp::Flags(0),
+        LinkXdp::Flags(XdpFlags::empty()),
         LinkXdp::ProgId(103),
         LinkXdp::DrvProgId(101),
         LinkXdp::SkbProgId(101),
@@ -140,7 +140,7 @@ fn parse_xdp() {
 fn emit_xdp() {
     let nlas = vec![
         LinkXdp::Fd(29856),
-        LinkXdp::Flags(0),
+        LinkXdp::Flags(XdpFlags::empty()),
         LinkXdp::ProgId(103),
         LinkXdp::DrvProgId(101),
         LinkXdp::SkbProgId(101),
@@ -156,4 +156,19 @@ fn emit_xdp() {
     let mut vec = Vec::new();
     nlas.as_slice().emit(&mut vec).unwrap();
     assert_eq!(&vec[..], &XDP[..]);
+}
+
+#[test]
+fn xdp_flags_preserve_unknown_bits() {
+    let flags = XdpFlags::SkbMode | XdpFlags::from_bits_retain(1 << 31);
+    let raw = [0x08, 0x00, 0x03, 0x00, 0x02, 0x00, 0x00, 0x80];
+    let expected = LinkXdp::Flags(flags);
+
+    let buffer = NlaBuffer::new(&raw).unwrap();
+    let parsed = LinkXdp::parse(&buffer).unwrap();
+    assert_eq!(parsed, expected);
+
+    let mut emitted = Vec::new();
+    parsed.emit(&mut emitted).unwrap();
+    assert_eq!(emitted, raw);
 }
