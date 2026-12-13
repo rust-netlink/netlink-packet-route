@@ -9,15 +9,15 @@ use std::mem::size_of;
 /// until the first match occurs, and then the associated action is
 /// performed.
 use netlink_packet_core::{
-    append_bytes, append_u32, append_u64, parse_i32, parse_string, parse_u32,
-    parse_u64, DecodeError, DefaultNla, Emitable, EncodeError, Nla, NlaBuffer,
-    Parseable,
+    append_bytes, append_i32, append_u32, append_u64, parse_i32, parse_string,
+    parse_u32, parse_u64, DecodeError, DefaultNla, Emitable, EncodeError, Nla,
+    NlaBuffer, Parseable,
 };
 use netlink_packet_core::{EmitWriter, ErrorContext};
 use zerocopy::{FromBytes, Immutable, IntoBytes, KnownLayout, Unaligned};
 
 use super::u32_flags::{TcU32OptionFlags, TcU32SelectorFlags};
-use crate::tc::{TcAction, TcHandle};
+use crate::tc::{TcAction, TcActionType, TcHandle};
 
 const TCA_U32_CLASSID: u16 = 1;
 const TCA_U32_HASH: u16 = 2;
@@ -523,7 +523,7 @@ impl TcRateSpec {
 #[non_exhaustive]
 pub struct TcPolice {
     pub index: u32,
-    pub action: i32,
+    pub action: TcActionType,
     pub limit: u32,
     pub burst: u32,
     pub mtu: u32,
@@ -600,8 +600,10 @@ impl TcPolice {
         Ok(Self {
             index: parse_u32(&payload[0..4])
                 .context("invalid tc_police index")?,
-            action: parse_i32(&payload[4..8])
-                .context("invalid tc_police action")?,
+            action: TcActionType::from(
+                parse_i32(&payload[4..8])
+                    .context("invalid tc_police action")?,
+            ),
             limit: parse_u32(&payload[8..12])
                 .context("invalid tc_police limit")?,
             burst: parse_u32(&payload[12..16])
@@ -623,7 +625,7 @@ impl TcPolice {
 impl Emitable for TcPolice {
     fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         append_u32(out, self.index);
-        append_bytes(out, &self.action.to_ne_bytes());
+        append_i32(out, self.action.into());
         append_u32(out, self.limit);
         append_u32(out, self.burst);
         append_u32(out, self.mtu);
