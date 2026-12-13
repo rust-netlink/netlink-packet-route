@@ -3,8 +3,8 @@ use netlink_packet_core::{Emitable, Parseable as _};
 
 use crate::{
     tc::{
-        TcAttribute, TcBpfFlags, TcFilterBpfOption, TcHandle, TcHeader,
-        TcMessage, TcOption, TcU32OptionFlags,
+        TcAttribute, TcBpfFlags, TcFilterBpfOption, TcFilterFlags, TcHandle,
+        TcHeader, TcMessage, TcOption,
     },
     AddressFamily,
 };
@@ -94,7 +94,7 @@ fn test_get_filter_bpf() {
                     TcBpfFlags::DirectAction,
                 )),
                 TcOption::Bpf(TcFilterBpfOption::FlagsGeneric(
-                    TcU32OptionFlags::NotInHw,
+                    TcFilterFlags::NotInHw,
                 )),
                 TcOption::Bpf(TcFilterBpfOption::ProgTag([
                     0xa0, 0x4f, 0x5e, 0xef, 0x06, 0xa7, 0xf5, 0x55,

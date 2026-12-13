@@ -4,10 +4,10 @@ use netlink_packet_core::{Emitable, Parseable};
 use crate::{
     tc::{
         TcAction, TcActionAttribute, TcActionGeneric, TcActionMirrorOption,
-        TcActionOption, TcActionType, TcAttribute, TcFilterMatchAllOption,
-        TcHandle, TcHeader, TcMatchAllPcnt, TcMessage, TcMirror,
-        TcMirrorActionType, TcOption, TcStats2, TcStatsBasic, TcStatsQueue,
-        TcTimestamp,
+        TcActionOption, TcActionType, TcAttribute, TcFilterFlags,
+        TcFilterMatchAllOption, TcHandle, TcHeader, TcMatchAllPcnt, TcMessage,
+        TcMirror, TcMirrorActionType, TcOption, TcStats2, TcStatsBasic,
+        TcStatsQueue, TcTimestamp,
     },
     AddressFamily,
 };
@@ -112,7 +112,9 @@ fn test_get_filter_matchall() {
             TcAttribute::Kind("matchall".to_string()),
             TcAttribute::Chain(0),
             TcAttribute::Options(vec![
-                TcOption::MatchAll(TcFilterMatchAllOption::Flags(8)),
+                TcOption::MatchAll(TcFilterMatchAllOption::Flags(
+                    TcFilterFlags::NotInHw,
+                )),
                 TcOption::MatchAll(TcFilterMatchAllOption::Pnct(
                     TcMatchAllPcnt { rhit: 1 },
                 )),

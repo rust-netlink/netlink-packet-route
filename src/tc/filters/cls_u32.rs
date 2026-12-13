@@ -16,7 +16,7 @@ use netlink_packet_core::{
 use netlink_packet_core::{EmitWriter, ErrorContext};
 use zerocopy::{FromBytes, Immutable, IntoBytes, KnownLayout, Unaligned};
 
-use super::u32_flags::{TcU32OptionFlags, TcU32SelectorFlags};
+use super::filter_flags::{TcFilterFlags, TcU32SelectorFlags};
 use crate::tc::{TcAction, TcActionType, TcHandle, TcTimestamp};
 
 const TCA_U32_CLASSID: u16 = 1;
@@ -52,7 +52,7 @@ pub enum TcFilterU32Option {
     Indev(String),
     Pnct(TcU32Pcnt),
     Mark(TcU32Mark),
-    Flags(TcU32OptionFlags),
+    Flags(TcFilterFlags),
     Other(DefaultNla),
 }
 
@@ -150,7 +150,7 @@ impl<'a> Parseable<NlaBuffer<'a>> for TcFilterU32Option {
                 TcU32Mark::parse(payload)
                     .context("failed to parse TCA_U32_MARK")?,
             ),
-            TCA_U32_FLAGS => Self::Flags(TcU32OptionFlags::from_bits_retain(
+            TCA_U32_FLAGS => Self::Flags(TcFilterFlags::from_bits_retain(
                 parse_u32(payload).context("failed to parse TCA_U32_FLAGS")?,
             )),
             _ => Self::Other(

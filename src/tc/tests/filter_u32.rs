@@ -5,10 +5,10 @@ use netlink_packet_core::{Emitable, Nla, NlaBuffer, Parseable};
 
 use crate::{
     tc::{
-        filters::{TcU32OptionFlags, TcU32SelectorBuffer, TcU32SelectorFlags},
-        TcActionType, TcAttribute, TcFilterU32Option, TcHandle, TcHeader,
-        TcMessage, TcOption, TcPolice, TcPoliceOption, TcRateSpec, TcTimestamp,
-        TcU32Key, TcU32Mark, TcU32Pcnt, TcU32Selector,
+        filters::{TcU32SelectorBuffer, TcU32SelectorFlags},
+        TcActionType, TcAttribute, TcFilterFlags, TcFilterU32Option, TcHandle,
+        TcHeader, TcMessage, TcOption, TcPolice, TcPoliceOption, TcRateSpec,
+        TcTimestamp, TcU32Key, TcU32Mark, TcU32Pcnt, TcU32Selector,
     },
     AddressFamily,
 };
@@ -93,9 +93,7 @@ fn test_get_filter_u32() {
                     major: 1,
                     minor: 4,
                 })),
-                TcOption::U32(TcFilterU32Option::Flags(
-                    TcU32OptionFlags::NotInHw,
-                )),
+                TcOption::U32(TcFilterU32Option::Flags(TcFilterFlags::NotInHw)),
                 TcOption::U32(TcFilterU32Option::Pnct(TcU32Pcnt {
                     rcnt: 0,
                     rhit: 0,

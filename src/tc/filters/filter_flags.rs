@@ -24,9 +24,10 @@ const TCA_CLS_FLAGS_NOT_IN_HW: u32 = 1 << 3;
 const TCA_CLS_FLAGS_VERBOSE: u32 = 1 << 4;
 
 bitflags! {
+    /// Generic `TCA_CLS_FLAGS_*` flags used by TC classifiers.
     #[derive(Debug, PartialEq, Eq, Clone, Copy)]
     #[non_exhaustive]
-    pub struct TcU32OptionFlags: u32 {
+    pub struct TcFilterFlags: u32 {
         const SkipHw = TCA_CLS_FLAGS_SKIP_HW;
         const SkipSw = TCA_CLS_FLAGS_SKIP_SW;
         const InHw = TCA_CLS_FLAGS_IN_HW;

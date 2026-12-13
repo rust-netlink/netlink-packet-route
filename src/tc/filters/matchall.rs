@@ -8,7 +8,7 @@ use netlink_packet_core::{
 };
 use netlink_packet_core::{EmitWriter, Emitable, ErrorContext};
 
-use crate::tc::{TcAction, TcHandle};
+use crate::tc::{TcAction, TcFilterFlags, TcHandle};
 
 const TCA_MATCHALL_CLASSID: u16 = 1;
 const TCA_MATCHALL_ACT: u16 = 2;
@@ -28,7 +28,7 @@ pub enum TcFilterMatchAllOption {
     ClassId(TcHandle),
     Action(Vec<TcAction>),
     Pnct(TcMatchAllPcnt),
-    Flags(u32),
+    Flags(TcFilterFlags),
     Other(DefaultNla),
 }
 
@@ -37,7 +37,7 @@ impl Nla for TcFilterMatchAllOption {
         match self {
             Self::Pnct(v) => v.emit_nested(out)?,
             Self::ClassId(i) => append_u32(out, (*i).into()),
-            Self::Flags(i) => append_u32(out, *i),
+            Self::Flags(flags) => append_u32(out, flags.bits()),
             Self::Action(acts) => (acts).emit_nested(out)?,
             Self::Other(attr) => append_bytes(out, attr.value()),
         }
@@ -78,10 +78,10 @@ impl<'a> Parseable<NlaBuffer<'a>> for TcFilterMatchAllOption {
                 TcMatchAllPcnt::parse(payload)
                     .context("failed to parse TCA_MATCHALL_PCNT")?,
             ),
-            TCA_MATCHALL_FLAGS => Self::Flags(
+            TCA_MATCHALL_FLAGS => Self::Flags(TcFilterFlags::from_bits_retain(
                 parse_u32(payload)
                     .context("failed to parse TCA_MATCHALL_FLAGS")?,
-            ),
+            )),
             _ => Self::Other(
                 DefaultNla::parse(buf)
                     .context("failed to parse matchall nla")?,
