@@ -67,6 +67,7 @@ pub mod stats;
 pub mod tc;
 
 mod message;
+mod scope;
 #[cfg(all(test, feature = "link"))]
 mod tests;
 
@@ -104,7 +105,9 @@ pub use netlink_packet_core::{DefaultMessage, EthernetProtocol};
     target_os = "android",
 )))]
 pub use self::address_family_fallback::AddressFamily;
-pub use self::{ip::IpProtocol, message::RouteNetlinkMessage};
+pub use self::{
+    ip::IpProtocol, message::RouteNetlinkMessage, scope::AddressScope,
+};
 
 #[cfg(all(test, has_message_family))]
 #[macro_use]
