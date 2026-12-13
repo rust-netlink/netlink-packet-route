@@ -39,10 +39,9 @@ fn test_get_link() {
         header,
         NetlinkPayload::from(RouteNetlinkMessage::GetLink(LinkMessage {
             attributes: vec![
-                LinkAttribute::ExtMask(vec![
-                    LinkExtentMask::Vf,
-                    LinkExtentMask::SkipStats,
-                ]),
+                LinkAttribute::ExtMask(
+                    LinkExtentMask::Vf | LinkExtentMask::SkipStats,
+                ),
                 LinkAttribute::IfName("lo".to_string()),
             ],
             ..Default::default()
