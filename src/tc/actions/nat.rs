@@ -19,7 +19,7 @@ const TCA_NAT_TM: u16 = 2;
 pub struct TcActionNat {}
 
 impl TcActionNat {
-    pub(crate) const KIND: &'static str = "nat";
+    pub const KIND: &'static str = "nat";
 }
 
 /// Options for the [`TcActionNat`] action.
