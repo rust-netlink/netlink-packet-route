@@ -11,7 +11,7 @@ use crate::{
         TcMessage, TcMirror, TcMirrorActionType, TcOption, TcStats2,
         TcStatsBasic, TcStatsQueue, TcTimestamp,
     },
-    AddressFamily,
+    AddressFamily, EthernetProtocol, IpProtocol,
 };
 
 /*
@@ -228,8 +228,12 @@ fn test_get_filter_flower_mac_ipv4() {
                 TcOption::Flower(TcFilterFlowerOption::EthSrcMask([
                     0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF,
                 ])),
-                TcOption::Flower(TcFilterFlowerOption::EthType(0x0800)),
-                TcOption::Flower(TcFilterFlowerOption::IpProto(6)),
+                TcOption::Flower(TcFilterFlowerOption::EthType(
+                    EthernetProtocol::Ip,
+                )),
+                TcOption::Flower(TcFilterFlowerOption::IpProto(
+                    IpProtocol::Tcp,
+                )),
                 TcOption::Flower(TcFilterFlowerOption::Ipv4Src(
                     "11.0.0.0".parse::<Ipv4Addr>().unwrap(),
                 )),
@@ -320,8 +324,12 @@ fn test_get_filter_flower_ipv6_ports() {
             TcAttribute::Kind("flower".to_string()),
             TcAttribute::Chain(0),
             TcAttribute::Options(vec![
-                TcOption::Flower(TcFilterFlowerOption::EthType(0x86DD)),
-                TcOption::Flower(TcFilterFlowerOption::IpProto(17)),
+                TcOption::Flower(TcFilterFlowerOption::EthType(
+                    EthernetProtocol::Ipv6,
+                )),
+                TcOption::Flower(TcFilterFlowerOption::IpProto(
+                    IpProtocol::Udp,
+                )),
                 TcOption::Flower(TcFilterFlowerOption::IpTtl(63)),
                 TcOption::Flower(TcFilterFlowerOption::IpTtlMask(0xFF)),
                 TcOption::Flower(TcFilterFlowerOption::Ipv6Src(
@@ -396,8 +404,12 @@ fn test_get_filter_flower_ipv4_tcp_portrange() {
             TcAttribute::Kind("flower".to_string()),
             TcAttribute::Chain(5),
             TcAttribute::Options(vec![
-                TcOption::Flower(TcFilterFlowerOption::EthType(0x0800)),
-                TcOption::Flower(TcFilterFlowerOption::IpProto(6)),
+                TcOption::Flower(TcFilterFlowerOption::EthType(
+                    EthernetProtocol::Ip,
+                )),
+                TcOption::Flower(TcFilterFlowerOption::IpProto(
+                    IpProtocol::Tcp,
+                )),
                 TcOption::Flower(TcFilterFlowerOption::TcpFlags(0x01)),
                 TcOption::Flower(TcFilterFlowerOption::TcpFlagsMask(0x0F)),
                 TcOption::Flower(TcFilterFlowerOption::PortDstMin(22)),
@@ -455,8 +467,12 @@ fn test_get_filter_flower_ipv4_icmp() {
             TcAttribute::Kind("flower".to_string()),
             TcAttribute::Chain(5),
             TcAttribute::Options(vec![
-                TcOption::Flower(TcFilterFlowerOption::EthType(0x0800)),
-                TcOption::Flower(TcFilterFlowerOption::IpProto(1)),
+                TcOption::Flower(TcFilterFlowerOption::EthType(
+                    EthernetProtocol::Ip,
+                )),
+                TcOption::Flower(TcFilterFlowerOption::IpProto(
+                    IpProtocol::Icmp,
+                )),
                 TcOption::Flower(TcFilterFlowerOption::Icmpv4Type(6)),
                 TcOption::Flower(TcFilterFlowerOption::Icmpv4TypeMask(252)),
                 TcOption::Flower(TcFilterFlowerOption::Icmpv4Code(8)),
@@ -512,8 +528,12 @@ fn test_get_filter_flower_ipv6_icmp() {
             TcAttribute::Kind("flower".to_string()),
             TcAttribute::Chain(5),
             TcAttribute::Options(vec![
-                TcOption::Flower(TcFilterFlowerOption::EthType(0x86DD)),
-                TcOption::Flower(TcFilterFlowerOption::IpProto(58)),
+                TcOption::Flower(TcFilterFlowerOption::EthType(
+                    EthernetProtocol::Ipv6,
+                )),
+                TcOption::Flower(TcFilterFlowerOption::IpProto(
+                    IpProtocol::Other(58),
+                )),
                 TcOption::Flower(TcFilterFlowerOption::Icmpv6Type(6)),
                 TcOption::Flower(TcFilterFlowerOption::Icmpv6TypeMask(252)),
                 TcOption::Flower(TcFilterFlowerOption::Icmpv6Code(8)),
@@ -574,8 +594,12 @@ fn test_get_filter_flower_ct() {
             TcAttribute::Kind("flower".to_string()),
             TcAttribute::Chain(5),
             TcAttribute::Options(vec![
-                TcOption::Flower(TcFilterFlowerOption::EthType(0x0800)),
-                TcOption::Flower(TcFilterFlowerOption::IpProto(6)),
+                TcOption::Flower(TcFilterFlowerOption::EthType(
+                    EthernetProtocol::Ip,
+                )),
+                TcOption::Flower(TcFilterFlowerOption::IpProto(
+                    IpProtocol::Tcp,
+                )),
                 TcOption::Flower(TcFilterFlowerOption::CtState(8)),
                 TcOption::Flower(TcFilterFlowerOption::CtStateMask(8)),
                 TcOption::Flower(TcFilterFlowerOption::CtZone(11)),
@@ -646,7 +670,9 @@ fn test_get_filter_flower_arp() {
             TcAttribute::Kind("flower".to_string()),
             TcAttribute::Chain(5),
             TcAttribute::Options(vec![
-                TcOption::Flower(TcFilterFlowerOption::EthType(0x0806)),
+                TcOption::Flower(TcFilterFlowerOption::EthType(
+                    EthernetProtocol::Arp,
+                )),
                 TcOption::Flower(TcFilterFlowerOption::ArpSip(
                     "10.0.0.0".parse::<Ipv4Addr>().unwrap(),
                 )),
@@ -725,13 +751,19 @@ fn test_get_filter_flower_vlan() {
             TcAttribute::Kind("flower".to_string()),
             TcAttribute::Chain(5),
             TcAttribute::Options(vec![
-                TcOption::Flower(TcFilterFlowerOption::EthType(0x0800)),
+                TcOption::Flower(TcFilterFlowerOption::EthType(
+                    EthernetProtocol::Ip,
+                )),
                 TcOption::Flower(TcFilterFlowerOption::VlanId(11)),
                 TcOption::Flower(TcFilterFlowerOption::VlanPrio(1)),
                 TcOption::Flower(TcFilterFlowerOption::CvlanId(22)),
                 TcOption::Flower(TcFilterFlowerOption::CvlanPrio(3)),
-                TcOption::Flower(TcFilterFlowerOption::VlanEthType(0x8100)),
-                TcOption::Flower(TcFilterFlowerOption::CvlanEthType(0x0800)),
+                TcOption::Flower(TcFilterFlowerOption::VlanEthType(
+                    EthernetProtocol::E8021Q,
+                )),
+                TcOption::Flower(TcFilterFlowerOption::CvlanEthType(
+                    EthernetProtocol::Ip,
+                )),
                 TcOption::Flower(TcFilterFlowerOption::Flags(8)),
                 TcOption::Flower(TcFilterFlowerOption::InHwCount(0)),
             ]),
@@ -782,7 +814,9 @@ fn test_get_filter_flower_mpls_uc_single() {
             TcAttribute::Kind("flower".to_string()),
             TcAttribute::Chain(5),
             TcAttribute::Options(vec![
-                TcOption::Flower(TcFilterFlowerOption::EthType(0x08847)),
+                TcOption::Flower(TcFilterFlowerOption::EthType(
+                    EthernetProtocol::MplsUc,
+                )),
                 TcOption::Flower(TcFilterFlowerOption::MplsTtl(11)),
                 TcOption::Flower(TcFilterFlowerOption::MplsTc(5)),
                 TcOption::Flower(TcFilterFlowerOption::MplsLabel(132)),
@@ -843,7 +877,9 @@ fn test_get_filter_flower_mpls_uc_lse() {
             TcAttribute::Kind("flower".to_string()),
             TcAttribute::Chain(5),
             TcAttribute::Options(vec![
-                TcOption::Flower(TcFilterFlowerOption::EthType(0x08847)),
+                TcOption::Flower(TcFilterFlowerOption::EthType(
+                    EthernetProtocol::MplsUc,
+                )),
                 TcOption::Flower(TcFilterFlowerOption::MplsOpts(vec![
                     TcFilterFlowerMplsOption::Lse(vec![
                         TcFilterFlowerMplsLseOption::LseDepth(1),
@@ -930,7 +966,9 @@ fn test_get_filter_flower_ipv4_enc() {
             TcAttribute::Kind("flower".to_string()),
             TcAttribute::Chain(5),
             TcAttribute::Options(vec![
-                TcOption::Flower(TcFilterFlowerOption::EthType(0x0800)),
+                TcOption::Flower(TcFilterFlowerOption::EthType(
+                    EthernetProtocol::Ip,
+                )),
                 TcOption::Flower(TcFilterFlowerOption::EncKeyIpv4Src(
                     "11.0.0.0".parse::<Ipv4Addr>().unwrap(),
                 )),
@@ -1029,7 +1067,9 @@ fn test_get_filter_flower_ipv6_enc() {
             TcAttribute::Kind("flower".to_string()),
             TcAttribute::Chain(5),
             TcAttribute::Options(vec![
-                TcOption::Flower(TcFilterFlowerOption::EthType(0x0800)),
+                TcOption::Flower(TcFilterFlowerOption::EthType(
+                    EthernetProtocol::Ip,
+                )),
                 TcOption::Flower(TcFilterFlowerOption::EncKeyIpv6Src(
                     "2a01:2::".parse::<Ipv6Addr>().unwrap(),
                 )),
