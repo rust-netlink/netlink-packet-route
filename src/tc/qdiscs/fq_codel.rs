@@ -13,7 +13,7 @@ use zerocopy::{FromBytes, Immutable, IntoBytes, KnownLayout, Unaligned};
 pub struct TcQdiscFqCodel {}
 
 impl TcQdiscFqCodel {
-    pub(crate) const KIND: &'static str = "fq_codel";
+    pub const KIND: &'static str = "fq_codel";
 }
 
 const TCA_FQ_CODEL_XSTATS_QDISC: u32 = 0;

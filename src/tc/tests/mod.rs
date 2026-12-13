@@ -11,6 +11,8 @@ mod filter_matchall;
 #[cfg(test)]
 mod filter_u32;
 #[cfg(test)]
+mod kind;
+#[cfg(test)]
 mod qdisc_fq_codel;
 #[cfg(test)]
 mod qdisc_ingress;

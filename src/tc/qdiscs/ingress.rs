@@ -17,7 +17,7 @@ pub enum TcQdiscIngressOption {
 }
 
 impl TcQdiscIngress {
-    pub(crate) const KIND: &'static str = "ingress";
+    pub const KIND: &'static str = "ingress";
 }
 
 impl Nla for TcQdiscIngressOption {
