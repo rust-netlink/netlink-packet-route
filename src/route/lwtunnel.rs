@@ -461,6 +461,20 @@ impl<'a> Parseable<NlaBuffer<'a>> for RouteXfrmTunnel {
     }
 }
 
+pub(crate) fn tunnel_encap_is_nested(encap: &[RouteLwTunnelEncap]) -> bool {
+    encap.iter().any(|e| {
+        matches!(
+            e,
+            RouteLwTunnelEncap::Seg6(_)
+                | RouteLwTunnelEncap::Xfrm(_)
+                | RouteLwTunnelEncap::Rpl(_)
+                | RouteLwTunnelEncap::Ioam6(_)
+                | RouteLwTunnelEncap::Ip(RouteIpTunnel::Opts(_))
+                | RouteLwTunnelEncap::Ip6(RouteIp6Tunnel::Opts(_))
+        )
+    })
+}
+
 impl Nla for RouteLwTunnelEncap {
     fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {

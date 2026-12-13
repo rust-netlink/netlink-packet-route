@@ -41,7 +41,7 @@ pub use self::{
     metrics::RouteMetric,
     mfc_stats::RouteMfcStats,
     mpls::{MplsLabel, RouteMplsIpTunnel, RouteMplsTtlPropagation},
-    next_hops::{RouteNextHop, RouteNextHopFlags},
+    next_hops::{RouteNextHop, RouteNextHopAttribute, RouteNextHopFlags},
     preference::RoutePreference,
     realm::RouteRealm,
     rpl::{RouteRplIpTunnel, RplSrh},

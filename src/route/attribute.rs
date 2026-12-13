@@ -8,7 +8,7 @@ use netlink_packet_core::{
 };
 
 use super::{
-    super::AddressFamily, mpls::VecMplsLabel,
+    super::AddressFamily, lwtunnel::tunnel_encap_is_nested, mpls::VecMplsLabel,
     next_hops::parse_multipath_next_hops, MplsLabel, RouteAddress,
     RouteCacheInfo, RouteIp6Tunnel, RouteIpTunnel, RouteLwEnCapType,
     RouteLwTunnelEncap, RouteMetric, RouteMfcStats, RouteMplsTtlPropagation,
@@ -18,24 +18,24 @@ const RTA_DST: u16 = 1;
 const RTA_SRC: u16 = 2;
 const RTA_IIF: u16 = 3;
 const RTA_OIF: u16 = 4;
-const RTA_GATEWAY: u16 = 5;
+pub(crate) const RTA_GATEWAY: u16 = 5;
 const RTA_PRIORITY: u16 = 6;
 const RTA_PREFSRC: u16 = 7;
 const RTA_METRICS: u16 = 8;
 const RTA_MULTIPATH: u16 = 9;
 // const RTA_PROTOINFO: u16 = 10; // linux kernel said `no longer used`
-const RTA_FLOW: u16 = 11;
+pub(crate) const RTA_FLOW: u16 = 11;
 const RTA_CACHEINFO: u16 = 12;
 // const RTA_SESSION: u16 = 13; // linux kernel said `no longer used`
 // const RTA_MP_ALGO: u16 = 14; // linux kernel said `no longer used`
 const RTA_TABLE: u16 = 15;
 const RTA_MARK: u16 = 16;
 const RTA_MFC_STATS: u16 = 17;
-const RTA_VIA: u16 = 18;
-const RTA_NEWDST: u16 = 19;
+pub(crate) const RTA_VIA: u16 = 18;
+pub(crate) const RTA_NEWDST: u16 = 19;
 const RTA_PREF: u16 = 20;
 pub(crate) const RTA_ENCAP_TYPE: u16 = 21;
-const RTA_ENCAP: u16 = 22;
+pub(crate) const RTA_ENCAP: u16 = 22;
 const RTA_EXPIRES: u16 = 23;
 const RTA_UID: u16 = 25;
 const RTA_TTL_PROPAGATE: u16 = 26;
@@ -166,17 +166,7 @@ impl Nla for RouteAttribute {
                 // `nla_parse_nested()` which rejects a missing
                 // `NLA_F_NESTED` flag, `iproute2` always sets the flag on
                 // `RTA_ENCAP`.
-                if encap.iter().any(|e| {
-                    matches!(
-                        e,
-                        RouteLwTunnelEncap::Seg6(_)
-                            | RouteLwTunnelEncap::Xfrm(_)
-                            | RouteLwTunnelEncap::Rpl(_)
-                            | RouteLwTunnelEncap::Ioam6(_)
-                            | RouteLwTunnelEncap::Ip(RouteIpTunnel::Opts(_))
-                            | RouteLwTunnelEncap::Ip6(RouteIp6Tunnel::Opts(_))
-                    )
-                }) {
+                if tunnel_encap_is_nested(encap) {
                     RTA_ENCAP | NLA_F_NESTED
                 } else {
                     RTA_ENCAP
