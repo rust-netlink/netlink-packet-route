@@ -103,7 +103,7 @@ fn test_parsing_link_wireguard() {
             LinkAttribute::TxQueueLen(1000),
             LinkAttribute::OperState(State::Unknown),
             LinkAttribute::Mode(LinkMode::Default),
-            LinkAttribute::NetnsImmutable(false),
+            LinkAttribute::NetNsImmutable(false),
             LinkAttribute::Mtu(1280),
             LinkAttribute::MinMtu(0),
             LinkAttribute::MaxMtu(2147483552),

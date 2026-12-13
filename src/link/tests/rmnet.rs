@@ -100,7 +100,7 @@ fn test_parsing_link_rmnet() {
             LinkAttribute::TxQueueLen(1000),
             LinkAttribute::OperState(State::Down),
             LinkAttribute::Mode(LinkMode::Default),
-            LinkAttribute::NetnsImmutable(false),
+            LinkAttribute::NetNsImmutable(false),
             LinkAttribute::Mtu(1496),
             LinkAttribute::MinMtu(0),
             LinkAttribute::MaxMtu(0),

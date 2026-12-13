@@ -17,7 +17,7 @@ use crate::neighbour::NeighbourMessage;
 #[cfg(feature = "neighbour-table")]
 use crate::neighbour_table::NeighbourTableMessage;
 #[cfg(feature = "nsid")]
-use crate::nsid::NsidMessage;
+use crate::nsid::NsIdMessage;
 #[cfg(feature = "prefix")]
 use crate::prefix::PrefixMessage;
 #[cfg(feature = "route")]
@@ -350,7 +350,7 @@ impl ParseableParametrized<[u8], u16> for RouteNetlinkMessage {
             #[cfg(feature = "nsid")]
             RTM_NEWNSID | RTM_GETNSID | RTM_DELNSID => Ok({
                 let err = "invalid nsid message";
-                let msg = NsidMessage::parse(buf).context(err)?;
+                let msg = NsIdMessage::parse(buf).context(err)?;
                 match message_type {
                     RTM_NEWNSID => RouteNetlinkMessage::NewNsId(msg),
                     RTM_DELNSID => RouteNetlinkMessage::DelNsId(msg),
@@ -449,11 +449,11 @@ pub enum RouteNetlinkMessage {
     #[cfg(feature = "stats")]
     GetStats(StatsMessage),
     #[cfg(feature = "nsid")]
-    NewNsId(NsidMessage),
+    NewNsId(NsIdMessage),
     #[cfg(feature = "nsid")]
-    DelNsId(NsidMessage),
+    DelNsId(NsIdMessage),
     #[cfg(feature = "nsid")]
-    GetNsId(NsidMessage),
+    GetNsId(NsIdMessage),
     #[cfg(feature = "rule")]
     NewRule(RuleMessage),
     #[cfg(feature = "rule")]
@@ -651,17 +651,17 @@ impl RouteNetlinkMessage {
     }
 
     #[cfg(feature = "nsid")]
-    pub fn is_new_nsid(&self) -> bool {
+    pub fn is_new_ns_id(&self) -> bool {
         matches!(self, RouteNetlinkMessage::NewNsId(_))
     }
 
     #[cfg(feature = "nsid")]
-    pub fn is_get_nsid(&self) -> bool {
+    pub fn is_get_ns_id(&self) -> bool {
         matches!(self, RouteNetlinkMessage::GetNsId(_))
     }
 
     #[cfg(feature = "nsid")]
-    pub fn is_del_nsid(&self) -> bool {
+    pub fn is_del_ns_id(&self) -> bool {
         matches!(self, RouteNetlinkMessage::DelNsId(_))
     }
 

@@ -117,8 +117,8 @@ pub enum LinkAttribute {
     PhysSwitchId(LinkPhysId),
     Xdp(Vec<LinkXdp>),
     Event(LinkEvent),
-    NewNetnsId(i32),
-    IfNetnsId(i32),
+    NewNetNsId(i32),
+    IfNetNsId(i32),
     CarrierUpCount(u32),
     CarrierDownCount(u32),
     NewIfIndex(i32),
@@ -182,7 +182,7 @@ pub enum LinkAttribute {
     AllMulticast(u32),
     GsoIpv4MaxSize(u32),
     GroIpv4MaxSize(u32),
-    NetnsImmutable(bool),
+    NetNsImmutable(bool),
     MaxPacingOffloadHorizon(u64),
     Headroom(u16),
     Tailroom(u16),
@@ -230,7 +230,7 @@ impl Nla for LinkAttribute {
                 out.push(u8::from(*val))
             }
 
-            Self::NetnsImmutable(val) => out.push(u8::from(*val)),
+            Self::NetNsImmutable(val) => out.push(u8::from(*val)),
 
             Self::PacingOffload(value) => append_u32(out, u32::from(*value)),
 
@@ -274,9 +274,9 @@ impl Nla for LinkAttribute {
 
             Self::LinkNetNsId(v)
             | Self::NetNsFd(v)
-            | Self::NewNetnsId(v)
+            | Self::NewNetNsId(v)
             | Self::NewIfIndex(v)
-            | Self::IfNetnsId(v) => append_i32(out, *v),
+            | Self::IfNetNsId(v) => append_i32(out, *v),
             Self::Stats(nla) => nla.emit_nested(out)?,
             Self::Map(nla) => nla.emit_nested(out)?,
             Self::Stats64(nla) => nla.emit_nested(out)?,
@@ -317,8 +317,8 @@ impl Nla for LinkAttribute {
             Self::ProtoInfoUnknown(attr) => attr.kind(),
             Self::Xdp(_) => IFLA_XDP,
             Self::Event(_) => IFLA_EVENT,
-            Self::NewNetnsId(_) => IFLA_NEW_NETNSID,
-            Self::IfNetnsId(_) => IFLA_IF_NETNSID,
+            Self::NewNetNsId(_) => IFLA_NEW_NETNSID,
+            Self::IfNetNsId(_) => IFLA_IF_NETNSID,
             Self::CarrierUpCount(_) => IFLA_CARRIER_UP_COUNT,
             Self::CarrierDownCount(_) => IFLA_CARRIER_DOWN_COUNT,
             Self::NewIfIndex(_) => IFLA_NEW_IFINDEX,
@@ -369,7 +369,7 @@ impl Nla for LinkAttribute {
             Self::AllMulticast(_) => IFLA_ALLMULTI,
             Self::GsoIpv4MaxSize(_) => IFLA_GSO_IPV4_MAX_SIZE,
             Self::GroIpv4MaxSize(_) => IFLA_GRO_IPV4_MAX_SIZE,
-            Self::NetnsImmutable(_) => IFLA_NETNS_IMMUTABLE,
+            Self::NetNsImmutable(_) => IFLA_NETNS_IMMUTABLE,
             Self::MaxPacingOffloadHorizon(_) => IFLA_MAX_PACING_OFFLOAD_HORIZON,
             Self::Headroom(_) => IFLA_HEADROOM,
             Self::Tailroom(_) => IFLA_TAILROOM,
@@ -460,10 +460,10 @@ impl<'a> ParseableParametrized<NlaBuffer<'a>, AddressFamily> for LinkAttribute {
                     format!("invalid IFLA_EVENT {payload:?}")
                 })?)
             }
-            IFLA_NEW_NETNSID => Self::NewNetnsId(
+            IFLA_NEW_NETNSID => Self::NewNetNsId(
                 parse_i32(payload).context("invalid IFLA_NEW_NETNSID value")?,
             ),
-            IFLA_IF_NETNSID => Self::IfNetnsId(
+            IFLA_IF_NETNSID => Self::IfNetNsId(
                 parse_i32(payload).context("invalid IFLA_IF_NETNSID value")?,
             ),
             IFLA_CARRIER_UP_COUNT => Self::CarrierUpCount(
@@ -688,7 +688,7 @@ impl<'a> ParseableParametrized<NlaBuffer<'a>, AddressFamily> for LinkAttribute {
                 parse_u32(payload)
                     .context("invalid IFLA_GRO_IPV4_MAX_SIZE value")?,
             ),
-            IFLA_NETNS_IMMUTABLE => Self::NetnsImmutable(
+            IFLA_NETNS_IMMUTABLE => Self::NetNsImmutable(
                 parse_u8(payload)
                     .context("invalid IFLA_NETNS_IMMUTABLE value")?
                     != 0,

@@ -20,31 +20,31 @@ pub(crate) const NSID_HEADER_LEN: usize = 4;
     Unaligned,
 )]
 #[repr(C, packed)]
-pub(crate) struct NsidMessageBuffer {
+pub(crate) struct NsIdMessageBuffer {
     family: u8,
     _pad: [u8; 3],
 }
 
 #[derive(Debug, PartialEq, Eq, Clone, Default)]
 #[non_exhaustive]
-pub struct NsidHeader {
+pub struct NsIdHeader {
     pub family: AddressFamily,
 }
 
-impl NsidHeader {
+impl NsIdHeader {
     pub fn parse(payload: &[u8]) -> Result<Self, DecodeError> {
         let (raw, _) =
-            NsidMessageBuffer::ref_from_prefix(payload).map_err(|_| {
+            NsIdMessageBuffer::ref_from_prefix(payload).map_err(|_| {
                 DecodeError::buffer_too_small(payload.len(), NSID_HEADER_LEN)
             })?;
-        Ok(NsidHeader {
+        Ok(NsIdHeader {
             family: raw.family.into(),
         })
     }
 }
 
-impl From<&NsidHeader> for NsidMessageBuffer {
-    fn from(header: &NsidHeader) -> Self {
+impl From<&NsIdHeader> for NsIdMessageBuffer {
+    fn from(header: &NsIdHeader) -> Self {
         Self {
             family: header.family.into(),
             _pad: [0; 3],
@@ -52,9 +52,9 @@ impl From<&NsidHeader> for NsidMessageBuffer {
     }
 }
 
-impl Emitable for NsidHeader {
+impl Emitable for NsIdHeader {
     fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
-        let raw = NsidMessageBuffer::from(self);
+        let raw = NsIdMessageBuffer::from(self);
         append_bytes(out, raw.as_bytes());
         Ok(())
     }

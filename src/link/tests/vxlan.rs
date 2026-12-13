@@ -151,7 +151,7 @@ fn test_parsing_link_vxlan() {
             LinkAttribute::TxQueueLen(1000),
             LinkAttribute::OperState(State::Unknown),
             LinkAttribute::Mode(LinkMode::Default),
-            LinkAttribute::NetnsImmutable(false),
+            LinkAttribute::NetNsImmutable(false),
             LinkAttribute::Mtu(1450),
             LinkAttribute::MinMtu(68),
             LinkAttribute::MaxMtu(65535),

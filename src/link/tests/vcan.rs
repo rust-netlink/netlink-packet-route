@@ -97,7 +97,7 @@ fn test_show_vcan() {
             LinkAttribute::TxQueueLen(1000),
             LinkAttribute::OperState(State::Down),
             LinkAttribute::Mode(LinkMode::Default),
-            LinkAttribute::NetnsImmutable(false),
+            LinkAttribute::NetNsImmutable(false),
             LinkAttribute::Mtu(2060),
             LinkAttribute::MinMtu(0),
             LinkAttribute::MaxMtu(0),

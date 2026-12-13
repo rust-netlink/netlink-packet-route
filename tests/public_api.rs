@@ -9,12 +9,13 @@ use netlink_packet_route::{
         BridgeCfmMepCreate, BridgeCfmMepStatus, BridgeMstEntry,
         BridgePortState, Inet6CacheInfo, InfoBareUdp, InfoBridge,
         InfoBridgePort, InfoGtp, InfoIpTunnel, InfoVxlan, IpTunnelFlags,
-        LinkExtMask, LinkPhysId, LinkXdp, XdpFlags,
+        LinkAttribute, LinkExtMask, LinkPhysId, LinkXdp, XdpFlags,
     },
     neighbour::NeighbourCacheInfo,
     neighbour_table::{
         NeighbourTableConfig, NeighbourTableParameter, NeighbourTableStats,
     },
+    nsid::NsIdMessage,
     route::{
         RouteAttribute, RouteCacheInfo, RouteErSpanOpt, RouteLwEncapType,
         RouteMetric, RouteMetricFeatures, RouteMfcStats,
@@ -38,6 +39,7 @@ fn public_values_are_constructible() {
     let _: NeighbourTableStats = Default::default();
     let _: Inet6CacheInfo = Default::default();
     let _: LinkPhysId = Default::default();
+    let _: NsIdMessage = Default::default();
 
     let _: BridgeCfmMepCreate = Default::default();
     let _: BridgeCfmMepConfig = Default::default();
@@ -72,6 +74,9 @@ fn corrected_api_names_and_types_are_public() {
     let _ = InfoVxlan::VniFilter(false);
     let _ = InfoGtp::PdpHashSize(1024);
     let _ = InfoBridgePort::NeighSuppress(false);
+    let _ = LinkAttribute::NewNetNsId(0);
+    let _ = LinkAttribute::IfNetNsId(0);
+    let _ = LinkAttribute::NetNsImmutable(false);
     let _ = NeighbourTableParameter::IfIndex(0);
     let _ = NeighbourTableParameter::GcStaleTime(0);
     let _ = NeighbourTableParameter::LockTime(0);
