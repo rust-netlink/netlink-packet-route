@@ -31,7 +31,7 @@ const TCA_U32_PCNT: u16 = 9;
 const TCA_U32_MARK: u16 = 10;
 const TCA_U32_FLAGS: u16 = 11;
 
-#[derive(Debug, PartialEq, Eq, Clone)]
+#[derive(Debug, PartialEq, Eq, Clone, Default)]
 #[non_exhaustive]
 pub struct TcFilterU32 {}
 

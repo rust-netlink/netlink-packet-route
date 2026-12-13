@@ -18,7 +18,7 @@ use super::{TcActionGeneric, TcActionGenericBuffer, TcTimestamp};
 /// at the last stage of action processing
 use crate::ip::{parse_ipv4_addr, parse_ipv6_addr};
 
-#[derive(Debug, PartialEq, Eq, Clone)]
+#[derive(Debug, PartialEq, Eq, Clone, Default)]
 #[non_exhaustive]
 pub struct TcActionTunnelKey {}
 impl TcActionTunnelKey {

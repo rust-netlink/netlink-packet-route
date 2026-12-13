@@ -14,7 +14,7 @@ const TCA_BPF_FLAGS_GEN: u16 = 9;
 const TCA_BPF_TAG: u16 = 10;
 const TCA_BPF_ID: u16 = 11;
 
-#[derive(Debug, PartialEq, Eq, Clone)]
+#[derive(Debug, PartialEq, Eq, Clone, Default)]
 #[non_exhaustive]
 pub struct TcFilterBpf {}
 

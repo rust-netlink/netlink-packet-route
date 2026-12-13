@@ -15,7 +15,7 @@ const IFLA_BRIDGE_CFM_CC_PEER_STATUS_INFO: u16 = 16;
 
 use super::bridge::{append_nla_bytes, append_nla_u32, append_nla_u8};
 
-#[derive(Debug, PartialEq, Eq, Clone)]
+#[derive(Debug, PartialEq, Eq, Clone, Default)]
 #[non_exhaustive]
 pub struct BridgeCfmMepCreate {
     pub instance: u32,
@@ -24,7 +24,7 @@ pub struct BridgeCfmMepCreate {
     pub ifindex: u32,
 }
 
-#[derive(Debug, PartialEq, Eq, Clone)]
+#[derive(Debug, PartialEq, Eq, Clone, Default)]
 #[non_exhaustive]
 pub struct BridgeCfmMepConfig {
     pub instance: u32,
@@ -42,14 +42,25 @@ pub struct BridgeCfmCcConfig {
     pub exp_maid: [u8; 48],
 }
 
-#[derive(Debug, PartialEq, Eq, Clone)]
+impl Default for BridgeCfmCcConfig {
+    fn default() -> Self {
+        Self {
+            instance: 0,
+            enable: 0,
+            exp_interval: 0,
+            exp_maid: [0; 48],
+        }
+    }
+}
+
+#[derive(Debug, PartialEq, Eq, Clone, Default)]
 #[non_exhaustive]
 pub struct BridgeCfmCcRdi {
     pub instance: u32,
     pub rdi: u32,
 }
 
-#[derive(Debug, PartialEq, Eq, Clone)]
+#[derive(Debug, PartialEq, Eq, Clone, Default)]
 #[non_exhaustive]
 pub struct BridgeCfmCcCcmTx {
     pub instance: u32,
@@ -62,14 +73,14 @@ pub struct BridgeCfmCcCcmTx {
     pub port_tlv_value: u8,
 }
 
-#[derive(Debug, PartialEq, Eq, Clone)]
+#[derive(Debug, PartialEq, Eq, Clone, Default)]
 #[non_exhaustive]
 pub struct BridgeCfmCcPeerMep {
     pub instance: u32,
     pub mepid: u32,
 }
 
-#[derive(Debug, PartialEq, Eq, Clone)]
+#[derive(Debug, PartialEq, Eq, Clone, Default)]
 #[non_exhaustive]
 pub struct BridgeCfmMepStatus {
     pub instance: u32,
@@ -78,7 +89,7 @@ pub struct BridgeCfmMepStatus {
     pub rx_level_low_seen: u32,
 }
 
-#[derive(Debug, PartialEq, Eq, Clone)]
+#[derive(Debug, PartialEq, Eq, Clone, Default)]
 #[non_exhaustive]
 pub struct BridgeCfmCcPeerStatus {
     pub instance: u32,
