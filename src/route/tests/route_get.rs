@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: MIT
 use std::net::{Ipv4Addr, Ipv6Addr};
 
-use netlink_packet_core::{Emitable, Parseable};
+use netlink_packet_core::{Emitable, EncodeErrorKind, Nla, Parseable};
 
 use crate::{
     route::{
         flags::RouteFlags, RouteAddress, RouteAttribute, RouteHeader,
         RouteMessage, RouteProtocol, RouteScope, RouteType,
     },
-    AddressFamily,
+    AddressFamily, IpProtocol,
 };
 
 // nlmon capture(netlink message header removed) against command:
@@ -38,7 +38,7 @@ fn test_ipv4_route_get_ip_proto_ports() {
             RouteAttribute::Destination(RouteAddress::Inet(Ipv4Addr::new(
                 10, 0, 0, 2,
             ))),
-            RouteAttribute::IpProto(6),
+            RouteAttribute::IpProto(IpProtocol::Tcp),
             RouteAttribute::Sport(100),
             RouteAttribute::Dport(200),
         ],
@@ -169,7 +169,7 @@ fn test_ipv6_route_get_ip_proto_ports_flowlabel() {
             RouteAttribute::Destination(RouteAddress::Inet6(Ipv6Addr::new(
                 0x2001, 0x0db8, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0002,
             ))),
-            RouteAttribute::IpProto(6),
+            RouteAttribute::IpProto(IpProtocol::Tcp),
             RouteAttribute::Sport(100),
             RouteAttribute::Dport(200),
             RouteAttribute::Flowlabel(0x1234),
@@ -183,4 +183,15 @@ fn test_ipv6_route_get_ip_proto_ports_flowlabel() {
     expected.emit(&mut buf).unwrap();
 
     assert_eq!(buf, raw);
+}
+
+#[test]
+fn test_route_ip_protocol_rejects_unrepresentable_value() {
+    let mut buffer = Vec::new();
+    let error = RouteAttribute::IpProto(IpProtocol::Mptcp)
+        .emit(&mut buffer)
+        .unwrap_err();
+
+    assert_eq!(error.kind(), EncodeErrorKind::InvalidValue);
+    assert!(buffer.is_empty());
 }

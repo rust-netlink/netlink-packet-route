@@ -2,9 +2,9 @@
 use netlink_packet_core::{
     append_bytes, append_u16_be, append_u32, append_u32_be, append_u64,
     parse_u16, parse_u16_be, parse_u32, parse_u32_be, parse_u64, parse_u8,
-    DecodeError, DefaultNla, EmitWriter, Emitable, EncodeError, ErrorContext,
-    Nla, NlaBuffer, NlasIterator, Parseable, ParseableParametrized,
-    NLA_F_NESTED,
+    DecodeError, DefaultNla, EmitWriter, Emitable, EncodeError,
+    EncodeErrorKind, ErrorContext, Nla, NlaBuffer, NlasIterator, Parseable,
+    ParseableParametrized, NLA_F_NESTED,
 };
 
 use super::{
@@ -14,6 +14,7 @@ use super::{
     RouteMfcStats, RouteMplsTtlPropagation, RouteNextHop, RoutePreference,
     RouteRealm, RouteType, RouteVia,
 };
+use crate::IpProtocol;
 const RTA_DST: u16 = 1;
 const RTA_SRC: u16 = 2;
 const RTA_IIF: u16 = 3;
@@ -83,7 +84,7 @@ pub enum RouteAttribute {
     Realm(RouteRealm),
     Table(u32),
     Mark(u32),
-    IpProto(u8),
+    IpProto(IpProtocol),
     Sport(u16),
     Dport(u16),
     Flowlabel(u32),
@@ -127,7 +128,18 @@ impl Nla for RouteAttribute {
             | Self::Mark(value) => append_u32(out, *value),
             Self::Realm(v) => v.emit_nested(out)?,
             Self::MulticastExpires(value) => append_u64(out, *value),
-            Self::IpProto(value) => out.push(*value),
+            Self::IpProto(protocol) => {
+                let value = u8::try_from(*protocol).map_err(|_| {
+                    EncodeError::new(
+                        EncodeErrorKind::InvalidValue,
+                        format!(
+                            "IP protocol {} cannot be represented in one byte",
+                            i32::from(*protocol)
+                        ),
+                    )
+                })?;
+                out.push(value);
+            }
             Self::Sport(value) | Self::Dport(value) => {
                 append_u16_be(out, *value)
             }
@@ -316,9 +328,9 @@ impl<'a>
                 )
                 .context("invalid RTA_MULTIPATH value")?,
             ),
-            RTA_IP_PROTO => Self::IpProto(
+            RTA_IP_PROTO => Self::IpProto(IpProtocol::from(
                 parse_u8(payload).context("invalid RTA_IP_PROTO value")?,
-            ),
+            )),
             RTA_SPORT => Self::Sport(
                 parse_u16_be(payload).context("invalid RTA_SPORT value")?,
             ),
