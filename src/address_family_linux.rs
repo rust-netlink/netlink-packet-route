@@ -11,7 +11,6 @@ const AF_MCTP: u8 = 45;
 pub enum AddressFamily {
     #[default]
     Unspec,
-    Local,
     Unix,
     Inet,
     Ax25,
@@ -63,12 +62,17 @@ pub enum AddressFamily {
     Other(u8),
 }
 
+impl AddressFamily {
+    /// Alias for `Unix`; `AF_LOCAL` and `AF_UNIX` share the same value.
+    #[allow(non_upper_case_globals)]
+    pub const Local: Self = Self::Unix;
+}
+
 impl From<u8> for AddressFamily {
     fn from(d: u8) -> Self {
         match d {
             d if d == libc::AF_UNSPEC as u8 => Self::Unspec,
             d if d == libc::AF_UNIX as u8 => Self::Unix,
-            d if d == libc::AF_LOCAL as u8 => Self::Local,
             d if d == libc::AF_INET as u8 => Self::Inet,
             d if d == libc::AF_AX25 as u8 => Self::Ax25,
             d if d == libc::AF_IPX as u8 => Self::Ipx,
@@ -125,7 +129,6 @@ impl From<AddressFamily> for u8 {
     fn from(v: AddressFamily) -> u8 {
         match v {
             AddressFamily::Unspec => libc::AF_UNSPEC as u8,
-            AddressFamily::Local => libc::AF_LOCAL as u8,
             AddressFamily::Unix => libc::AF_UNIX as u8,
             AddressFamily::Inet => libc::AF_INET as u8,
             AddressFamily::Ax25 => libc::AF_AX25 as u8,
@@ -183,7 +186,6 @@ impl std::fmt::Display for AddressFamily {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             Self::Unspec => f.write_str("unspec"),
-            Self::Local => f.write_str("local"),
             Self::Unix => f.write_str("unix"),
             Self::Inet => f.write_str("inet"),
             Self::Ax25 => f.write_str("ax25"),
