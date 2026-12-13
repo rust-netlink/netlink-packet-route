@@ -2,14 +2,21 @@
 use std::mem::size_of;
 
 use netlink_packet_core::{
-    DecodeError, EmitWriter, Emitable, EncodeError, ErrorContext,
-    ParseableParametrized,
+    append_bytes, parse_u16, DecodeError, DefaultNla, EmitWriter, Emitable,
+    EncodeError, ErrorContext, Nla, NlaBuffer, NlasIterator, Parseable,
+    ParseableParametrized, NLA_F_NESTED,
 };
 use zerocopy::{FromBytes, Immutable, IntoBytes, KnownLayout, Unaligned};
 
 use super::{
-    super::AddressFamily, attribute::VecRouteAttribute, RouteAttribute,
-    RouteLwEnCapType, RouteType,
+    super::AddressFamily,
+    attribute::{
+        RTA_ENCAP, RTA_ENCAP_TYPE, RTA_FLOW, RTA_GATEWAY, RTA_NEWDST, RTA_VIA,
+    },
+    lwtunnel::tunnel_encap_is_nested,
+    mpls::VecMplsLabel,
+    MplsLabel, RouteAddress, RouteLwEnCapType, RouteLwTunnelEncap, RouteRealm,
+    RouteType, RouteVia,
 };
 
 pub(crate) const RTNH_F_DEAD: u8 = 1;
@@ -136,6 +143,110 @@ impl RouteNextHopBuffer {
     }
 }
 
+/// Attributes nested inside a single `RTA_MULTIPATH` next-hop entry.
+///
+/// The kernel only accepts gateway/via, flow, MPLS new-destination and
+/// lightweight-tunnel encapsulation attributes inside a next-hop. The
+/// interface index is stored in the `rtnexthop` header, not as an `RTA_OIF`
+/// attribute.
+#[derive(Debug, PartialEq, Eq, Clone)]
+#[non_exhaustive]
+pub enum RouteNextHopAttribute {
+    Gateway(RouteAddress),
+    Via(RouteVia),
+    /// IPv4 realm (`RTA_FLOW`).
+    Realm(RouteRealm),
+    /// MPLS labels (`RTA_NEWDST`).
+    NewDestination(Vec<MplsLabel>),
+    EncapType(RouteLwEnCapType),
+    Encap(Vec<RouteLwTunnelEncap>),
+    Other(DefaultNla),
+}
+
+impl Nla for RouteNextHopAttribute {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
+        match self {
+            Self::Gateway(v) => v.emit_nested(out)?,
+            Self::Via(v) => v.emit_nested(out)?,
+            Self::Realm(v) => v.emit_nested(out)?,
+            Self::NewDestination(labels) => {
+                for label in labels {
+                    label.emit_nested(out)?;
+                }
+            }
+            Self::EncapType(v) => v.emit_nested(out)?,
+            Self::Encap(v) => v.emit_nested(out)?,
+            Self::Other(v) => append_bytes(out, v.value()),
+        }
+        Ok(())
+    }
+
+    fn kind(&self) -> u16 {
+        match self {
+            Self::Gateway(_) => RTA_GATEWAY,
+            Self::Via(_) => RTA_VIA,
+            Self::Realm(_) => RTA_FLOW,
+            Self::NewDestination(_) => RTA_NEWDST,
+            Self::EncapType(_) => RTA_ENCAP_TYPE,
+            Self::Encap(v) => {
+                if tunnel_encap_is_nested(v) {
+                    RTA_ENCAP | NLA_F_NESTED
+                } else {
+                    RTA_ENCAP
+                }
+            }
+            Self::Other(v) => v.kind(),
+        }
+    }
+}
+
+impl<'a> ParseableParametrized<NlaBuffer<'a>, (AddressFamily, RouteLwEnCapType)>
+    for RouteNextHopAttribute
+{
+    fn parse_with_param(
+        buf: &NlaBuffer<'a>,
+        (address_family, encap_type): (AddressFamily, RouteLwEnCapType),
+    ) -> Result<Self, DecodeError> {
+        let payload = buf.value();
+        Ok(match buf.kind_bare() {
+            RTA_GATEWAY => Self::Gateway(
+                RouteAddress::parse(address_family, payload)
+                    .context("invalid RTA_GATEWAY value in next-hop")?,
+            ),
+            RTA_VIA => Self::Via(
+                RouteVia::parse(payload)
+                    .context("invalid RTA_VIA value in next-hop")?,
+            ),
+            RTA_FLOW => Self::Realm(
+                RouteRealm::parse(payload)
+                    .context("invalid RTA_FLOW value in next-hop")?,
+            ),
+            RTA_NEWDST => Self::NewDestination(
+                VecMplsLabel::parse(payload)
+                    .context("invalid RTA_NEWDST value in next-hop")?
+                    .0,
+            ),
+            RTA_ENCAP_TYPE => Self::EncapType(RouteLwEnCapType::from(
+                parse_u16(payload)
+                    .context("invalid RTA_ENCAP_TYPE value in next-hop")?,
+            )),
+            RTA_ENCAP => Self::Encap(
+                Vec::<RouteLwTunnelEncap>::parse_with_param(buf, encap_type)
+                    .with_context(|| {
+                        format!(
+                            "invalid RTA_ENCAP value in next-hop for \
+                             encapsulation type {encap_type}"
+                        )
+                    })?,
+            ),
+            _ => Self::Other(
+                DefaultNla::parse(buf)
+                    .context("invalid next-hop NLA (unknown kind)")?,
+            ),
+        })
+    }
+}
+
 #[derive(Debug, Clone, Eq, PartialEq, Default)]
 #[non_exhaustive]
 pub struct RouteNextHop {
@@ -145,8 +256,8 @@ pub struct RouteNextHop {
     pub hops: u8,
     /// Interface index for the next-hop
     pub interface_index: u32,
-    /// Attributes
-    pub attributes: Vec<RouteAttribute>,
+    /// Attributes nested in this next-hop entry
+    pub attributes: Vec<RouteNextHopAttribute>,
 }
 
 impl ParseableParametrized<[u8], (AddressFamily, RouteType, RouteLwEnCapType)>
@@ -154,7 +265,7 @@ impl ParseableParametrized<[u8], (AddressFamily, RouteType, RouteLwEnCapType)>
 {
     fn parse_with_param(
         buf: &[u8],
-        (address_family, route_type, encap_type): (
+        (address_family, _route_type, encap_type): (
             AddressFamily,
             RouteType,
             RouteLwEnCapType,
@@ -163,12 +274,12 @@ impl ParseableParametrized<[u8], (AddressFamily, RouteType, RouteLwEnCapType)>
         let err = "cannot parse route attributes in next-hop";
         let nh_buf = RouteNextHopBuffer::new_checked(buf).context(err)?;
         let length = nh_buf.length as usize;
-        let attributes = VecRouteAttribute::parse_with_param(
+        let attributes = parse_next_hop_attributes(
             &buf[size_of::<RouteNextHopBuffer>()..length],
-            (address_family, route_type, encap_type),
+            address_family,
+            encap_type,
         )
-        .context(err)?
-        .0;
+        .context(err)?;
         Ok(RouteNextHop {
             flags: RouteNextHopFlags::from_bits_retain(nh_buf.flags),
             hops: nh_buf.hops,
@@ -200,6 +311,35 @@ impl Emitable for RouteNextHop {
         out.patch(start, raw.as_bytes())?;
         Ok(())
     }
+}
+
+fn parse_next_hop_attributes(
+    buf: &[u8],
+    address_family: AddressFamily,
+    default_encap_type: RouteLwEnCapType,
+) -> Result<Vec<RouteNextHopAttribute>, DecodeError> {
+    let nlas = NlasIterator::new(buf)?.collect::<Vec<_>>();
+    let mut encap_type = default_encap_type;
+    // `RTA_ENCAP_TYPE` is normally emitted after `RTA_ENCAP`, so find it
+    // before decoding the encapsulation payload.
+    for nla in &nlas {
+        if nla.kind_bare() == RTA_ENCAP_TYPE {
+            encap_type = RouteLwEnCapType::from(
+                parse_u16(nla.value())
+                    .context("invalid RTA_ENCAP_TYPE value in next-hop")?,
+            );
+            break;
+        }
+    }
+
+    let mut attributes = Vec::with_capacity(nlas.len());
+    for nla in &nlas {
+        attributes.push(RouteNextHopAttribute::parse_with_param(
+            nla,
+            (address_family, encap_type),
+        )?);
+    }
+    Ok(attributes)
 }
 
 // Parse a `RTA_MULTIPATH` attribute value: a sequence of variable-length
