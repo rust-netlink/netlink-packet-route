@@ -18,9 +18,9 @@ fn main() {
 
     let mut message = LinkMessage::default();
     message.header.interface_family = AddressFamily::Bridge;
-    message.attributes.push(LinkAttribute::ExtMask(vec![
-        LinkExtentMask::BrvlanCompressed,
-    ]));
+    message
+        .attributes
+        .push(LinkAttribute::ExtMask(LinkExtentMask::BrvlanCompressed));
 
     let mut packet = NetlinkMessage::new(
         NetlinkHeader::default(),

@@ -10,10 +10,10 @@ use netlink_packet_core::{
 
 use super::{
     buffer_tool::expand_buffer_if_small, devlink_port::DevlinkPort,
-    dpll_pin::DpllPin, ext_mask::VecLinkExtentMask, LinkEvent, LinkExtentMask,
-    LinkMode, LinkPhysId, LinkProtoInfoBridge, LinkProtoInfoInet6,
-    LinkProtocolDownReason, LinkXdp, Map, Prop, State, Stats, Stats64,
-    Stats64Buffer, StatsBuffer, WirelessEvent,
+    dpll_pin::DpllPin, LinkEvent, LinkExtentMask, LinkMode, LinkPhysId,
+    LinkProtoInfoBridge, LinkProtoInfoInet6, LinkProtocolDownReason, LinkXdp,
+    Map, Prop, State, Stats, Stats64, Stats64Buffer, StatsBuffer,
+    WirelessEvent,
 };
 #[cfg(feature = "link-info")]
 use super::{link_info::VecLinkInfo, LinkInfo};
@@ -150,7 +150,7 @@ pub enum LinkAttribute {
     NumVf(u32),
     Group(u32),
     NetNsFd(RawFd),
-    ExtMask(Vec<LinkExtentMask>),
+    ExtMask(LinkExtentMask),
     Promiscuity(u32),
     NumTxQueues(u32),
     NumRxQueues(u32),
@@ -270,9 +270,7 @@ impl Nla for LinkAttribute {
             | Self::GsoIpv4MaxSize(value)
             | Self::GroIpv4MaxSize(value) => append_u32(out, *value),
 
-            Self::ExtMask(value) => {
-                append_u32(out, u32::from(&VecLinkExtentMask(value.to_vec())))
-            }
+            Self::ExtMask(value) => append_u32(out, value.bits()),
 
             Self::LinkNetNsId(v)
             | Self::NetNsFd(v)
@@ -554,13 +552,9 @@ impl<'a> ParseableParametrized<NlaBuffer<'a>, AddressFamily> for LinkAttribute {
             IFLA_NET_NS_FD => Self::NetNsFd(
                 parse_i32(payload).context("invalid IFLA_NET_NS_FD value")?,
             ),
-            IFLA_EXT_MASK => Self::ExtMask(
-                VecLinkExtentMask::from(
-                    parse_u32(payload)
-                        .context("invalid IFLA_EXT_MASK value")?,
-                )
-                .0,
-            ),
+            IFLA_EXT_MASK => Self::ExtMask(LinkExtentMask::from_bits_retain(
+                parse_u32(payload).context("invalid IFLA_EXT_MASK value")?,
+            )),
             IFLA_PROMISCUITY => Self::Promiscuity(
                 parse_u32(payload).context("invalid IFLA_PROMISCUITY value")?,
             ),
