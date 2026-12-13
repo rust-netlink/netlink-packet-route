@@ -30,13 +30,10 @@ const MACSEC_CIPHER_ID_GCM_AES_128: u64 = 0x0080C20001000001;
 const MACSEC_CIPHER_ID_GCM_AES_256: u64 = 0x0080C20001000002;
 const MACSEC_CIPHER_ID_GCM_AES_XPN_128: u64 = 0x0080C20001000003;
 const MACSEC_CIPHER_ID_GCM_AES_XPN_256: u64 = 0x0080C20001000004;
-const MACSEC_DEFAULT_CIPHER_ID: u64 = 0x0080020001000001;
 
 #[derive(Debug, PartialEq, Eq, Clone, Copy)]
 #[non_exhaustive]
 pub enum MacSecCipherId {
-    #[deprecated]
-    DefaultGcmAes128,
     GcmAes128,
     GcmAes256,
     GcmAesXpn128,
@@ -47,8 +44,6 @@ pub enum MacSecCipherId {
 impl From<u64> for MacSecCipherId {
     fn from(d: u64) -> Self {
         match d {
-            #[allow(deprecated)]
-            MACSEC_DEFAULT_CIPHER_ID => Self::DefaultGcmAes128,
             MACSEC_CIPHER_ID_GCM_AES_128 => Self::GcmAes128,
             MACSEC_CIPHER_ID_GCM_AES_256 => Self::GcmAes256,
             MACSEC_CIPHER_ID_GCM_AES_XPN_128 => Self::GcmAesXpn128,
@@ -61,8 +56,6 @@ impl From<u64> for MacSecCipherId {
 impl From<MacSecCipherId> for u64 {
     fn from(d: MacSecCipherId) -> Self {
         match d {
-            #[allow(deprecated)]
-            MacSecCipherId::DefaultGcmAes128 => MACSEC_DEFAULT_CIPHER_ID,
             MacSecCipherId::GcmAes128 => MACSEC_CIPHER_ID_GCM_AES_128,
             MacSecCipherId::GcmAes256 => MACSEC_CIPHER_ID_GCM_AES_256,
             MacSecCipherId::GcmAesXpn128 => MACSEC_CIPHER_ID_GCM_AES_XPN_128,
