@@ -10,9 +10,9 @@ use netlink_packet_core::{
 use super::{
     super::AddressFamily, lwtunnel::tunnel_encap_is_nested, mpls::VecMplsLabel,
     next_hops::parse_multipath_next_hops, MplsLabel, RouteAddress,
-    RouteCacheInfo, RouteIp6Tunnel, RouteIpTunnel, RouteLwEnCapType,
-    RouteLwTunnelEncap, RouteMetric, RouteMfcStats, RouteMplsTtlPropagation,
-    RouteNextHop, RoutePreference, RouteRealm, RouteType, RouteVia,
+    RouteCacheInfo, RouteLwEnCapType, RouteLwTunnelEncap, RouteMetric,
+    RouteMfcStats, RouteMplsTtlPropagation, RouteNextHop, RoutePreference,
+    RouteRealm, RouteType, RouteVia,
 };
 const RTA_DST: u16 = 1;
 const RTA_SRC: u16 = 2;
