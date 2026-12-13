@@ -198,8 +198,8 @@ pub enum InfoBridge {
     RootPort(u16),
     VlanDefaultPvid(u16),
     VlanFiltering(bool),
-    TopologyChange(u8),
-    TopologyChangeDetected(u8),
+    TopologyChange(bool),
+    TopologyChangeDetected(bool),
     MulticastRouter(BridgeMulticastRouterType),
     MulticastSnooping(bool),
     MulticastQueryUseIfaddr(bool),
@@ -297,7 +297,7 @@ impl Nla for InfoBridge {
             }
             Self::TopologyChange(value)
             | Self::TopologyChangeDetected(value) => {
-                out.push(*value);
+                out.push((*value).into());
                 Ok(())
             }
             Self::MulticastIgmpVersion(value) => {
@@ -546,13 +546,14 @@ impl<'a> Parseable<NlaBuffer<'a>> for InfoBridge {
             ),
             IFLA_BR_TOPOLOGY_CHANGE => Self::TopologyChange(
                 parse_u8(payload)
-                    .context("invalid IFLA_BR_TOPOLOGY_CHANGE value")?,
+                    .context("invalid IFLA_BR_TOPOLOGY_CHANGE value")?
+                    > 0,
             ),
-            IFLA_BR_TOPOLOGY_CHANGE_DETECTED => {
-                Self::TopologyChangeDetected(parse_u8(payload).context(
+            IFLA_BR_TOPOLOGY_CHANGE_DETECTED => Self::TopologyChangeDetected(
+                parse_u8(payload).context(
                     "invalid IFLA_BR_TOPOLOGY_CHANGE_DETECTED value",
-                )?)
-            }
+                )? > 0,
+            ),
             IFLA_BR_MCAST_ROUTER => Self::MulticastRouter(
                 parse_u8(payload)
                     .context("invalid IFLA_BR_MCAST_ROUTER value")?
