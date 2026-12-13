@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: MIT
 use std::net::Ipv4Addr;
 
-use netlink_packet_core::{Emitable, Parseable};
+use netlink_packet_core::{Emitable, Nla, NlaBuffer, Parseable};
 
 use crate::{
     route::{
         flags::RouteFlags, RouteAttribute, RouteHeader, RouteMessage,
-        RouteMetric, RouteProtocol, RouteScope, RouteType,
+        RouteMetric, RouteMetricFeatures, RouteProtocol, RouteScope, RouteType,
     },
     AddressFamily,
 };
@@ -223,7 +223,9 @@ fn test_route_metrics_features_ecn() {
         attributes: vec![
             RouteAttribute::Table(254),
             RouteAttribute::Destination(Ipv4Addr::new(10, 108, 0, 0).into()),
-            RouteAttribute::Metrics(vec![RouteMetric::Features(1)]),
+            RouteAttribute::Metrics(vec![RouteMetric::Features(
+                RouteMetricFeatures::Ecn,
+            )]),
             RouteAttribute::Gateway(Ipv4Addr::new(10, 0, 0, 254).into()),
             RouteAttribute::Oif(17),
         ],
@@ -234,6 +236,23 @@ fn test_route_metrics_features_ecn() {
     let mut buf = Vec::new();
     expected.emit(&mut buf).unwrap();
     assert_eq!(buf, raw);
+}
+
+#[test]
+fn test_route_metrics_features_preserve_unknown_bits() {
+    let raw = [0x08, 0x00, 0x0c, 0x00, 0x01, 0x00, 0x00, 0x80];
+    let expected = RouteMetric::Features(
+        RouteMetricFeatures::Ecn
+            | RouteMetricFeatures::from_bits_retain(1 << 31),
+    );
+
+    let buffer = NlaBuffer::new(&raw).unwrap();
+    let parsed = RouteMetric::parse(&buffer).unwrap();
+    assert_eq!(parsed, expected);
+
+    let mut emitted = Vec::new();
+    parsed.emit(&mut emitted).unwrap();
+    assert_eq!(emitted, raw);
 }
 
 // nlmon capture (netlink header removed) of the kernel route dump

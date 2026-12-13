@@ -22,6 +22,26 @@ const RTAX_QUICKACK: u16 = 15;
 const RTAX_CC_ALGO: u16 = 16;
 const RTAX_FASTOPEN_NO_COOKIE: u16 = 17;
 
+const RTAX_FEATURE_ECN: u32 = 1 << 0;
+const RTAX_FEATURE_SACK: u32 = 1 << 1;
+const RTAX_FEATURE_TIMESTAMP: u32 = 1 << 2;
+const RTAX_FEATURE_ALLFRAG: u32 = 1 << 3;
+const RTAX_FEATURE_TCP_USEC_TS: u32 = 1 << 4;
+
+bitflags! {
+    /// `RTAX_FEATURE_*` flags carried by `RTAX_FEATURES`.
+    #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+    #[non_exhaustive]
+    pub struct RouteMetricFeatures: u32 {
+        const Ecn = RTAX_FEATURE_ECN;
+        const Sack = RTAX_FEATURE_SACK;
+        const Timestamp = RTAX_FEATURE_TIMESTAMP;
+        const AllFrag = RTAX_FEATURE_ALLFRAG;
+        const TcpUsecTs = RTAX_FEATURE_TCP_USEC_TS;
+        const _ = !0;
+    }
+}
+
 #[derive(Debug, PartialEq, Eq, Clone)]
 #[non_exhaustive]
 pub enum RouteMetric {
@@ -36,7 +56,7 @@ pub enum RouteMetric {
     Reordering(u32),
     Hoplimit(u32),
     InitCwnd(u32),
-    Features(u32),
+    Features(RouteMetricFeatures),
     RtoMin(u32),
     InitRwnd(u32),
     QuickAck(u32),
@@ -60,12 +80,12 @@ impl Nla for RouteMetric {
             | Self::Reordering(value)
             | Self::Hoplimit(value)
             | Self::InitCwnd(value)
-            | Self::Features(value)
             | Self::RtoMin(value)
             | Self::InitRwnd(value)
             | Self::QuickAck(value)
             | Self::FastopenNoCookie(value) => append_u32(out, *value),
 
+            Self::Features(flags) => append_u32(out, flags.bits()),
             Self::CcAlgo(value) => {
                 append_bytes(out, value.as_bytes());
                 out.push(0);
@@ -137,9 +157,12 @@ impl<'a> Parseable<NlaBuffer<'a>> for RouteMetric {
             RTAX_INITCWND => Self::InitCwnd(
                 parse_u32(payload).context("invalid RTAX_INITCWND value")?,
             ),
-            RTAX_FEATURES => Self::Features(
-                parse_u32(payload).context("invalid RTAX_FEATURES value")?,
-            ),
+            RTAX_FEATURES => {
+                Self::Features(RouteMetricFeatures::from_bits_retain(
+                    parse_u32(payload)
+                        .context("invalid RTAX_FEATURES value")?,
+                ))
+            }
             RTAX_RTO_MIN => Self::RtoMin(
                 parse_u32(payload).context("invalid RTAX_RTO_MIN value")?,
             ),
