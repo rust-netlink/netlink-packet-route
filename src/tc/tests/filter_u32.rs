@@ -6,9 +6,9 @@ use netlink_packet_core::{Emitable, Nla, NlaBuffer, Parseable};
 use crate::{
     tc::{
         filters::{TcU32OptionFlags, TcU32SelectorBuffer, TcU32SelectorFlags},
-        TcAttribute, TcFilterU32Option, TcHandle, TcHeader, TcMessage,
-        TcOption, TcPolice, TcPoliceOption, TcPoliceTm, TcRateSpec, TcU32Key,
-        TcU32Mark, TcU32Pcnt, TcU32Selector,
+        TcActionType, TcAttribute, TcFilterU32Option, TcHandle, TcHeader,
+        TcMessage, TcOption, TcPolice, TcPoliceOption, TcPoliceTm, TcRateSpec,
+        TcU32Key, TcU32Mark, TcU32Pcnt, TcU32Selector,
     },
     AddressFamily,
 };
@@ -284,7 +284,7 @@ fn test_parsing_u32_mark_indev_pnct_police() {
     let expected_police = TcFilterU32Option::Police(vec![
         TcPoliceOption::Tbf(TcPolice {
             index: 1,
-            action: 2,
+            action: TcActionType::Shot,
             limit: 0,
             burst: 1280000,
             mtu: 2040,
