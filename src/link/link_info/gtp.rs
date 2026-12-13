@@ -60,7 +60,7 @@ impl std::fmt::Display for GtpRole {
 pub enum InfoGtp {
     Fd0(u32),
     Fd1(u32),
-    PdpHashsize(u32),
+    PdpHashSize(u32),
     Role(GtpRole),
     CreateSockets(bool),
     RestartCount(u8),
@@ -72,7 +72,7 @@ pub enum InfoGtp {
 impl Nla for InfoGtp {
     fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
-            Self::Fd0(value) | Self::Fd1(value) | Self::PdpHashsize(value) => {
+            Self::Fd0(value) | Self::Fd1(value) | Self::PdpHashSize(value) => {
                 append_u32(out, *value);
                 Ok(())
             }
@@ -107,7 +107,7 @@ impl Nla for InfoGtp {
         match self {
             Self::Fd0(_) => IFLA_GTP_FD0,
             Self::Fd1(_) => IFLA_GTP_FD1,
-            Self::PdpHashsize(_) => IFLA_GTP_PDP_HASHSIZE,
+            Self::PdpHashSize(_) => IFLA_GTP_PDP_HASHSIZE,
             Self::Role(_) => IFLA_GTP_ROLE,
             Self::CreateSockets(_) => IFLA_GTP_CREATE_SOCKETS,
             Self::RestartCount(_) => IFLA_GTP_RESTART_COUNT,
@@ -128,7 +128,7 @@ impl<'a> Parseable<NlaBuffer<'a>> for InfoGtp {
             IFLA_GTP_FD1 => Self::Fd1(
                 parse_u32(payload).context("invalid IFLA_GTP_FD1 value")?,
             ),
-            IFLA_GTP_PDP_HASHSIZE => Self::PdpHashsize(
+            IFLA_GTP_PDP_HASHSIZE => Self::PdpHashSize(
                 parse_u32(payload)
                     .context("invalid IFLA_GTP_PDP_HASHSIZE value")?,
             ),

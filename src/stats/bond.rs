@@ -10,7 +10,7 @@ const BOND_XSTATS_3AD: u16 = 1;
 #[derive(Debug, PartialEq, Eq, Clone)]
 #[non_exhaustive]
 pub enum BondXstat {
-    ThreeAd(Vec<Bond3adStats>),
+    ThreeAd(Vec<Bond3AdStats>),
     Other(DefaultNla),
 }
 
@@ -46,7 +46,7 @@ const BOND_3AD_STAT_MARKER_UNKNOWN_RX: u16 = 8;
 /// Matching kernel `struct bond_3ad_stats`
 #[derive(Debug, PartialEq, Eq, Clone)]
 #[non_exhaustive]
-pub enum Bond3adStats {
+pub enum Bond3AdStats {
     LacpduRx(u64),
     LacpduTx(u64),
     LacpduUnknownRx(u64),
@@ -59,7 +59,7 @@ pub enum Bond3adStats {
     Other(DefaultNla),
 }
 
-impl Nla for Bond3adStats {
+impl Nla for Bond3AdStats {
     fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
             Self::LacpduRx(d)
@@ -92,7 +92,7 @@ impl Nla for Bond3adStats {
     }
 }
 
-impl<'a> Parseable<NlaBuffer<'a>> for Bond3adStats {
+impl<'a> Parseable<NlaBuffer<'a>> for Bond3AdStats {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
         Ok(match buf.kind_bare() {
@@ -150,7 +150,7 @@ pub(crate) fn parse_bond_xstats(
                 let mut stats = Vec::new();
                 let err = "failed to parse BOND_XSTATS_3AD ";
                 for nla in nla.nlas().context(err)? {
-                    let parsed = Bond3adStats::parse(&nla).context(err)?;
+                    let parsed = Bond3AdStats::parse(&nla).context(err)?;
                     stats.push(parsed);
                 }
                 BondXstat::ThreeAd(stats)

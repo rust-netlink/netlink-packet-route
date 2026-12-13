@@ -103,7 +103,7 @@ pub enum InfoIpTunnel {
     Ipv4Flags(IpTunnelFlags),
     Ipv6Flags(Ip6TunnelFlags),
     Protocol(IpProtocol),
-    PMtuDisc(bool),
+    PmtuDisc(bool),
     Ipv6RdPrefix(Ipv6Addr),
     Ipv6RdRelayPrefix(Ipv4Addr),
     Ipv6RdPrefixLen(u16),
@@ -155,7 +155,7 @@ impl Nla for InfoIpTunnel {
             Self::Ttl(value) | Self::Tos(value) | Self::EncapLimit(value) => {
                 out.push(*value)
             }
-            Self::PMtuDisc(value) => out.push(if *value { 1 } else { 0 }),
+            Self::PmtuDisc(value) => out.push(if *value { 1 } else { 0 }),
             Self::CollectMetadata => { /* zero-length flag attribute */ }
             Self::Other(nla) => append_bytes(out, nla.value()),
         }
@@ -175,7 +175,7 @@ impl Nla for InfoIpTunnel {
                 IFLA_IPTUN_FLAGS
             }
             Self::Protocol(_) => IFLA_IPTUN_PROTO,
-            Self::PMtuDisc(_) => IFLA_IPTUN_PMTUDISC,
+            Self::PmtuDisc(_) => IFLA_IPTUN_PMTUDISC,
             Self::Ipv6RdPrefix(_) => IFLA_IPTUN_6RD_PREFIX,
             Self::Ipv6RdRelayPrefix(_) => IFLA_IPTUN_6RD_RELAY_PREFIX,
             Self::Ipv6RdPrefixLen(_) => IFLA_IPTUN_6RD_PREFIXLEN,
@@ -255,7 +255,7 @@ impl<'a> ParseableParametrized<NlaBuffer<'a>, super::InfoKind>
             IFLA_IPTUN_PROTO => Self::Protocol(IpProtocol::from(
                 parse_u8(payload).context("invalid IFLA_IPTUN_PROTO value")?,
             )),
-            IFLA_IPTUN_PMTUDISC => Self::PMtuDisc(
+            IFLA_IPTUN_PMTUDISC => Self::PmtuDisc(
                 parse_u8(payload)
                     .context("invalid IFLA_IPTUN_PMTUDISC value")?
                     > 0,

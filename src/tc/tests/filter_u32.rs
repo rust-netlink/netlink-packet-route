@@ -316,7 +316,7 @@ fn test_parsing_u32_mark_indev_pnct_police() {
                 success: 0,
             }),
         ),
-        (indev, TcFilterU32Option::Indev("tc1".to_string())),
+        (indev, TcFilterU32Option::InDev("tc1".to_string())),
         (
             pnct,
             TcFilterU32Option::Pcnt(TcU32Pcnt {

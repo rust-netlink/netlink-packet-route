@@ -3,7 +3,7 @@ use netlink_packet_core::{Emitable, Parseable};
 
 use crate::{
     stats::{
-        Bond3adStats, BondXstat, LinkXstatGroup, StatsAttribute,
+        Bond3AdStats, BondXstat, LinkXstatGroup, StatsAttribute,
         StatsFilterMask, StatsHeader, StatsMessage,
     },
     AddressFamily,
@@ -45,15 +45,15 @@ fn test_parsing_bond_xstats() {
         },
         attributes: vec![StatsAttribute::LinkXstats(vec![
             LinkXstatGroup::Bond(vec![BondXstat::ThreeAd(vec![
-                Bond3adStats::LacpduRx(0),
-                Bond3adStats::LacpduTx(0),
-                Bond3adStats::LacpduUnknownRx(0),
-                Bond3adStats::LacpduIllegalRx(0),
-                Bond3adStats::MarkerRx(0),
-                Bond3adStats::MarkerTx(0),
-                Bond3adStats::MarkerRespRx(0),
-                Bond3adStats::MarkerRespTx(0),
-                Bond3adStats::MarkerUnknownRx(0),
+                Bond3AdStats::LacpduRx(0),
+                Bond3AdStats::LacpduTx(0),
+                Bond3AdStats::LacpduUnknownRx(0),
+                Bond3AdStats::LacpduIllegalRx(0),
+                Bond3AdStats::MarkerRx(0),
+                Bond3AdStats::MarkerTx(0),
+                Bond3AdStats::MarkerRespRx(0),
+                Bond3AdStats::MarkerRespTx(0),
+                Bond3AdStats::MarkerUnknownRx(0),
             ])]),
         ])],
     };

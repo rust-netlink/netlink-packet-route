@@ -49,7 +49,7 @@ pub enum TcFilterU32Option {
     Selector(TcU32Selector),
     Police(Vec<TcPoliceOption>),
     Action(Vec<TcAction>),
-    Indev(String),
+    InDev(String),
     Pcnt(TcU32Pcnt),
     Mark(TcU32Mark),
     Flags(TcFilterFlags),
@@ -60,7 +60,7 @@ impl Nla for TcFilterU32Option {
     fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
             Self::Police(options) => (options).emit_nested(out)?,
-            Self::Indev(name) => {
+            Self::InDev(name) => {
                 append_bytes(out, name.as_bytes());
                 out.push(0);
             }
@@ -87,7 +87,7 @@ impl Nla for TcFilterU32Option {
             Self::Selector(_) => TCA_U32_SEL,
             Self::Police(_) => TCA_U32_POLICE,
             Self::Action(_) => TCA_U32_ACT,
-            Self::Indev(_) => TCA_U32_INDEV,
+            Self::InDev(_) => TCA_U32_INDEV,
             Self::Pcnt(_) => TCA_U32_PCNT,
             Self::Mark(_) => TCA_U32_MARK,
             Self::Flags(_) => TCA_U32_FLAGS,
@@ -138,7 +138,7 @@ impl<'a> Parseable<NlaBuffer<'a>> for TcFilterU32Option {
                 }
                 Self::Action(acts)
             }
-            TCA_U32_INDEV => Self::Indev(
+            TCA_U32_INDEV => Self::InDev(
                 parse_string(payload)
                     .context("failed to parse TCA_U32_INDEV")?,
             ),

@@ -28,12 +28,12 @@ const NDTPA_INTERVAL_PROBE_TIME_MS: u16 = 19;
 #[derive(Debug, PartialEq, Eq, Clone)]
 #[non_exhaustive]
 pub enum NeighbourTableParameter {
-    Ifindex(u32),
+    IfIndex(u32),
     ReferenceCount(u32),
     ReachableTime(u64),
     BaseReachableTime(u64),
     RetransTime(u64),
-    GcStaletime(u64),
+    GcStaleTime(u64),
     DelayProbeTime(u64),
     QueueLen(u32),
     AppProbes(u32),
@@ -42,7 +42,7 @@ pub enum NeighbourTableParameter {
     AnycastDelay(u64),
     ProxyDelay(u64),
     ProxyQlen(u32),
-    Locktime(u64),
+    LockTime(u64),
     QueueLenBytes(u32),
     McastReprobes(u32),
     IntervalProbeTimeMs(u64),
@@ -52,7 +52,7 @@ pub enum NeighbourTableParameter {
 impl Nla for NeighbourTableParameter {
     fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
-            Self::Ifindex(v)
+            Self::IfIndex(v)
             | Self::ReferenceCount(v)
             | Self::QueueLen(v)
             | Self::AppProbes(v)
@@ -68,11 +68,11 @@ impl Nla for NeighbourTableParameter {
             Self::ReachableTime(v)
             | Self::BaseReachableTime(v)
             | Self::RetransTime(v)
-            | Self::GcStaletime(v)
+            | Self::GcStaleTime(v)
             | Self::DelayProbeTime(v)
             | Self::AnycastDelay(v)
             | Self::ProxyDelay(v)
-            | Self::Locktime(v)
+            | Self::LockTime(v)
             | Self::IntervalProbeTimeMs(v) => {
                 append_u64(out, *v);
                 Ok(())
@@ -87,12 +87,12 @@ impl Nla for NeighbourTableParameter {
 
     fn kind(&self) -> u16 {
         match self {
-            Self::Ifindex(_) => NDTPA_IFINDEX,
+            Self::IfIndex(_) => NDTPA_IFINDEX,
             Self::ReferenceCount(_) => NDTPA_REFCNT,
             Self::ReachableTime(_) => NDTPA_REACHABLE_TIME,
             Self::BaseReachableTime(_) => NDTPA_BASE_REACHABLE_TIME,
             Self::RetransTime(_) => NDTPA_RETRANS_TIME,
-            Self::GcStaletime(_) => NDTPA_GC_STALETIME,
+            Self::GcStaleTime(_) => NDTPA_GC_STALETIME,
             Self::DelayProbeTime(_) => NDTPA_DELAY_PROBE_TIME,
             Self::QueueLen(_) => NDTPA_QUEUE_LEN,
             Self::AppProbes(_) => NDTPA_APP_PROBES,
@@ -101,7 +101,7 @@ impl Nla for NeighbourTableParameter {
             Self::AnycastDelay(_) => NDTPA_ANYCAST_DELAY,
             Self::ProxyDelay(_) => NDTPA_PROXY_DELAY,
             Self::ProxyQlen(_) => NDTPA_PROXY_QLEN,
-            Self::Locktime(_) => NDTPA_LOCKTIME,
+            Self::LockTime(_) => NDTPA_LOCKTIME,
             Self::QueueLenBytes(_) => NDTPA_QUEUE_LENBYTES,
             Self::McastReprobes(_) => NDTPA_MCAST_REPROBES,
             Self::IntervalProbeTimeMs(_) => NDTPA_INTERVAL_PROBE_TIME_MS,
@@ -115,7 +115,7 @@ impl<'a> Parseable<NlaBuffer<'a>> for NeighbourTableParameter {
         let payload = buf.value();
         Ok(match buf.kind_bare() {
             NDTPA_IFINDEX => {
-                Self::Ifindex(parse_u32(payload).with_context(|| {
+                Self::IfIndex(parse_u32(payload).with_context(|| {
                     format!("invalid NDTPA_IFINDEX value {payload:?}")
                 })?)
             }
@@ -142,7 +142,7 @@ impl<'a> Parseable<NlaBuffer<'a>> for NeighbourTableParameter {
                 })?)
             }
             NDTPA_GC_STALETIME => {
-                Self::GcStaletime(parse_u64(payload).with_context(|| {
+                Self::GcStaleTime(parse_u64(payload).with_context(|| {
                     format!("invalid NDTPA_GC_STALE_TIME value {payload:?}")
                 })?)
             }
@@ -187,7 +187,7 @@ impl<'a> Parseable<NlaBuffer<'a>> for NeighbourTableParameter {
                 })?)
             }
             NDTPA_LOCKTIME => {
-                Self::Locktime(parse_u64(payload).with_context(|| {
+                Self::LockTime(parse_u64(payload).with_context(|| {
                     format!("invalid NDTPA_LOCKTIME value {payload:?}")
                 })?)
             }

@@ -37,7 +37,7 @@ fn test_parsing_link_gtp() {
                 LinkInfo::Data(InfoData::Gtp(vec![
                     InfoGtp::CreateSockets(true),
                     InfoGtp::Role(GtpRole::Sgsn),
-                    InfoGtp::PdpHashsize(1024),
+                    InfoGtp::PdpHashSize(1024),
                 ])),
             ]),
         ],

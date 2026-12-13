@@ -15,7 +15,7 @@ mod tests;
 pub use self::{
     af_spec::{AfSpecStat, AfSpecStats, MplsLinkStats},
     attribute::StatsAttribute,
-    bond::{Bond3adStats, BondXstat},
+    bond::{Bond3AdStats, BondXstat},
     bridge::{
         BridgeMcastStats, BridgeStpXstats, BridgeVlanXstats, BridgeXstat,
     },
