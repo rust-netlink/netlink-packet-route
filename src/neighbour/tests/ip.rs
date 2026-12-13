@@ -4,7 +4,9 @@ use std::{
     str::FromStr,
 };
 
-use netlink_packet_core::{Emitable, Parseable};
+use netlink_packet_core::{
+    Emitable, Nla, NlaBuffer, Parseable, ParseableParametrized,
+};
 
 use crate::{
     neighbour::{
@@ -235,5 +237,23 @@ fn test_ipv4_neighbour_show_ext_flags() {
 
     expected.emit(&mut buf).unwrap();
 
+    assert_eq!(buf, raw);
+}
+
+// Synthetic `NDA_LINK_NETNSID` attribute: the kernel emits it with
+// `nla_put_s32()`, so a value of -1 must stay signed when parsed.
+#[test]
+fn test_neighbour_link_netnsid_is_signed() {
+    let raw = vec![0x08, 0x00, 0x0a, 0x00, 0xff, 0xff, 0xff, 0xff];
+
+    let parsed = NeighbourAttribute::parse_with_param(
+        &NlaBuffer::new(&raw).unwrap(),
+        AddressFamily::Inet,
+    )
+    .unwrap();
+    assert_eq!(parsed, NeighbourAttribute::LinkNetNsId(-1));
+
+    let mut buf = Vec::new();
+    parsed.emit(&mut buf).unwrap();
     assert_eq!(buf, raw);
 }

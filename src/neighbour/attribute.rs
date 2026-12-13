@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MIT
 use netlink_packet_core::{
-    append_bytes, append_u16, append_u16_be, append_u32, parse_u16,
-    parse_u16_be, parse_u32, DecodeError, DefaultNla, EmitWriter, Emitable,
-    EncodeError, ErrorContext, Nla, NlaBuffer, Parseable,
+    append_bytes, append_i32, append_u16, append_u16_be, append_u32, parse_i32,
+    parse_u16, parse_u16_be, parse_u32, DecodeError, DefaultNla, EmitWriter,
+    Emitable, EncodeError, ErrorContext, Nla, NlaBuffer, Parseable,
     ParseableParametrized,
 };
 
@@ -38,7 +38,7 @@ pub enum NeighbourAttribute {
     Vni(u32),
     IfIndex(u32),
     Controller(u32),
-    LinkNetNsId(u32),
+    LinkNetNsId(i32),
     SourceVni(u32),
     Protocol(RouteProtocol),
     ExtFlags(NeighbourExtFlags),
@@ -63,12 +63,15 @@ impl Nla for NeighbourAttribute {
                 Ok(())
             }
             Self::Probes(value)
-            | Self::LinkNetNsId(value)
             | Self::Controller(value)
             | Self::Vni(value)
             | Self::IfIndex(value)
             | Self::SourceVni(value) => {
                 append_u32(out, *value);
+                Ok(())
+            }
+            Self::LinkNetNsId(value) => {
+                append_i32(out, *value);
                 Ok(())
             }
             Self::ExtFlags(v) => {
@@ -143,7 +146,7 @@ impl<'a> ParseableParametrized<NlaBuffer<'a>, AddressFamily>
                 })?)
             }
             NDA_LINK_NETNSID => {
-                Self::LinkNetNsId(parse_u32(payload).with_context(|| {
+                Self::LinkNetNsId(parse_i32(payload).with_context(|| {
                     format!("invalid NDA_LINK_NETNSID value {payload:?}")
                 })?)
             }
