@@ -6,7 +6,7 @@ use netlink_packet_core::{
 
 const MAX_PHYS_ITEM_ID_LEN: usize = 32;
 
-#[derive(Debug, Clone, Copy, Eq, PartialEq)]
+#[derive(Debug, Clone, Copy, Eq, PartialEq, Default)]
 #[non_exhaustive]
 pub struct LinkPhysId {
     pub id: [u8; MAX_PHYS_ITEM_ID_LEN],
@@ -53,6 +53,16 @@ mod tests {
         let mut out = Vec::new();
         let error = phys_id.emit(&mut out).unwrap_err();
         assert_eq!(error.kind(), EncodeErrorKind::InvalidValue);
+        assert!(out.is_empty());
+    }
+
+    #[test]
+    fn default_is_empty() {
+        let phys_id = LinkPhysId::default();
+        assert_eq!(phys_id.len, 0);
+
+        let mut out = Vec::new();
+        phys_id.emit(&mut out).unwrap();
         assert!(out.is_empty());
     }
 }

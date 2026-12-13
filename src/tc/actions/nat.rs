@@ -14,7 +14,7 @@ const TCA_NAT_PARMS: u16 = 1;
 const TCA_NAT_TM: u16 = 2;
 
 /// Network address translation action.
-#[derive(Debug, PartialEq, Eq, Clone)]
+#[derive(Debug, PartialEq, Eq, Clone, Default)]
 #[non_exhaustive]
 pub struct TcActionNat {}
 

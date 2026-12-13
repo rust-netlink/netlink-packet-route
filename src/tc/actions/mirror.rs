@@ -10,7 +10,7 @@ use zerocopy::{FromBytes, Immutable, IntoBytes, KnownLayout, Unaligned};
 use super::{TcActionGeneric, TcActionGenericBuffer, TcTimestamp};
 
 /// Traffic control action used to mirror or redirect packets.
-#[derive(Debug, PartialEq, Eq, Clone)]
+#[derive(Debug, PartialEq, Eq, Clone, Default)]
 #[non_exhaustive]
 pub struct TcActionMirror {}
 impl TcActionMirror {

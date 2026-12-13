@@ -1921,6 +1921,21 @@ fn test_parsing_bridge_mst() {
     assert_eq!(buf, raw);
 }
 
+#[test]
+fn test_bridge_mst_entry_constructor_round_trip() {
+    let entry = BridgeMstEntry::new(2, BridgePortState::Forwarding);
+    let mut emitted = Vec::new();
+    entry.emit(&mut emitted).unwrap();
+
+    let buffer = NlaBuffer::new(&emitted).unwrap();
+    let parsed = BridgeMstEntry::parse(&buffer).unwrap();
+    assert_eq!(parsed, entry);
+
+    let mut round_trip = Vec::new();
+    parsed.emit(&mut round_trip).unwrap();
+    assert_eq!(round_trip, emitted);
+}
+
 // nlmon capture of the kernel `RTM_NEWLINK` reply (netlink header removed)
 // on Linux 7.2.14, triggered by the `RTN_SETLINK` request created with
 // `IFLA_BRIDGE_CFM` configured on `brcfm0`.

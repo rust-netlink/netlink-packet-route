@@ -136,7 +136,7 @@ macro_rules! nla_err {
     };
 }
 
-#[derive(Debug, PartialEq, Eq, Clone)]
+#[derive(Debug, PartialEq, Eq, Clone, Default)]
 #[non_exhaustive]
 pub struct TcFilterFlower {}
 

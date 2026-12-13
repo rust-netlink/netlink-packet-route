@@ -137,6 +137,12 @@ pub struct BridgeMstEntry {
     pub state: BridgePortState,
 }
 
+impl BridgeMstEntry {
+    pub const fn new(msti: u16, state: BridgePortState) -> Self {
+        Self { msti, state }
+    }
+}
+
 impl Nla for BridgeMstEntry {
     fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         append_u16(out, 6);
