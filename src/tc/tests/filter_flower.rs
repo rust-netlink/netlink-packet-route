@@ -6,10 +6,11 @@ use netlink_packet_core::{Emitable, Nla, NlaBuffer, Parseable};
 use crate::{
     tc::{
         TcAction, TcActionAttribute, TcActionGeneric, TcActionMirrorOption,
-        TcActionOption, TcActionType, TcAttribute, TcFilterFlowerMplsLseOption,
-        TcFilterFlowerMplsOption, TcFilterFlowerOption, TcHandle, TcHeader,
-        TcMessage, TcMirror, TcMirrorActionType, TcOption, TcStats2,
-        TcStatsBasic, TcStatsQueue, TcTimestamp,
+        TcActionOption, TcActionType, TcAttribute, TcFilterFlags,
+        TcFilterFlowerMplsLseOption, TcFilterFlowerMplsOption,
+        TcFilterFlowerOption, TcHandle, TcHeader, TcMessage, TcMirror,
+        TcMirrorActionType, TcOption, TcStats2, TcStatsBasic, TcStatsQueue,
+        TcTimestamp,
     },
     AddressFamily, EthernetProtocol, IpProtocol,
 };
@@ -246,7 +247,9 @@ fn test_get_filter_flower_mac_ipv4() {
                 TcOption::Flower(TcFilterFlowerOption::Ipv4DstMask(
                     "255.0.0.0".parse::<Ipv4Addr>().unwrap(),
                 )),
-                TcOption::Flower(TcFilterFlowerOption::Flags(1 << 3)),
+                TcOption::Flower(TcFilterFlowerOption::Flags(
+                    TcFilterFlags::NotInHw,
+                )),
                 TcOption::Flower(TcFilterFlowerOption::InHwCount(0)),
                 TcOption::Flower(TcFilterFlowerOption::Actions(vec![
                     get_mirred_action(2),
@@ -348,7 +351,9 @@ fn test_get_filter_flower_ipv6_ports() {
                 TcOption::Flower(TcFilterFlowerOption::UdpSrcMask(65535)),
                 TcOption::Flower(TcFilterFlowerOption::UdpDst(137)),
                 TcOption::Flower(TcFilterFlowerOption::UdpDstMask(65535)),
-                TcOption::Flower(TcFilterFlowerOption::Flags(1 << 3)),
+                TcOption::Flower(TcFilterFlowerOption::Flags(
+                    TcFilterFlags::NotInHw,
+                )),
                 TcOption::Flower(TcFilterFlowerOption::InHwCount(0)),
                 TcOption::Flower(TcFilterFlowerOption::Actions(vec![
                     get_mirred_action(3),
@@ -416,7 +421,9 @@ fn test_get_filter_flower_ipv4_tcp_portrange() {
                 TcOption::Flower(TcFilterFlowerOption::PortDstMax(3333)),
                 TcOption::Flower(TcFilterFlowerOption::PortSrcMin(11)),
                 TcOption::Flower(TcFilterFlowerOption::PortSrcMax(2222)),
-                TcOption::Flower(TcFilterFlowerOption::Flags(8)),
+                TcOption::Flower(TcFilterFlowerOption::Flags(
+                    TcFilterFlags::NotInHw,
+                )),
                 TcOption::Flower(TcFilterFlowerOption::InHwCount(0)),
             ]),
         ],
@@ -477,7 +484,9 @@ fn test_get_filter_flower_ipv4_icmp() {
                 TcOption::Flower(TcFilterFlowerOption::Icmpv4TypeMask(252)),
                 TcOption::Flower(TcFilterFlowerOption::Icmpv4Code(8)),
                 TcOption::Flower(TcFilterFlowerOption::Icmpv4CodeMask(254)),
-                TcOption::Flower(TcFilterFlowerOption::Flags(8)),
+                TcOption::Flower(TcFilterFlowerOption::Flags(
+                    TcFilterFlags::NotInHw,
+                )),
                 TcOption::Flower(TcFilterFlowerOption::InHwCount(0)),
             ]),
         ],
@@ -538,7 +547,9 @@ fn test_get_filter_flower_ipv6_icmp() {
                 TcOption::Flower(TcFilterFlowerOption::Icmpv6TypeMask(252)),
                 TcOption::Flower(TcFilterFlowerOption::Icmpv6Code(8)),
                 TcOption::Flower(TcFilterFlowerOption::Icmpv6CodeMask(254)),
-                TcOption::Flower(TcFilterFlowerOption::Flags(8)),
+                TcOption::Flower(TcFilterFlowerOption::Flags(
+                    TcFilterFlags::NotInHw,
+                )),
                 TcOption::Flower(TcFilterFlowerOption::InHwCount(0)),
             ]),
         ],
@@ -613,7 +624,9 @@ fn test_get_filter_flower_ct() {
                     255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255,
                     255, 255, 255, 255,
                 ])),
-                TcOption::Flower(TcFilterFlowerOption::Flags(8)),
+                TcOption::Flower(TcFilterFlowerOption::Flags(
+                    TcFilterFlags::NotInHw,
+                )),
                 TcOption::Flower(TcFilterFlowerOption::InHwCount(0)),
             ]),
         ],
@@ -699,7 +712,9 @@ fn test_get_filter_flower_arp() {
                 TcOption::Flower(TcFilterFlowerOption::ArpThaMask([
                     0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0x0F,
                 ])),
-                TcOption::Flower(TcFilterFlowerOption::Flags(8)),
+                TcOption::Flower(TcFilterFlowerOption::Flags(
+                    TcFilterFlags::NotInHw,
+                )),
                 TcOption::Flower(TcFilterFlowerOption::InHwCount(0)),
             ]),
         ],
@@ -764,7 +779,9 @@ fn test_get_filter_flower_vlan() {
                 TcOption::Flower(TcFilterFlowerOption::CvlanEthType(
                     EthernetProtocol::Ip,
                 )),
-                TcOption::Flower(TcFilterFlowerOption::Flags(8)),
+                TcOption::Flower(TcFilterFlowerOption::Flags(
+                    TcFilterFlags::NotInHw,
+                )),
                 TcOption::Flower(TcFilterFlowerOption::InHwCount(0)),
             ]),
         ],
@@ -821,7 +838,9 @@ fn test_get_filter_flower_mpls_uc_single() {
                 TcOption::Flower(TcFilterFlowerOption::MplsTc(5)),
                 TcOption::Flower(TcFilterFlowerOption::MplsLabel(132)),
                 TcOption::Flower(TcFilterFlowerOption::MplsBos(1)),
-                TcOption::Flower(TcFilterFlowerOption::Flags(8)),
+                TcOption::Flower(TcFilterFlowerOption::Flags(
+                    TcFilterFlags::NotInHw,
+                )),
                 TcOption::Flower(TcFilterFlowerOption::InHwCount(0)),
             ]),
         ],
@@ -896,7 +915,9 @@ fn test_get_filter_flower_mpls_uc_lse() {
                         TcFilterFlowerMplsLseOption::LseLabel(44),
                     ]),
                 ])),
-                TcOption::Flower(TcFilterFlowerOption::Flags(8)),
+                TcOption::Flower(TcFilterFlowerOption::Flags(
+                    TcFilterFlags::NotInHw,
+                )),
                 TcOption::Flower(TcFilterFlowerOption::InHwCount(0)),
             ]),
         ],
@@ -990,7 +1011,9 @@ fn test_get_filter_flower_ipv4_enc() {
                 TcOption::Flower(TcFilterFlowerOption::EncKeyIpTosMask(255)),
                 TcOption::Flower(TcFilterFlowerOption::EncKeyIpTtl(62)),
                 TcOption::Flower(TcFilterFlowerOption::EncKeyIpTtlMask(255)),
-                TcOption::Flower(TcFilterFlowerOption::Flags(1 << 3)),
+                TcOption::Flower(TcFilterFlowerOption::Flags(
+                    TcFilterFlags::NotInHw,
+                )),
                 TcOption::Flower(TcFilterFlowerOption::InHwCount(0)),
                 TcOption::Flower(TcFilterFlowerOption::Actions(vec![
                     get_mirred_action(3),
@@ -1091,7 +1114,9 @@ fn test_get_filter_flower_ipv6_enc() {
                 TcOption::Flower(TcFilterFlowerOption::EncKeyIpTosMask(255)),
                 TcOption::Flower(TcFilterFlowerOption::EncKeyIpTtl(62)),
                 TcOption::Flower(TcFilterFlowerOption::EncKeyIpTtlMask(255)),
-                TcOption::Flower(TcFilterFlowerOption::Flags(1 << 3)),
+                TcOption::Flower(TcFilterFlowerOption::Flags(
+                    TcFilterFlags::NotInHw,
+                )),
                 TcOption::Flower(TcFilterFlowerOption::InHwCount(0)),
                 TcOption::Flower(TcFilterFlowerOption::Actions(vec![
                     get_mirred_action(3),
@@ -1131,4 +1156,18 @@ fn test_parse_flower_indev() {
     let mut out = Vec::new();
     expected.emit(&mut out).unwrap();
     assert_eq!(out, raw);
+}
+
+#[test]
+fn test_parse_flower_classid() {
+    let raw = [0x08, 0x00, 0x01, 0x00, 0x04, 0x00, 0x01, 0x00];
+    let expected = TcFilterFlowerOption::ClassId(TcHandle::new(1, 4));
+
+    let buffer = NlaBuffer::new(&raw).unwrap();
+    let parsed = TcFilterFlowerOption::parse(&buffer).unwrap();
+    assert_eq!(parsed, expected);
+
+    let mut emitted = Vec::new();
+    parsed.emit(&mut emitted).unwrap();
+    assert_eq!(emitted, raw);
 }

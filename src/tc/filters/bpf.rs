@@ -4,7 +4,7 @@ use netlink_packet_core::{
     EmitWriter, EncodeError, ErrorContext as _, Nla, NlaBuffer, Parseable,
 };
 
-use crate::tc::{TcHandle, TcU32OptionFlags};
+use crate::tc::{TcFilterFlags, TcHandle};
 
 const TCA_BPF_CLASSID: u16 = 3;
 const TCA_BPF_FD: u16 = 6;
@@ -32,7 +32,7 @@ pub enum TcFilterBpfOption {
     ProgFd(u32),
     ProgName(String),
     Flags(TcBpfFlags),
-    FlagsGeneric(TcU32OptionFlags),
+    FlagsGeneric(TcFilterFlags),
     ProgTag([u8; TcFilterBpf::BPF_TAG_SIZE]),
     ProgId(u32),
     Other(DefaultNla),
@@ -90,7 +90,7 @@ impl<'a> Parseable<NlaBuffer<'a>> for TcFilterBpfOption {
                 parse_u32(payload).context("failed to parse TCA_BPF_FLAGS")?,
             )),
             TCA_BPF_FLAGS_GEN => {
-                Self::FlagsGeneric(TcU32OptionFlags::from_bits_retain(
+                Self::FlagsGeneric(TcFilterFlags::from_bits_retain(
                     parse_u32(payload)
                         .context("failed to parse TCA_BPF_FLAGS_GEN")?,
                 ))

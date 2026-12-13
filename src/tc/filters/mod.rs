@@ -2,11 +2,11 @@
 
 mod bpf;
 mod cls_u32;
+mod filter_flags;
 mod flower;
 mod matchall;
-mod u32_flags;
 
-pub use u32_flags::{TcU32OptionFlags, TcU32SelectorFlags};
+pub use filter_flags::{TcFilterFlags, TcU32SelectorFlags};
 
 #[cfg(test)]
 pub(crate) use self::cls_u32::TcU32SelectorBuffer;

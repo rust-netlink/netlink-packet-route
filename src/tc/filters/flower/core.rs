@@ -12,7 +12,7 @@ use netlink_packet_core::{
 use super::TcFilterFlowerMplsOption;
 use crate::{
     ip::{parse_ipv4_addr, parse_ipv6_addr},
-    tc::TcAction,
+    tc::{TcAction, TcFilterFlags, TcHandle},
     IpProtocol,
 };
 
@@ -143,7 +143,7 @@ pub struct TcFilterFlower {}
 #[derive(Debug, PartialEq, Eq, Clone)]
 #[non_exhaustive]
 pub enum TcFilterFlowerOption {
-    ClassId(u32),
+    ClassId(TcHandle),
     InDev(String),
     Actions(Vec<TcAction>),
     EthDst([u8; 6]),
@@ -203,7 +203,7 @@ pub enum TcFilterFlowerOption {
     KeyFlags(u32),
     KeyFlagsMask(u32),
 
-    Flags(u32),
+    Flags(TcFilterFlags),
     VlanId(u16),
     VlanPrio(u8),
     VlanEthType(EthernetProtocol),
@@ -255,7 +255,7 @@ impl TcFilterFlower {
 impl Nla for TcFilterFlowerOption {
     fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
-            Self::ClassId(i) => append_u32(out, *i),
+            Self::ClassId(i) => append_u32(out, (*i).into()),
             Self::InDev(name) => {
                 append_bytes(out, name.as_bytes());
                 out.push(0);
@@ -325,7 +325,7 @@ impl Nla for TcFilterFlowerOption {
             Self::MplsLabel(i) => append_u32(out, *i & 0xFFFFF),
             Self::TcpFlags(i) | Self::TcpFlagsMask(i) => append_u16_be(out, *i),
             Self::KeyFlags(i) | Self::KeyFlagsMask(i) => append_u32_be(out, *i),
-            Self::Flags(i) => append_u32(out, *i),
+            Self::Flags(flags) => append_u32(out, flags.bits()),
             Self::VlanId(i) => append_u16(out, *i),
             Self::VlanPrio(i) => out.push(*i),
             Self::VlanEthType(i) => append_u16_be(out, u16::from(*i)),
@@ -483,9 +483,9 @@ impl<'a> Parseable<NlaBuffer<'a>> for TcFilterFlowerOption {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
         Ok(match buf.kind_bare() {
-            // TCA_FLOWER_CLASSID => Self::ClassId(TcHandle::from(
-            //    parse_u32(payload).context("failed to parse
-            // TCA_FLOWER_CLASSID")?, )),
+            TCA_FLOWER_CLASSID => Self::ClassId(TcHandle::from(
+                parse_u32(payload).context(nla_err!(TCA_FLOWER_CLASSID))?,
+            )),
             TCA_FLOWER_INDEV => Self::InDev(
                 parse_string(payload).context(nla_err!(TCA_FLOWER_INDEV))?,
             ),
@@ -615,9 +615,9 @@ impl<'a> Parseable<NlaBuffer<'a>> for TcFilterFlowerOption {
                     .context(nla_err!(TCA_FLOWER_KEY_SCTP_DST_MASK))?,
             ),
 
-            TCA_FLOWER_FLAGS => Self::Flags(
+            TCA_FLOWER_FLAGS => Self::Flags(TcFilterFlags::from_bits_retain(
                 parse_u32(payload).context(nla_err!(TCA_FLOWER_FLAGS))?,
-            ),
+            )),
 
             TCA_FLOWER_KEY_VLAN_ID => Self::VlanId(
                 parse_u16(payload).context(nla_err!(TCA_FLOWER_KEY_VLAN_ID))?,
