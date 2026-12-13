@@ -7,7 +7,8 @@ use crate::{
 #[test]
 fn test_address_family_display() {
     assert_eq!(AddressFamily::Unspec.to_string(), "unspec");
-    assert_eq!(AddressFamily::Local.to_string(), "local");
+    assert_eq!(AddressFamily::Local, AddressFamily::Unix);
+    assert_eq!(AddressFamily::Local.to_string(), "unix");
     assert_eq!(AddressFamily::Unix.to_string(), "unix");
     assert_eq!(AddressFamily::Inet.to_string(), "inet");
     assert_eq!(AddressFamily::Inet6.to_string(), "inet6");
