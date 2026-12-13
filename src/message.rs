@@ -140,7 +140,8 @@ impl ParseableParametrized<[u8], u16> for RouteNetlinkMessage {
         match message_type {
             // Link messages
             #[cfg(feature = "link")]
-            RTM_NEWLINK | RTM_GETLINK | RTM_DELLINK | RTM_SETLINK => Ok({
+            RTM_NEWLINK | RTM_GETLINK | RTM_DELLINK | RTM_SETLINK
+            | RTM_NEWLINKPROP | RTM_DELLINKPROP => Ok({
                 // HACK: iproute2 sends invalid RTM_GETLINK message, where
                 // the header is limited to the interface family (1 byte) and
                 // 3 bytes of padding.
@@ -156,6 +157,8 @@ impl ParseableParametrized<[u8], u16> for RouteNetlinkMessage {
                     RTM_GETLINK => RouteNetlinkMessage::GetLink(msg),
                     RTM_DELLINK => RouteNetlinkMessage::DelLink(msg),
                     RTM_SETLINK => RouteNetlinkMessage::SetLink(msg),
+                    RTM_NEWLINKPROP => RouteNetlinkMessage::NewLinkProp(msg),
+                    RTM_DELLINKPROP => RouteNetlinkMessage::DelLinkProp(msg),
                     _ => unreachable!(),
                 }
             }),
@@ -482,6 +485,16 @@ impl RouteNetlinkMessage {
         matches!(self, RouteNetlinkMessage::SetLink(_))
     }
 
+    #[cfg(feature = "link")]
+    pub fn is_new_link_prop(&self) -> bool {
+        matches!(self, RouteNetlinkMessage::NewLinkProp(_))
+    }
+
+    #[cfg(feature = "link")]
+    pub fn is_del_link_prop(&self) -> bool {
+        matches!(self, RouteNetlinkMessage::DelLinkProp(_))
+    }
+
     #[cfg(feature = "address")]
     pub fn is_new_address(&self) -> bool {
         matches!(self, RouteNetlinkMessage::NewAddress(_))
@@ -555,6 +568,11 @@ impl RouteNetlinkMessage {
     #[cfg(feature = "route")]
     pub fn is_del_route(&self) -> bool {
         matches!(self, RouteNetlinkMessage::DelRoute(_))
+    }
+
+    #[cfg(feature = "prefix")]
+    pub fn is_new_prefix(&self) -> bool {
+        matches!(self, RouteNetlinkMessage::NewPrefix(_))
     }
 
     #[cfg(feature = "tc")]
