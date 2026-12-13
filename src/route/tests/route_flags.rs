@@ -74,3 +74,10 @@ fn test_invalid_next_hop() {
     ];
     assert!(RouteNextHopBuffer::new_checked(&buffer).is_err());
 }
+
+#[test]
+fn test_route_scope_is_address_scope() {
+    assert_eq!(RouteScope::Nowhere, crate::AddressScope::Nowhere);
+    assert_eq!(RouteScope::Nowhere.to_string(), "nowhere");
+    assert_eq!(u8::from(RouteScope::Nowhere), 255);
+}

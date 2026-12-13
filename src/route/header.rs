@@ -269,63 +269,8 @@ impl Emitable for RouteProtocol {
     }
 }
 
-const RT_SCOPE_UNIVERSE: u8 = 0;
-const RT_SCOPE_SITE: u8 = 200;
-const RT_SCOPE_LINK: u8 = 253;
-const RT_SCOPE_HOST: u8 = 254;
-const RT_SCOPE_NOWHERE: u8 = 255;
-
-#[derive(Debug, PartialEq, Eq, Clone, Copy)]
-#[non_exhaustive]
-#[derive(Default)]
-pub enum RouteScope {
-    #[default]
-    Universe,
-    Site,
-    Link,
-    Host,
-    NoWhere,
-    Other(u8),
-}
-
-impl From<RouteScope> for u8 {
-    fn from(v: RouteScope) -> Self {
-        match v {
-            RouteScope::Universe => RT_SCOPE_UNIVERSE,
-            RouteScope::Site => RT_SCOPE_SITE,
-            RouteScope::Link => RT_SCOPE_LINK,
-            RouteScope::Host => RT_SCOPE_HOST,
-            RouteScope::NoWhere => RT_SCOPE_NOWHERE,
-            RouteScope::Other(s) => s,
-        }
-    }
-}
-
-impl From<u8> for RouteScope {
-    fn from(d: u8) -> Self {
-        match d {
-            RT_SCOPE_UNIVERSE => RouteScope::Universe,
-            RT_SCOPE_SITE => RouteScope::Site,
-            RT_SCOPE_LINK => RouteScope::Link,
-            RT_SCOPE_HOST => RouteScope::Host,
-            RT_SCOPE_NOWHERE => RouteScope::NoWhere,
-            _ => RouteScope::Other(d),
-        }
-    }
-}
-
-impl std::fmt::Display for RouteScope {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::Universe => write!(f, "universe"),
-            Self::Site => write!(f, "site"),
-            Self::Link => write!(f, "link"),
-            Self::Host => write!(f, "host"),
-            Self::NoWhere => write!(f, "no_where"),
-            Self::Other(s) => write!(f, "other({s})"),
-        }
-    }
-}
+/// Route scope and address scope share the same kernel `rt_scope_t` values.
+pub type RouteScope = crate::AddressScope;
 
 #[derive(Debug, PartialEq, Eq, Clone, Copy)]
 #[non_exhaustive]
