@@ -31,6 +31,52 @@ const IFLA_IPTUN_ENCAP_DPORT: u16 = 18;
 const IFLA_IPTUN_COLLECT_METADATA: u16 = 19;
 const IFLA_IPTUN_FWMARK: u16 = 20;
 
+const TUNNEL_CSUM: u16 = 0x0001;
+const TUNNEL_ROUTING: u16 = 0x0002;
+const TUNNEL_KEY: u16 = 0x0004;
+const TUNNEL_SEQ: u16 = 0x0008;
+const TUNNEL_STRICT: u16 = 0x0010;
+const TUNNEL_REC: u16 = 0x0020;
+const TUNNEL_VERSION: u16 = 0x0040;
+const TUNNEL_NO_KEY: u16 = 0x0080;
+const TUNNEL_DONT_FRAGMENT: u16 = 0x0100;
+const TUNNEL_OAM: u16 = 0x0200;
+const TUNNEL_CRIT_OPT: u16 = 0x0400;
+const TUNNEL_GENEVE_OPT: u16 = 0x0800;
+const TUNNEL_VXLAN_OPT: u16 = 0x1000;
+const TUNNEL_NOCACHE: u16 = 0x2000;
+const TUNNEL_ERSPAN_OPT: u16 = 0x4000;
+const TUNNEL_GTP_OPT: u16 = 0x8000;
+
+bitflags! {
+    /// IPv4 tunnel flags carried by `IFLA_IPTUN_FLAGS`.
+    #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+    #[non_exhaustive]
+    pub struct IpTunnelFlags: u16 {
+        const CSum = TUNNEL_CSUM;
+        const Routing = TUNNEL_ROUTING;
+        const Key = TUNNEL_KEY;
+        const Seq = TUNNEL_SEQ;
+        const Strict = TUNNEL_STRICT;
+        const Rec = TUNNEL_REC;
+        const Version = TUNNEL_VERSION;
+        const NoKey = TUNNEL_NO_KEY;
+        const DontFragment = TUNNEL_DONT_FRAGMENT;
+        const Oam = TUNNEL_OAM;
+        const CritOpt = TUNNEL_CRIT_OPT;
+        const GeneveOpt = TUNNEL_GENEVE_OPT;
+        const VxlanOpt = TUNNEL_VXLAN_OPT;
+        const NoCache = TUNNEL_NOCACHE;
+        const ErspanOpt = TUNNEL_ERSPAN_OPT;
+        const GtpOpt = TUNNEL_GTP_OPT;
+        const OptionsPresent = TUNNEL_GENEVE_OPT
+            | TUNNEL_VXLAN_OPT
+            | TUNNEL_ERSPAN_OPT
+            | TUNNEL_GTP_OPT;
+        const _ = !0;
+    }
+}
+
 const SIT_ISATAP: u16 = 0x0001;
 
 bitflags! {
@@ -54,7 +100,7 @@ pub enum InfoIpTunnel {
     EncapLimit(u8),
     FlowInfo(u32),
     Ipv6SitFlags(SitFlags),
-    Ipv4Flags(u16),
+    Ipv4Flags(IpTunnelFlags),
     Ipv6Flags(Ip6TunnelFlags),
     Protocol(IpProtocol),
     PMtuDisc(bool),
@@ -82,7 +128,7 @@ impl Nla for InfoIpTunnel {
             Self::FlowInfo(value) => append_u32_be(out, *value),
             Self::Ipv6Flags(f) => append_u32(out, f.bits()),
             Self::Ipv6SitFlags(val) => append_u16(out, val.bits()),
-            Self::Ipv4Flags(val) => append_u16_be(out, *val),
+            Self::Ipv4Flags(flags) => append_u16_be(out, flags.bits()),
             Self::Local(value) | Self::Remote(value) => match value {
                 IpAddr::V4(ipv4) => append_bytes(out, &ipv4.octets()),
                 IpAddr::V6(ipv6) => append_bytes(out, &ipv6.octets()),
@@ -182,10 +228,12 @@ impl<'a> ParseableParametrized<NlaBuffer<'a>, super::InfoKind>
                     .context("invalid IFLA_IPTUN_FLOWINFO value")?,
             ),
             IFLA_IPTUN_FLAGS => match kind {
-                super::InfoKind::IpIp => InfoIpTunnel::Ipv4Flags(
-                    parse_u16_be(payload)
-                        .context("invalid IFLA_IPTUN_FLAGS for IPIP")?,
-                ),
+                super::InfoKind::IpIp => {
+                    InfoIpTunnel::Ipv4Flags(IpTunnelFlags::from_bits_retain(
+                        parse_u16_be(payload)
+                            .context("invalid IFLA_IPTUN_FLAGS for IPIP")?,
+                    ))
+                }
                 super::InfoKind::SitTun => {
                     InfoIpTunnel::Ipv6SitFlags(SitFlags::from_bits_retain(
                         parse_u16(payload)
