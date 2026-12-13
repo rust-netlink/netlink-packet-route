@@ -10,9 +10,9 @@ use netlink_packet_core::{
 
 use crate::{
     link::{
-        InfoData, InfoIpTunnel, InfoKind, Ip6TunnelFlags, LinkAttribute,
-        LinkFlags, LinkHeader, LinkInfo, LinkLayerType, LinkMessage, SitFlags,
-        TunnelEncapFlags, TunnelEncapType,
+        InfoData, InfoIpTunnel, InfoKind, Ip6TunnelFlags, IpTunnelFlags,
+        LinkAttribute, LinkFlags, LinkHeader, LinkInfo, LinkLayerType,
+        LinkMessage, SitFlags, TunnelEncapFlags, TunnelEncapType,
     },
     AddressFamily, IpProtocol,
 };
@@ -36,6 +36,24 @@ fn test_parsing_iptunnel_sit_isatap_flags() {
     let mut writer = EmitWriter::new(&mut buf);
     parsed.emit_value(&mut writer).unwrap();
     assert_eq!(buf, raw[4..6]);
+}
+
+#[test]
+fn test_parsing_iptunnel_ipv4_flags_preserves_unknown_bits() {
+    let raw = [0x06, 0x00, 0x08, 0x00, 0x80, 0x04, 0x00, 0x00];
+    let expected = InfoIpTunnel::Ipv4Flags(
+        IpTunnelFlags::Key | IpTunnelFlags::from_bits_retain(0x8000),
+    );
+
+    let buffer = NlaBuffer::new(&raw).unwrap();
+    let parsed =
+        InfoIpTunnel::parse_with_param(&buffer, InfoKind::IpIp).unwrap();
+    assert_eq!(parsed, expected);
+
+    let mut emitted = Vec::new();
+    let mut writer = EmitWriter::new(&mut emitted);
+    parsed.emit_value(&mut writer).unwrap();
+    assert_eq!(emitted, raw[4..6]);
 }
 
 #[test]
