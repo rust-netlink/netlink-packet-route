@@ -47,7 +47,7 @@ pub struct RouteGeneveOpt {
 /// `encap ip` and `encap ip6`.
 #[derive(Debug, PartialEq, Eq, Clone)]
 #[non_exhaustive]
-pub enum RouteErspanOpt {
+pub enum RouteErSpanOpt {
     /// `LWTUNNEL_IP_OPT_ERSPAN_VER`, the ERSPAN version.
     Ver(u8),
     /// `LWTUNNEL_IP_OPT_ERSPAN_INDEX`, the ERSPAN v1 session ID.
@@ -83,7 +83,7 @@ pub enum RouteLwTunnelOpt {
     Vxlan(Vec<RouteVxlanOpt>),
     /// An `LWTUNNEL_IP_OPTS_ERSPAN` attribute, its content depends on the
     /// ERSPAN version.
-    Erspan(Vec<RouteErspanOpt>),
+    Erspan(Vec<RouteErSpanOpt>),
     Other(DefaultNla),
 }
 
@@ -117,7 +117,7 @@ impl<'a> Parseable<NlaBuffer<'a>> for RouteVxlanOpt {
     }
 }
 
-impl Nla for RouteErspanOpt {
+impl Nla for RouteErSpanOpt {
     fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
             Self::Ver(value) | Self::Dir(value) | Self::Hwid(value) => {
@@ -140,7 +140,7 @@ impl Nla for RouteErspanOpt {
     }
 }
 
-impl<'a> Parseable<NlaBuffer<'a>> for RouteErspanOpt {
+impl<'a> Parseable<NlaBuffer<'a>> for RouteErSpanOpt {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
         Ok(match buf.kind_bare() {
@@ -204,11 +204,11 @@ impl std::fmt::Display for RouteLwTunnelOpt {
                 let mut hwid = 0u8;
                 for opt in opts {
                     match opt {
-                        RouteErspanOpt::Ver(v) => ver = *v,
-                        RouteErspanOpt::Index(v) => index = *v,
-                        RouteErspanOpt::Dir(v) => dir = *v,
-                        RouteErspanOpt::Hwid(v) => hwid = *v,
-                        RouteErspanOpt::Other(_) => (),
+                        RouteErSpanOpt::Ver(v) => ver = *v,
+                        RouteErSpanOpt::Index(v) => index = *v,
+                        RouteErSpanOpt::Dir(v) => dir = *v,
+                        RouteErSpanOpt::Hwid(v) => hwid = *v,
+                        RouteErSpanOpt::Other(_) => (),
                     }
                 }
                 // `iproute2` only shows the ERSPAN v1 session ID or the
@@ -329,12 +329,12 @@ impl<'a> Parseable<NlaBuffer<'a>> for RouteLwTunnelOpt {
                 Self::Vxlan(opts)
             }
             LWTUNNEL_IP_OPTS_ERSPAN => {
-                let mut opts: Vec<RouteErspanOpt> = Vec::new();
+                let mut opts: Vec<RouteErSpanOpt> = Vec::new();
                 for nla in buf
                     .nlas()
                     .context("Invalid LWTUNNEL_IP_OPTS_ERSPAN value")?
                 {
-                    opts.push(RouteErspanOpt::parse(&nla)?);
+                    opts.push(RouteErSpanOpt::parse(&nla)?);
                 }
                 Self::Erspan(opts)
             }

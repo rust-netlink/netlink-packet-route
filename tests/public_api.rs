@@ -8,17 +8,18 @@ use netlink_packet_route::{
         BridgeCfmCcPeerStatus, BridgeCfmCcRdi, BridgeCfmMepConfig,
         BridgeCfmMepCreate, BridgeCfmMepStatus, BridgeMstEntry,
         BridgePortState, Inet6CacheInfo, InfoBareUdp, InfoBridge,
-        InfoBridgePort, InfoIpTunnel, InfoVxlan, IpTunnelFlags, LinkExtMask,
-        LinkPhysId, LinkXdp, XdpFlags,
+        InfoBridgePort, InfoGtp, InfoIpTunnel, InfoVxlan, IpTunnelFlags,
+        LinkExtMask, LinkPhysId, LinkXdp, XdpFlags,
     },
     neighbour::NeighbourCacheInfo,
     neighbour_table::{
         NeighbourTableConfig, NeighbourTableParameter, NeighbourTableStats,
     },
     route::{
-        RouteAttribute, RouteCacheInfo, RouteLwEncapType, RouteMetric,
-        RouteMetricFeatures, RouteMfcStats,
+        RouteAttribute, RouteCacheInfo, RouteErSpanOpt, RouteLwEncapType,
+        RouteMetric, RouteMetricFeatures, RouteMfcStats,
     },
+    stats::Bond3AdStats,
     tc::{
         TcActionMirror, TcActionNat, TcActionTunnelKey, TcFilterBpf,
         TcFilterFlags, TcFilterFlower, TcFilterFlowerOption, TcFilterMatchAll,
@@ -63,16 +64,30 @@ fn public_values_are_constructible() {
 fn corrected_api_names_and_types_are_public() {
     let _ = InfoBareUdp::EtherType(EthernetProtocol::Ip);
     let _ = InfoVxlan::LocalBypass(false);
+    let _ = InfoVxlan::UdpCsum(true);
+    let _ = InfoVxlan::UdpZeroCsumTx(false);
+    let _ = InfoVxlan::UdpZeroCsumRx(false);
+    let _ = InfoVxlan::RemCsumTx(false);
+    let _ = InfoVxlan::RemCsumRx(false);
+    let _ = InfoVxlan::VniFilter(false);
+    let _ = InfoGtp::PdpHashSize(1024);
     let _ = InfoBridgePort::NeighSuppress(false);
+    let _ = NeighbourTableParameter::IfIndex(0);
+    let _ = NeighbourTableParameter::GcStaleTime(0);
+    let _ = NeighbourTableParameter::LockTime(0);
     let _ = NeighbourTableParameter::QueueLenBytes(0);
     let _ = LinkExtMask::Vf;
     let _: RouteLwEncapType = RouteLwEncapType::Ip;
+    let _ = RouteErSpanOpt::Ver(1);
+    let _ = Bond3AdStats::LacpduRx(0);
     let _ = RouteAttribute::IpProto(IpProtocol::Tcp);
     let _ = LinkXdp::Flags(XdpFlags::SkbMode);
     let _ = RouteMetric::Features(RouteMetricFeatures::Ecn);
     let _ = InfoIpTunnel::Ipv4Flags(IpTunnelFlags::Key);
+    let _ = InfoIpTunnel::PmtuDisc(true);
     let _ = InfoBridge::TopologyChange(true);
 
+    let _ = TcFilterU32Option::InDev("eth0".to_string());
     let _ = TcFilterU32Option::Pcnt(Default::default());
     let _ = TcFilterMatchAllOption::Pcnt(Default::default());
     let _ = TcFilterFlowerOption::ClassId(TcHandle::new(1, 2));

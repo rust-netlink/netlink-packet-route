@@ -160,11 +160,11 @@ pub enum InfoVxlan {
     L3Miss(bool),
     CollectMetadata(bool),
     Port(u16),
-    UDPCsum(bool),
-    UDPZeroCsumTX(bool),
-    UDPZeroCsumRX(bool),
-    RemCsumTX(bool),
-    RemCsumRX(bool),
+    UdpCsum(bool),
+    UdpZeroCsumTx(bool),
+    UdpZeroCsumRx(bool),
+    RemCsumTx(bool),
+    RemCsumRx(bool),
     Gbp,
     Gpe,
     RemCsumNoPartial,
@@ -178,7 +178,7 @@ pub enum InfoVxlan {
     /// Use this variant when **parsing dump/get** messages.
     TtlInherit(bool),
     Df(VxlanDf),
-    Vnifilter(bool),
+    VniFilter(bool),
     LocalBypass(bool),
     LabelPolicy(VxlanLabelPolicy),
     /// Tolerated reserved bits in VxLAN header
@@ -207,7 +207,7 @@ impl Nla for InfoVxlan {
             Self::TtlInherit(value) => out.push(u8::from(*value)),
             Self::Tos(value) | Self::Ttl(value) => out.push(*value),
             Self::Df(value) => out.push(u8::from(*value)),
-            Self::Vnifilter(value)
+            Self::VniFilter(value)
             | Self::LocalBypass(value)
             | Self::Learning(value)
             | Self::Proxy(value)
@@ -215,11 +215,11 @@ impl Nla for InfoVxlan {
             | Self::L2Miss(value)
             | Self::L3Miss(value)
             | Self::CollectMetadata(value)
-            | Self::UDPCsum(value)
-            | Self::UDPZeroCsumTX(value)
-            | Self::UDPZeroCsumRX(value)
-            | Self::RemCsumTX(value)
-            | Self::RemCsumRX(value)
+            | Self::UdpCsum(value)
+            | Self::UdpZeroCsumTx(value)
+            | Self::UdpZeroCsumRx(value)
+            | Self::RemCsumTx(value)
+            | Self::RemCsumRx(value)
             | Self::McRoute(value) => out.push(*value as u8),
             Self::Group(value) | Self::Local(value) => {
                 append_bytes(out, &value.octets())
@@ -259,11 +259,11 @@ impl Nla for InfoVxlan {
             Self::L3Miss(_) => IFLA_VXLAN_L3MISS,
             Self::CollectMetadata(_) => IFLA_VXLAN_COLLECT_METADATA,
             Self::Port(_) => IFLA_VXLAN_PORT,
-            Self::UDPCsum(_) => IFLA_VXLAN_UDP_CSUM,
-            Self::UDPZeroCsumTX(_) => IFLA_VXLAN_UDP_ZERO_CSUM6_TX,
-            Self::UDPZeroCsumRX(_) => IFLA_VXLAN_UDP_ZERO_CSUM6_RX,
-            Self::RemCsumTX(_) => IFLA_VXLAN_REMCSUM_TX,
-            Self::RemCsumRX(_) => IFLA_VXLAN_REMCSUM_RX,
+            Self::UdpCsum(_) => IFLA_VXLAN_UDP_CSUM,
+            Self::UdpZeroCsumTx(_) => IFLA_VXLAN_UDP_ZERO_CSUM6_TX,
+            Self::UdpZeroCsumRx(_) => IFLA_VXLAN_UDP_ZERO_CSUM6_RX,
+            Self::RemCsumTx(_) => IFLA_VXLAN_REMCSUM_TX,
+            Self::RemCsumRx(_) => IFLA_VXLAN_REMCSUM_RX,
             Self::Gbp => IFLA_VXLAN_GBP,
             Self::Gpe => IFLA_VXLAN_GPE,
             Self::RemCsumNoPartial => IFLA_VXLAN_REMCSUM_NOPARTIAL,
@@ -271,7 +271,7 @@ impl Nla for InfoVxlan {
                 IFLA_VXLAN_TTL_INHERIT
             }
             Self::Df(_) => IFLA_VXLAN_DF,
-            Self::Vnifilter(_) => IFLA_VXLAN_VNIFILTER,
+            Self::VniFilter(_) => IFLA_VXLAN_VNIFILTER,
             Self::LocalBypass(_) => IFLA_VXLAN_LOCALBYPASS,
             Self::LabelPolicy(_) => IFLA_VXLAN_LABEL_POLICY,
             Self::ReservedBits(_) => IFLA_VXLAN_RESERVED_BITS,
@@ -394,27 +394,27 @@ impl<'a> Parseable<NlaBuffer<'a>> for InfoVxlan {
                 parse_u16_be(payload)
                     .context("invalid IFLA_VXLAN_PORT value")?,
             ),
-            IFLA_VXLAN_UDP_CSUM => Self::UDPCsum(
+            IFLA_VXLAN_UDP_CSUM => Self::UdpCsum(
                 parse_u8(payload)
                     .context("invalid IFLA_VXLAN_UDP_CSUM value")?
                     > 0,
             ),
-            IFLA_VXLAN_UDP_ZERO_CSUM6_TX => Self::UDPZeroCsumTX(
+            IFLA_VXLAN_UDP_ZERO_CSUM6_TX => Self::UdpZeroCsumTx(
                 parse_u8(payload)
                     .context("invalid IFLA_VXLAN_UDP_ZERO_CSUM6_TX value")?
                     > 0,
             ),
-            IFLA_VXLAN_UDP_ZERO_CSUM6_RX => Self::UDPZeroCsumRX(
+            IFLA_VXLAN_UDP_ZERO_CSUM6_RX => Self::UdpZeroCsumRx(
                 parse_u8(payload)
                     .context("invalid IFLA_VXLAN_UDP_ZERO_CSUM6_RX value")?
                     > 0,
             ),
-            IFLA_VXLAN_REMCSUM_TX => Self::RemCsumTX(
+            IFLA_VXLAN_REMCSUM_TX => Self::RemCsumTx(
                 parse_u8(payload)
                     .context("invalid IFLA_VXLAN_REMCSUM_TX value")?
                     > 0,
             ),
-            IFLA_VXLAN_REMCSUM_RX => Self::RemCsumRX(
+            IFLA_VXLAN_REMCSUM_RX => Self::RemCsumRx(
                 parse_u8(payload)
                     .context("invalid IFLA_VXLAN_REMCSUM_RX value")?
                     > 0,
@@ -436,7 +436,7 @@ impl<'a> Parseable<NlaBuffer<'a>> for InfoVxlan {
                     )
                 }
             }
-            IFLA_VXLAN_VNIFILTER => Self::Vnifilter(
+            IFLA_VXLAN_VNIFILTER => Self::VniFilter(
                 parse_u8(payload)
                     .context("invalid IFLA_VXLAN_VNIFILTER value")?
                     > 0,
