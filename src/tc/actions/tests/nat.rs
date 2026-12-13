@@ -16,7 +16,7 @@ use crate::{
         TcActionOption::Nat,
         TcActionType, TcNat, TcNatFlags,
         TcStats2::{Basic, BasicHw, Queue},
-        TcStatsBasic, TcStatsQueue, Tcf,
+        TcStatsBasic, TcStatsQueue, TcTimestamp,
     },
     AddressFamily,
 };
@@ -320,7 +320,7 @@ fn test_get_filter_nat() {
                         mask: Ipv4Addr::BROADCAST,
                         flags: TcNatFlags::empty(),
                     })),
-                    Nat(Tm(Tcf {
+                    Nat(Tm(TcTimestamp {
                         install: 0,
                         lastuse: 0,
                         expires: 0,

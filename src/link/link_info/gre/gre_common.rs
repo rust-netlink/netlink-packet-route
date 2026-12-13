@@ -12,10 +12,6 @@ const GRE_ACK: u16 = 0x0080;
 const GRE_FLAGS: u16 = 0x0078;
 const GRE_VERSION: u16 = 0x0007;
 
-const TUNNEL_ENCAP_FLAG_CSUM: u16 = 1 << 0;
-const TUNNEL_ENCAP_FLAG_CSUM6: u16 = 1 << 1;
-const TUNNEL_ENCAP_FLAG_REMCSUM: u16 = 1 << 2;
-
 bitflags! {
     #[derive(Clone, Eq, PartialEq, Debug, Copy, Default)]
     #[non_exhaustive]
@@ -31,61 +27,6 @@ bitflags! {
         const Version = GRE_VERSION;
 
         const _ = !0;
-    }
-
-    #[derive(Clone, Eq, PartialEq, Debug, Copy, Default)]
-    #[non_exhaustive]
-    pub struct GreEncapFlags: u16 {
-        const Checksum = TUNNEL_ENCAP_FLAG_CSUM;
-        const Checksum6 = TUNNEL_ENCAP_FLAG_CSUM6;
-        const RemoteChecksum = TUNNEL_ENCAP_FLAG_REMCSUM;
-
-        const _ = !0;
-    }
-}
-
-const TUNNEL_ENCAP_NONE: u16 = 0;
-const TUNNEL_ENCAP_FOU: u16 = 1;
-const TUNNEL_ENCAP_GUE: u16 = 2;
-
-#[derive(Debug, PartialEq, Eq, Clone, Copy, Default)]
-#[non_exhaustive]
-pub enum GreEncapType {
-    #[default]
-    None,
-    Fou,
-    Gue,
-    Other(u16),
-}
-impl From<u16> for GreEncapType {
-    fn from(d: u16) -> Self {
-        match d {
-            TUNNEL_ENCAP_NONE => GreEncapType::None,
-            TUNNEL_ENCAP_FOU => GreEncapType::Fou,
-            TUNNEL_ENCAP_GUE => GreEncapType::Gue,
-            _ => Self::Other(d),
-        }
-    }
-}
-impl From<&GreEncapType> for u16 {
-    fn from(t: &GreEncapType) -> Self {
-        match t {
-            GreEncapType::None => TUNNEL_ENCAP_NONE,
-            GreEncapType::Fou => TUNNEL_ENCAP_FOU,
-            GreEncapType::Gue => TUNNEL_ENCAP_GUE,
-            GreEncapType::Other(d) => *d,
-        }
-    }
-}
-
-impl Display for GreEncapType {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            GreEncapType::None => write!(f, "none"),
-            GreEncapType::Fou => write!(f, "fou"),
-            GreEncapType::Gue => write!(f, "gue"),
-            GreEncapType::Other(d) => write!(f, "other({d})"),
-        }
     }
 }
 

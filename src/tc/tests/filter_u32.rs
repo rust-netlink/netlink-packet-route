@@ -7,7 +7,7 @@ use crate::{
     tc::{
         filters::{TcU32OptionFlags, TcU32SelectorBuffer, TcU32SelectorFlags},
         TcActionType, TcAttribute, TcFilterU32Option, TcHandle, TcHeader,
-        TcMessage, TcOption, TcPolice, TcPoliceOption, TcPoliceTm, TcRateSpec,
+        TcMessage, TcOption, TcPolice, TcPoliceOption, TcRateSpec, TcTimestamp,
         TcU32Key, TcU32Mark, TcU32Pcnt, TcU32Selector,
     },
     AddressFamily,
@@ -301,7 +301,7 @@ fn test_parsing_u32_mark_indev_pnct_police() {
             bindcnt: 1,
             capab: 0,
         }),
-        TcPoliceOption::Tm(TcPoliceTm {
+        TcPoliceOption::Tm(TcTimestamp {
             install: 769,
             lastuse: 769,
             expires: 0,

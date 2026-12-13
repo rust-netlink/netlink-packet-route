@@ -4,7 +4,7 @@ use netlink_packet_core::{Emitable, Nla, NlaBuffer, Parseable};
 use crate::tc::{
     TcAction, TcActionAttribute, TcActionGeneric, TcActionMirrorOption,
     TcActionOption, TcActionType, TcMirror, TcMirrorActionType, TcStats2,
-    TcStatsBasic, TcStatsQueue, Tcf,
+    TcStatsBasic, TcStatsQueue, TcTimestamp,
 };
 
 #[test]
@@ -109,7 +109,7 @@ fn get_mirred_eggress_redirect_action() {
                     eaction: TcMirrorActionType::EgressRedir,
                     ifindex: 3,
                 })),
-                TcActionOption::Mirror(TcActionMirrorOption::Tm(Tcf {
+                TcActionOption::Mirror(TcActionMirrorOption::Tm(TcTimestamp {
                     install: 45497704,
                     lastuse: 45497704,
                     expires: 0,

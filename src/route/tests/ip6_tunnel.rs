@@ -9,8 +9,8 @@ use netlink_packet_core::{Emitable, Parseable};
 use crate::{
     route::{
         RouteAttribute, RouteFlags, RouteHeader, RouteIp6Tunnel,
-        RouteIp6TunnelFlags, RouteLwEnCapType, RouteLwTunnelEncap,
-        RouteMessage, RouteProtocol, RouteScope, RouteType,
+        RouteIpTunnelFlags, RouteLwEnCapType, RouteLwTunnelEncap, RouteMessage,
+        RouteProtocol, RouteScope, RouteType,
     },
     AddressFamily,
 };
@@ -68,7 +68,7 @@ fn test_ip6_tunnel() {
                 RouteLwTunnelEncap::Ip6(RouteIp6Tunnel::Tc(7)),
                 RouteLwTunnelEncap::Ip6(RouteIp6Tunnel::Hoplimit(253)),
                 RouteLwTunnelEncap::Ip6(RouteIp6Tunnel::Flags(
-                    RouteIp6TunnelFlags::Checksum,
+                    RouteIpTunnelFlags::Checksum,
                 )),
             ]),
             RouteAttribute::EncapType(RouteLwEnCapType::Ip6),

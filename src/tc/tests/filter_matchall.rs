@@ -7,7 +7,7 @@ use crate::{
         TcActionOption, TcActionType, TcAttribute, TcFilterMatchAllOption,
         TcHandle, TcHeader, TcMatchAllPcnt, TcMessage, TcMirror,
         TcMirrorActionType, TcOption, TcStats2, TcStatsBasic, TcStatsQueue,
-        Tcf,
+        TcTimestamp,
     },
     AddressFamily,
 };
@@ -155,7 +155,7 @@ fn test_get_filter_matchall() {
                                     }),
                                 ),
                                 TcActionOption::Mirror(
-                                    TcActionMirrorOption::Tm(Tcf {
+                                    TcActionMirrorOption::Tm(TcTimestamp {
                                         install: 912,
                                         lastuse: 514,
                                         expires: 0,

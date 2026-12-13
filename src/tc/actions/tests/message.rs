@@ -42,7 +42,7 @@ mod mirror {
             TcMirror,
             TcMirrorActionType::{EgressRedir, IngressMirror},
             TcStats2::{Basic, BasicHw, Queue},
-            TcStatsBasic, TcStatsQueue, Tcf,
+            TcStatsBasic, TcStatsQueue, TcTimestamp,
         },
         AddressFamily,
     };
@@ -228,7 +228,7 @@ mod mirror {
                                     eaction: EgressRedir,
                                     ifindex: 1,
                                 })),
-                                Mirror(Tm(Tcf {
+                                Mirror(Tm(TcTimestamp {
                                     install: 0,
                                     lastuse: 0,
                                     expires: 0,
@@ -275,7 +275,7 @@ mod mirror {
                                     eaction: IngressMirror,
                                     ifindex: 1,
                                 })),
-                                Mirror(Tm(Tcf {
+                                Mirror(Tm(TcTimestamp {
                                     install: 0,
                                     lastuse: 0,
                                     expires: 0,

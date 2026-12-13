@@ -9,6 +9,7 @@ use netlink_packet_core::{
 };
 
 use super::{
+    super::iptunnel::{TunnelEncapFlags, TunnelEncapType},
     gre_common::{
         IFLA_GRE_COLLECT_METADATA, IFLA_GRE_ENCAP_DPORT, IFLA_GRE_ENCAP_FLAGS,
         IFLA_GRE_ENCAP_SPORT, IFLA_GRE_ENCAP_TYPE, IFLA_GRE_ERSPAN_DIR,
@@ -17,7 +18,7 @@ use super::{
         IFLA_GRE_OFLAGS, IFLA_GRE_OKEY, IFLA_GRE_PMTUDISC, IFLA_GRE_REMOTE,
         IFLA_GRE_TOS, IFLA_GRE_TTL,
     },
-    ErSpanDir, GreEncapFlags, GreEncapType, GreIOFlags,
+    ErSpanDir, GreIOFlags,
 };
 use crate::{
     ip::parse_ipv4_addr, link::link_info::gre::gre_common::IFLA_GRE_LINK,
@@ -36,8 +37,8 @@ pub enum InfoGre {
     Ttl(u8),
     Tos(u8),
     PathMTUDiscovery(bool),
-    EncapType(GreEncapType),
-    EncapFlags(GreEncapFlags),
+    EncapType(TunnelEncapType),
+    EncapFlags(TunnelEncapFlags),
     SourcePort(u16),
     DestinationPort(u16),
     CollectMetadata,
@@ -181,12 +182,12 @@ impl<'a> Parseable<NlaBuffer<'a>> for InfoGre {
             IFLA_GRE_PMTUDISC => Self::PathMTUDiscovery(
                 parse_u8(payload).context("invalid IFLA_GRE_TOS value")? == 1,
             ),
-            IFLA_GRE_ENCAP_TYPE => Self::EncapType(GreEncapType::from(
+            IFLA_GRE_ENCAP_TYPE => Self::EncapType(TunnelEncapType::from(
                 parse_u16(payload)
                     .context("invalid IFLA_GRE_ENCAP_TYPE value")?,
             )),
             IFLA_GRE_ENCAP_FLAGS => {
-                Self::EncapFlags(GreEncapFlags::from_bits_retain(
+                Self::EncapFlags(TunnelEncapFlags::from_bits_retain(
                     parse_u16(payload)
                         .context("invalid IFLA_GRE_ENCAP_FLAGS value")?,
                 ))

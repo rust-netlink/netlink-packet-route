@@ -34,8 +34,8 @@ pub use self::{
     ioam6::{Ioam6Mode, Ioam6TraceHdr, RouteIoam6Tunnel},
     ipv6_routing::Ipv6RoutingType,
     lwtunnel::{
-        RouteIp6Tunnel, RouteIp6TunnelFlags, RouteIpTunnel, RouteIpTunnelFlags,
-        RouteLwEnCapType, RouteLwTunnelEncap, RouteXfrmTunnel,
+        RouteIp6Tunnel, RouteIpTunnel, RouteIpTunnelFlags, RouteLwEnCapType,
+        RouteLwTunnelEncap, RouteXfrmTunnel,
     },
     message::RouteMessage,
     metrics::RouteMetric,

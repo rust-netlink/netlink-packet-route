@@ -281,10 +281,11 @@ const TUNNEL_ENCAP_FOU: u16 = 1;
 const TUNNEL_ENCAP_GUE: u16 = 2;
 const TUNNEL_ENCAP_MPLS: u16 = 3;
 
-#[derive(Debug, PartialEq, Eq, Clone, Copy)]
+#[derive(Debug, PartialEq, Eq, Clone, Copy, Default)]
 #[non_exhaustive]
 #[repr(u16)]
 pub enum TunnelEncapType {
+    #[default]
     None,
     Fou,
     Gue,
@@ -301,6 +302,12 @@ impl From<u16> for TunnelEncapType {
             TUNNEL_ENCAP_MPLS => Self::Mpls,
             _ => Self::Other(d),
         }
+    }
+}
+
+impl From<&TunnelEncapType> for u16 {
+    fn from(d: &TunnelEncapType) -> Self {
+        (*d).into()
     }
 }
 
@@ -334,7 +341,7 @@ const TUNNEL_ENCAP_FLAG_REMCSUM: u16 = 1 << 2;
 
 bitflags! {
     #[non_exhaustive]
-    #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
     pub struct TunnelEncapFlags: u16 {
         const CSum = TUNNEL_ENCAP_FLAG_CSUM;
         const CSum6 = TUNNEL_ENCAP_FLAG_CSUM6;
