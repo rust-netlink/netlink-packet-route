@@ -43,7 +43,7 @@ pub enum NeighbourTableParameter {
     ProxyDelay(u64),
     ProxyQlen(u32),
     Locktime(u64),
-    QueueLenbytes(u32),
+    QueueLenBytes(u32),
     McastReprobes(u32),
     IntervalProbeTimeMs(u64),
     Other(DefaultNla),
@@ -59,7 +59,7 @@ impl Nla for NeighbourTableParameter {
             | Self::UcastProbes(v)
             | Self::McastProbes(v)
             | Self::ProxyQlen(v)
-            | Self::QueueLenbytes(v)
+            | Self::QueueLenBytes(v)
             | Self::McastReprobes(v) => {
                 append_u32(out, *v);
                 Ok(())
@@ -102,7 +102,7 @@ impl Nla for NeighbourTableParameter {
             Self::ProxyDelay(_) => NDTPA_PROXY_DELAY,
             Self::ProxyQlen(_) => NDTPA_PROXY_QLEN,
             Self::Locktime(_) => NDTPA_LOCKTIME,
-            Self::QueueLenbytes(_) => NDTPA_QUEUE_LENBYTES,
+            Self::QueueLenBytes(_) => NDTPA_QUEUE_LENBYTES,
             Self::McastReprobes(_) => NDTPA_MCAST_REPROBES,
             Self::IntervalProbeTimeMs(_) => NDTPA_INTERVAL_PROBE_TIME_MS,
             Self::Other(nla) => nla.kind(),
@@ -192,7 +192,7 @@ impl<'a> Parseable<NlaBuffer<'a>> for NeighbourTableParameter {
                 })?)
             }
             NDTPA_QUEUE_LENBYTES => {
-                Self::QueueLenbytes(parse_u32(payload).with_context(|| {
+                Self::QueueLenBytes(parse_u32(payload).with_context(|| {
                     format!("invalid NDTPA_QUEUE_LENBYTES value {payload:?}")
                 })?)
             }

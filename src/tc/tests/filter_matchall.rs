@@ -115,7 +115,7 @@ fn test_get_filter_matchall() {
                 TcOption::MatchAll(TcFilterMatchAllOption::Flags(
                     TcFilterFlags::NotInHw,
                 )),
-                TcOption::MatchAll(TcFilterMatchAllOption::Pnct(
+                TcOption::MatchAll(TcFilterMatchAllOption::Pcnt(
                     TcMatchAllPcnt { rhit: 1 },
                 )),
                 TcOption::MatchAll(TcFilterMatchAllOption::Action(vec![

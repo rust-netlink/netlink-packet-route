@@ -13,7 +13,7 @@ bitflags! {
     /// Extended information requested with `IFLA_EXT_MASK`.
     #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
     #[non_exhaustive]
-    pub struct LinkExtentMask: u32 {
+    pub struct LinkExtMask: u32 {
         const Vf = RTEXT_FILTER_VF;
         const Brvlan = RTEXT_FILTER_BRVLAN;
         const BrvlanCompressed = RTEXT_FILTER_BRVLAN_COMPRESSED;

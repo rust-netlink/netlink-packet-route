@@ -55,7 +55,7 @@ fn test_parsing_link_bareudp_basic() {
                 LinkInfo::Kind(InfoKind::BareUdp),
                 LinkInfo::Data(InfoData::BareUdp(vec![
                     InfoBareUdp::Port(6635),
-                    InfoBareUdp::Ethertype(EthernetProtocol::MplsUc),
+                    InfoBareUdp::EtherType(EthernetProtocol::MplsUc),
                 ])),
             ]),
         ],

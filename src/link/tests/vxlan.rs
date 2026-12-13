@@ -205,7 +205,7 @@ fn test_parsing_link_vxlan() {
                     InfoVxlan::UDPZeroCsumRX(false),
                     InfoVxlan::RemCsumTX(false),
                     InfoVxlan::RemCsumRX(false),
-                    InfoVxlan::Localbypass(true),
+                    InfoVxlan::LocalBypass(true),
                     InfoVxlan::PortRange((0, 0)),
                     // unlike iproute2, rust-netlink will not convert this
                     // into big-endian u64, user of rust-netlink should
@@ -450,7 +450,7 @@ fn test_parsing_link_vxlan_ipv6() {
                     InfoVxlan::UDPZeroCsumRX(false),
                     InfoVxlan::RemCsumTX(false),
                     InfoVxlan::RemCsumRX(false),
-                    InfoVxlan::Localbypass(true),
+                    InfoVxlan::LocalBypass(true),
                     InfoVxlan::PortRange((0, 0)),
                 ])),
             ]),
@@ -586,7 +586,7 @@ fn test_parsing_link_vxlan_label() {
                 InfoVxlan::UDPZeroCsumRX(false),
                 InfoVxlan::RemCsumTX(false),
                 InfoVxlan::RemCsumRX(false),
-                InfoVxlan::Localbypass(true),
+                InfoVxlan::LocalBypass(true),
                 InfoVxlan::PortRange((0, 0)),
                 InfoVxlan::ReservedBits(0xf7ffffff000000ff),
             ])),

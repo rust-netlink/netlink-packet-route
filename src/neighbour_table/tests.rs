@@ -44,7 +44,7 @@ fn test_ipv4_neighbour_table() {
             NeighbourTableAttribute::Parms(vec![
                 NeighbourTableParameter::Ifindex(16),
                 NeighbourTableParameter::ReferenceCount(1),
-                NeighbourTableParameter::QueueLenbytes(212992),
+                NeighbourTableParameter::QueueLenBytes(212992),
                 NeighbourTableParameter::QueueLen(101),
                 NeighbourTableParameter::ProxyQlen(64),
                 NeighbourTableParameter::AppProbes(0),
@@ -145,7 +145,7 @@ fn test_ipv4_neighbour_table_stats_config() {
             }),
             NeighbourTableAttribute::Parms(vec![
                 NeighbourTableParameter::ReferenceCount(1),
-                NeighbourTableParameter::QueueLenbytes(212992),
+                NeighbourTableParameter::QueueLenBytes(212992),
                 NeighbourTableParameter::QueueLen(101),
                 NeighbourTableParameter::ProxyQlen(64),
                 NeighbourTableParameter::AppProbes(0),

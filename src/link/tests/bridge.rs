@@ -1042,7 +1042,7 @@ fn test_bridge_port_link_info() {
                 InfoBridgePort::ConfigPending(false),
                 InfoBridgePort::VlanTunnel(false),
                 InfoBridgePort::GroupFwdMask(BridgeGroupFwdMask::empty()),
-                InfoBridgePort::NeighSupress(false),
+                InfoBridgePort::NeighSuppress(false),
                 InfoBridgePort::MrpRingOpen(false),
                 InfoBridgePort::MrpInOpen(false),
                 InfoBridgePort::Isolated(false),

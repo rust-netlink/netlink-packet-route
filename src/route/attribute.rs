@@ -10,7 +10,7 @@ use netlink_packet_core::{
 use super::{
     super::AddressFamily, lwtunnel::tunnel_encap_is_nested, mpls::VecMplsLabel,
     next_hops::parse_multipath_next_hops, MplsLabel, RouteAddress,
-    RouteCacheInfo, RouteLwEnCapType, RouteLwTunnelEncap, RouteMetric,
+    RouteCacheInfo, RouteLwEncapType, RouteLwTunnelEncap, RouteMetric,
     RouteMfcStats, RouteMplsTtlPropagation, RouteNextHop, RoutePreference,
     RouteRealm, RouteType, RouteVia,
 };
@@ -66,7 +66,7 @@ pub enum RouteAttribute {
     /// a raw address instead of MPLS labels
     NewDestinationAddress(RouteAddress),
     Preference(RoutePreference),
-    EncapType(RouteLwEnCapType),
+    EncapType(RouteLwEncapType),
     Encap(Vec<RouteLwTunnelEncap>),
     // The RTA_EXPIRES holds different data type in kernel 6.5.8.
     // For non-multipath route, it is u32 and only used for modifying routes.
@@ -201,7 +201,7 @@ impl Nla for RouteAttribute {
 impl<'a>
     ParseableParametrized<
         NlaBuffer<'a>,
-        (AddressFamily, RouteType, RouteLwEnCapType),
+        (AddressFamily, RouteType, RouteLwEncapType),
     > for RouteAttribute
 {
     fn parse_with_param(
@@ -209,7 +209,7 @@ impl<'a>
         (address_family, route_type, encap_type): (
             AddressFamily,
             RouteType,
-            RouteLwEnCapType,
+            RouteLwEncapType,
         ),
     ) -> Result<Self, DecodeError> {
         let payload = buf.value();
@@ -287,7 +287,7 @@ impl<'a>
                     || format!("invalid RTA_TTL_PROPAGATE {payload:?}"),
                 )?),
             ),
-            RTA_ENCAP_TYPE => Self::EncapType(RouteLwEnCapType::from(
+            RTA_ENCAP_TYPE => Self::EncapType(RouteLwEncapType::from(
                 parse_u16(payload).context("invalid RTA_ENCAP_TYPE value")?,
             )),
             RTA_IIF => {
@@ -359,7 +359,7 @@ impl ParseableParametrized<[u8], (AddressFamily, RouteType)>
         buf: &[u8],
         (address_family, route_type): (AddressFamily, RouteType),
     ) -> Result<Self, DecodeError> {
-        let mut encap_type = RouteLwEnCapType::None;
+        let mut encap_type = RouteLwEncapType::None;
         // The RTA_ENCAP_TYPE is provided __after__ RTA_ENCAP, we should find
         // RTA_ENCAP_TYPE first.
         let nlas = NlasIterator::new(buf)?.collect::<Vec<_>>();
@@ -387,7 +387,7 @@ impl ParseableParametrized<[u8], (AddressFamily, RouteType)>
     }
 }
 
-impl ParseableParametrized<[u8], (AddressFamily, RouteType, RouteLwEnCapType)>
+impl ParseableParametrized<[u8], (AddressFamily, RouteType, RouteLwEncapType)>
     for VecRouteAttribute
 {
     fn parse_with_param(
@@ -395,7 +395,7 @@ impl ParseableParametrized<[u8], (AddressFamily, RouteType, RouteLwEnCapType)>
         (address_family, route_type, encap_type): (
             AddressFamily,
             RouteType,
-            RouteLwEnCapType,
+            RouteLwEncapType,
         ),
     ) -> Result<Self, DecodeError> {
         let mut nlas = vec![];

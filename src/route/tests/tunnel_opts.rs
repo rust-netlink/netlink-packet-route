@@ -6,7 +6,7 @@ use netlink_packet_core::{Emitable, Parseable};
 use crate::{
     route::{
         flags::RouteFlags, RouteAttribute, RouteErspanOpt, RouteGeneveOpt,
-        RouteHeader, RouteIpTunnel, RouteIpTunnelFlags, RouteLwEnCapType,
+        RouteHeader, RouteIpTunnel, RouteIpTunnelFlags, RouteLwEncapType,
         RouteLwTunnelEncap, RouteLwTunnelOpt, RouteMessage, RouteProtocol,
         RouteScope, RouteType, RouteVxlanOpt,
     },
@@ -46,7 +46,7 @@ fn test_ip_tunnel_vxlan_opts_request() {
                     RouteLwTunnelOpt::Vxlan(vec![RouteVxlanOpt::Gbp(100)]),
                 ])),
             ]),
-            RouteAttribute::EncapType(RouteLwEnCapType::Ip),
+            RouteAttribute::EncapType(RouteLwEncapType::Ip),
             RouteAttribute::Oif(2),
         ],
     };
@@ -93,7 +93,7 @@ fn test_ip_tunnel_erspan_opts_request() {
                 RouteLwTunnelEncap::Ip(RouteIpTunnel::Id(300)),
                 RouteLwTunnelEncap::Ip(RouteIpTunnel::Opts(vec![erspan_opt()])),
             ]),
-            RouteAttribute::EncapType(RouteLwEnCapType::Ip),
+            RouteAttribute::EncapType(RouteLwEncapType::Ip),
             RouteAttribute::Oif(2),
         ],
     };
@@ -160,7 +160,7 @@ fn test_ip_tunnel_geneve_opts_request() {
                     RouteLwTunnelOpt::Geneve(vec![geneve]),
                 ])),
             ]),
-            RouteAttribute::EncapType(RouteLwEnCapType::Ip),
+            RouteAttribute::EncapType(RouteLwEncapType::Ip),
             RouteAttribute::Oif(2),
         ],
     };
@@ -227,7 +227,7 @@ fn test_ip_tunnel_vxlan_opts_dump() {
                     RouteLwTunnelOpt::Vxlan(vec![RouteVxlanOpt::Gbp(100)]),
                 ])),
             ]),
-            RouteAttribute::EncapType(RouteLwEnCapType::Ip),
+            RouteAttribute::EncapType(RouteLwEncapType::Ip),
         ],
     };
 
@@ -292,7 +292,7 @@ fn test_ip_tunnel_erspan_opts_dump() {
                     erspan_dump_opt(),
                 ])),
             ]),
-            RouteAttribute::EncapType(RouteLwEnCapType::Ip),
+            RouteAttribute::EncapType(RouteLwEncapType::Ip),
         ],
     };
 

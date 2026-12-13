@@ -7,7 +7,7 @@ use crate::{
     route::{
         seg6::{RouteSeg6IpTunnel, Seg6Mode},
         RouteAttribute, RouteCacheInfo, RouteFlags, RouteHeader,
-        RouteLwEnCapType, RouteLwTunnelEncap, RouteMessage, RoutePreference,
+        RouteLwEncapType, RouteLwTunnelEncap, RouteMessage, RoutePreference,
         RouteProtocol, RouteScope, RouteType, Seg6Header,
     },
     AddressFamily,
@@ -60,7 +60,7 @@ fn test_encap() {
                     hmac: None,
                 }),
             )]),
-            RouteAttribute::EncapType(RouteLwEnCapType::Seg6),
+            RouteAttribute::EncapType(RouteLwEncapType::Seg6),
             RouteAttribute::Oif(2),
         ],
     };
@@ -137,7 +137,7 @@ fn test_encap_tunsrc() {
                     Ipv6Addr::from_str("2001:db8::8").unwrap(),
                 )),
             ]),
-            RouteAttribute::EncapType(RouteLwEnCapType::Seg6),
+            RouteAttribute::EncapType(RouteLwEncapType::Seg6),
             RouteAttribute::CacheInfo(RouteCacheInfo {
                 clntref: 0,
                 last_use: 0,
@@ -221,7 +221,7 @@ fn test_encap_hmac() {
                     hmac: Some(1234),
                 }),
             )]),
-            RouteAttribute::EncapType(RouteLwEnCapType::Seg6),
+            RouteAttribute::EncapType(RouteLwEncapType::Seg6),
             RouteAttribute::CacheInfo(RouteCacheInfo {
                 clntref: 0,
                 last_use: 0,
@@ -300,7 +300,7 @@ fn test_encap_tunsrc_lookup_request() {
                 )),
                 RouteLwTunnelEncap::Seg6(RouteSeg6IpTunnel::Table(100)),
             ]),
-            RouteAttribute::EncapType(RouteLwEnCapType::Seg6),
+            RouteAttribute::EncapType(RouteLwEncapType::Seg6),
             RouteAttribute::Oif(374),
         ],
     };
@@ -363,7 +363,7 @@ fn test_inline() {
                     hmac: None,
                 }),
             )]),
-            RouteAttribute::EncapType(RouteLwEnCapType::Seg6),
+            RouteAttribute::EncapType(RouteLwEncapType::Seg6),
             RouteAttribute::Oif(2),
         ],
     };

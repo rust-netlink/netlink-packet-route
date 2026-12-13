@@ -88,7 +88,7 @@ pub enum InfoBridgePort {
     VlanTunnel(bool),
     BroadcastFlood(bool),
     GroupFwdMask(BridgeGroupFwdMask),
-    NeighSupress(bool),
+    NeighSuppress(bool),
     Isolated(bool),
     BackupPort(u32),
     MrpRingOpen(bool),
@@ -124,7 +124,7 @@ impl Nla for InfoBridgePort {
             | InfoBridgePort::MulticastToUnicast(value)
             | InfoBridgePort::VlanTunnel(value)
             | InfoBridgePort::BroadcastFlood(value)
-            | InfoBridgePort::NeighSupress(value)
+            | InfoBridgePort::NeighSuppress(value)
             | InfoBridgePort::Isolated(value)
             | InfoBridgePort::MrpRingOpen(value)
             | InfoBridgePort::MrpInOpen(value)
@@ -216,7 +216,7 @@ impl Nla for InfoBridgePort {
             InfoBridgePort::VlanTunnel(_) => IFLA_BRPORT_VLAN_TUNNEL,
             InfoBridgePort::BroadcastFlood(_) => IFLA_BRPORT_BCAST_FLOOD,
             InfoBridgePort::GroupFwdMask(_) => IFLA_BRPORT_GROUP_FWD_MASK,
-            InfoBridgePort::NeighSupress(_) => IFLA_BRPORT_NEIGH_SUPPRESS,
+            InfoBridgePort::NeighSuppress(_) => IFLA_BRPORT_NEIGH_SUPPRESS,
             InfoBridgePort::Isolated(_) => IFLA_BRPORT_ISOLATED,
             InfoBridgePort::BackupPort(_) => IFLA_BRPORT_BACKUP_PORT,
             InfoBridgePort::MrpRingOpen(_) => IFLA_BRPORT_MRP_RING_OPEN,
@@ -416,7 +416,7 @@ impl<'a> Parseable<NlaBuffer<'a>> for InfoBridgePort {
                     })?,
                 ),
             ),
-            IFLA_BRPORT_NEIGH_SUPPRESS => InfoBridgePort::NeighSupress(
+            IFLA_BRPORT_NEIGH_SUPPRESS => InfoBridgePort::NeighSuppress(
                 parse_u8(payload).with_context(|| {
                     format!("invalid IFLA_BRPORT_NEIGH_SUPPRESS {payload:?}")
                 })? > 0,

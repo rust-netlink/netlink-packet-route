@@ -10,7 +10,7 @@ use netlink_packet_core::{
 
 use super::{
     buffer_tool::expand_buffer_if_small, devlink_port::DevlinkPort,
-    dpll_pin::DpllPin, LinkEvent, LinkExtentMask, LinkMode, LinkPhysId,
+    dpll_pin::DpllPin, LinkEvent, LinkExtMask, LinkMode, LinkPhysId,
     LinkProtoInfoBridge, LinkProtoInfoInet6, LinkProtocolDownReason, LinkXdp,
     Map, Prop, State, Stats, Stats64, Stats64Buffer, StatsBuffer,
     WirelessEvent,
@@ -150,7 +150,7 @@ pub enum LinkAttribute {
     NumVf(u32),
     Group(u32),
     NetNsFd(RawFd),
-    ExtMask(LinkExtentMask),
+    ExtMask(LinkExtMask),
     Promiscuity(u32),
     NumTxQueues(u32),
     NumRxQueues(u32),
@@ -552,7 +552,7 @@ impl<'a> ParseableParametrized<NlaBuffer<'a>, AddressFamily> for LinkAttribute {
             IFLA_NET_NS_FD => Self::NetNsFd(
                 parse_i32(payload).context("invalid IFLA_NET_NS_FD value")?,
             ),
-            IFLA_EXT_MASK => Self::ExtMask(LinkExtentMask::from_bits_retain(
+            IFLA_EXT_MASK => Self::ExtMask(LinkExtMask::from_bits_retain(
                 parse_u32(payload).context("invalid IFLA_EXT_MASK value")?,
             )),
             IFLA_PROMISCUITY => Self::Promiscuity(

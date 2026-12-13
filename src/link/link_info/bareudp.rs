@@ -14,7 +14,7 @@ const IFLA_BAREUDP_MULTIPROTO_MODE: u16 = 4;
 #[non_exhaustive]
 pub enum InfoBareUdp {
     Port(u16),
-    Ethertype(EthernetProtocol),
+    EtherType(EthernetProtocol),
     SrcPortMin(u16),
     MultiprotoMode,
     Other(DefaultNla),
@@ -24,7 +24,7 @@ impl Nla for InfoBareUdp {
     fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
             Self::Port(value) => append_u16_be(out, *value),
-            Self::Ethertype(value) => append_u16_be(out, u16::from(*value)),
+            Self::EtherType(value) => append_u16_be(out, u16::from(*value)),
             Self::SrcPortMin(value) => append_u16(out, *value),
             Self::MultiprotoMode => {}
             Self::Other(nla) => append_bytes(out, nla.value()),
@@ -35,7 +35,7 @@ impl Nla for InfoBareUdp {
     fn kind(&self) -> u16 {
         match self {
             Self::Port(_) => IFLA_BAREUDP_PORT,
-            Self::Ethertype(_) => IFLA_BAREUDP_ETHERTYPE,
+            Self::EtherType(_) => IFLA_BAREUDP_ETHERTYPE,
             Self::SrcPortMin(_) => IFLA_BAREUDP_SRCPORT_MIN,
             Self::MultiprotoMode => IFLA_BAREUDP_MULTIPROTO_MODE,
             Self::Other(nla) => nla.kind(),
@@ -51,7 +51,7 @@ impl<'a> Parseable<NlaBuffer<'a>> for InfoBareUdp {
                 parse_u16_be(payload)
                     .context("invalid IFLA_BAREUDP_PORT value")?,
             ),
-            IFLA_BAREUDP_ETHERTYPE => Self::Ethertype(EthernetProtocol::from(
+            IFLA_BAREUDP_ETHERTYPE => Self::EtherType(EthernetProtocol::from(
                 parse_u16_be(payload)
                     .context("invalid IFLA_BAREUDP_ETHERTYPE value")?,
             )),
