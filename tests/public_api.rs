@@ -1,0 +1,105 @@
+// SPDX-License-Identifier: MIT
+
+#![cfg(feature = "all")]
+
+use netlink_packet_route::{
+    link::{
+        BridgeCfmCcCcmTx, BridgeCfmCcConfig, BridgeCfmCcPeerMep,
+        BridgeCfmCcPeerStatus, BridgeCfmCcRdi, BridgeCfmMepConfig,
+        BridgeCfmMepCreate, BridgeCfmMepStatus, BridgeMstEntry,
+        BridgePortState, Inet6CacheInfo, InfoBareUdp, InfoBridge,
+        InfoBridgePort, InfoIpTunnel, InfoVxlan, IpTunnelFlags, LinkExtMask,
+        LinkPhysId, LinkXdp, XdpFlags,
+    },
+    neighbour::NeighbourCacheInfo,
+    neighbour_table::{
+        NeighbourTableConfig, NeighbourTableParameter, NeighbourTableStats,
+    },
+    route::{
+        RouteAttribute, RouteCacheInfo, RouteLwEncapType, RouteMetric,
+        RouteMetricFeatures, RouteMfcStats,
+    },
+    tc::{
+        TcActionMirror, TcActionNat, TcActionTunnelKey, TcFilterBpf,
+        TcFilterFlags, TcFilterFlower, TcFilterFlowerOption, TcFilterMatchAll,
+        TcFilterMatchAllOption, TcFilterU32, TcFilterU32Option, TcHandle,
+        TcQdiscFqCodel, TcQdiscIngress,
+    },
+    EthernetProtocol, IpProtocol, RouteNetlinkMessage,
+};
+
+#[test]
+fn public_values_are_constructible() {
+    let _: RouteCacheInfo = Default::default();
+    let _: RouteMfcStats = Default::default();
+    let _: NeighbourCacheInfo = Default::default();
+    let _: NeighbourTableConfig = Default::default();
+    let _: NeighbourTableStats = Default::default();
+    let _: Inet6CacheInfo = Default::default();
+    let _: LinkPhysId = Default::default();
+
+    let _: BridgeCfmMepCreate = Default::default();
+    let _: BridgeCfmMepConfig = Default::default();
+    let _: BridgeCfmCcConfig = Default::default();
+    let _: BridgeCfmCcRdi = Default::default();
+    let _: BridgeCfmCcCcmTx = Default::default();
+    let _: BridgeCfmCcPeerMep = Default::default();
+    let _: BridgeCfmMepStatus = Default::default();
+    let _: BridgeCfmCcPeerStatus = Default::default();
+    let _ = BridgeMstEntry::new(0, BridgePortState::Disabled);
+
+    let _: TcActionMirror = Default::default();
+    let _: TcActionNat = Default::default();
+    let _: TcActionTunnelKey = Default::default();
+    let _: TcFilterBpf = Default::default();
+    let _: TcFilterU32 = Default::default();
+    let _: TcFilterFlower = Default::default();
+    let _: TcFilterMatchAll = Default::default();
+    let _: TcQdiscFqCodel = Default::default();
+    let _: TcQdiscIngress = Default::default();
+}
+
+#[test]
+fn corrected_api_names_and_types_are_public() {
+    let _ = InfoBareUdp::EtherType(EthernetProtocol::Ip);
+    let _ = InfoVxlan::LocalBypass(false);
+    let _ = InfoBridgePort::NeighSuppress(false);
+    let _ = NeighbourTableParameter::QueueLenBytes(0);
+    let _ = LinkExtMask::Vf;
+    let _: RouteLwEncapType = RouteLwEncapType::Ip;
+    let _ = RouteAttribute::IpProto(IpProtocol::Tcp);
+    let _ = LinkXdp::Flags(XdpFlags::SkbMode);
+    let _ = RouteMetric::Features(RouteMetricFeatures::Ecn);
+    let _ = InfoIpTunnel::Ipv4Flags(IpTunnelFlags::Key);
+    let _ = InfoBridge::TopologyChange(true);
+
+    let _ = TcFilterU32Option::Pcnt(Default::default());
+    let _ = TcFilterMatchAllOption::Pcnt(Default::default());
+    let _ = TcFilterFlowerOption::ClassId(TcHandle::new(1, 2));
+    let _ = TcFilterFlags::NotInHw;
+}
+
+#[test]
+fn tc_marker_kinds_are_public() {
+    assert_eq!(TcActionMirror::KIND, "mirred");
+    assert_eq!(TcActionNat::KIND, "nat");
+    assert_eq!(TcActionTunnelKey::KIND, "tunnel_key");
+    assert_eq!(TcFilterBpf::KIND, "bpf");
+    assert_eq!(TcFilterU32::KIND, "u32");
+    assert_eq!(TcFilterFlower::KIND, "flower");
+    assert_eq!(TcFilterMatchAll::KIND, "matchall");
+    assert_eq!(TcQdiscFqCodel::KIND, "fq_codel");
+    assert_eq!(TcQdiscIngress::KIND, "ingress");
+}
+
+#[test]
+fn link_property_helpers_are_public() {
+    let message = RouteNetlinkMessage::NewLinkProp(Default::default());
+    assert!(message.is_new_link_prop());
+
+    let message = RouteNetlinkMessage::DelLinkProp(Default::default());
+    assert!(message.is_del_link_prop());
+
+    let message = RouteNetlinkMessage::NewPrefix(Default::default());
+    assert!(message.is_new_prefix());
+}
