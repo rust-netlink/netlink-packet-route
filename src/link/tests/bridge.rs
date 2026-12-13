@@ -277,8 +277,8 @@ fn test_parse_link_bridge_no_extention_mask() {
                     )),
                     InfoBridge::RootPort(0),
                     InfoBridge::RootPathCost(0),
-                    InfoBridge::TopologyChange(0),
-                    InfoBridge::TopologyChangeDetected(0),
+                    InfoBridge::TopologyChange(false),
+                    InfoBridge::TopologyChangeDetected(false),
                     InfoBridge::GroupAddr([0x01, 0x80, 0xc2, 0x00, 0x00, 0x00]),
                     InfoBridge::MultiBoolOpt(BridgeBooleanOptions {
                         value: BridgeBooleanOptionFlags::empty(),
@@ -618,8 +618,8 @@ fn test_parse_link_bridge_stp_mode() {
                     )),
                     InfoBridge::RootPort(0),
                     InfoBridge::RootPathCost(0),
-                    InfoBridge::TopologyChange(0),
-                    InfoBridge::TopologyChangeDetected(0),
+                    InfoBridge::TopologyChange(false),
+                    InfoBridge::TopologyChangeDetected(false),
                     InfoBridge::GroupAddr([1, 128, 194, 0, 0, 0]),
                     InfoBridge::MultiBoolOpt(BridgeBooleanOptions {
                         value: BridgeBooleanOptionFlags::empty(),
@@ -1308,8 +1308,8 @@ fn test_bridge_fdb_max_learned() {
             )),
             InfoBridge::RootPort(0),
             InfoBridge::RootPathCost(0),
-            InfoBridge::TopologyChange(0),
-            InfoBridge::TopologyChangeDetected(0),
+            InfoBridge::TopologyChange(false),
+            InfoBridge::TopologyChangeDetected(false),
             InfoBridge::GroupAddr([0x01, 0x80, 0xc2, 0x00, 0x00, 0x00]),
             InfoBridge::MultiBoolOpt(BridgeBooleanOptions {
                 value: BridgeBooleanOptionFlags::MstEnable,
@@ -1539,8 +1539,8 @@ fn test_bridge_netns_immutable() {
                     )),
                     InfoBridge::RootPort(0),
                     InfoBridge::RootPathCost(0),
-                    InfoBridge::TopologyChange(0),
-                    InfoBridge::TopologyChangeDetected(0),
+                    InfoBridge::TopologyChange(false),
+                    InfoBridge::TopologyChangeDetected(false),
                     InfoBridge::GroupAddr([1, 128, 194, 0, 0, 0]),
                     InfoBridge::MultiBoolOpt(BridgeBooleanOptions {
                         value: BridgeBooleanOptionFlags::empty(),
@@ -1854,6 +1854,20 @@ fn test_vlan_protocol_from_str() {
     assert_eq!(VlanProtocol::Ieee8021Ad, "802.1AD".parse().unwrap());
     assert!(VlanProtocol::from_str("bogus").is_err());
     assert!(VlanProtocol::from_str("802.1Qq").is_err());
+}
+
+#[test]
+fn test_bridge_topology_change_bool() {
+    let raw = [0x05, 0x00, 0x0e, 0x00, 0x01, 0x00, 0x00, 0x00];
+    let expected = InfoBridge::TopologyChange(true);
+
+    let buffer = NlaBuffer::new(&raw).unwrap();
+    let parsed = InfoBridge::parse(&buffer).unwrap();
+    assert_eq!(parsed, expected);
+
+    let mut emitted = Vec::new();
+    parsed.emit(&mut emitted).unwrap();
+    assert_eq!(emitted, raw);
 }
 
 // nlmon capture of the iproute2 `RTM_SETLINK` request (netlink header
