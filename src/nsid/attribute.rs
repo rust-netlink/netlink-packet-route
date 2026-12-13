@@ -13,21 +13,21 @@ const NETNSA_CURRENT_NSID: u16 = 5;
 
 #[derive(Debug, PartialEq, Eq, Clone)]
 #[non_exhaustive]
-pub enum NsidAttribute {
+pub enum NsIdAttribute {
     /// -1 means not assigned
     Id(i32),
     Pid(u32),
     Fd(u32),
-    TargetNsid(i32),
-    CurrentNsid(i32),
+    TargetNsId(i32),
+    CurrentNsId(i32),
     Other(DefaultNla),
 }
 
-impl Nla for NsidAttribute {
+impl Nla for NsIdAttribute {
     fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
             Self::Fd(v) | Self::Pid(v) => append_u32(out, *v),
-            Self::Id(v) | Self::TargetNsid(v) | Self::CurrentNsid(v) => {
+            Self::Id(v) | Self::TargetNsId(v) | Self::CurrentNsId(v) => {
                 append_i32(out, *v)
             }
             Self::Other(attr) => append_bytes(out, attr.value()),
@@ -40,14 +40,14 @@ impl Nla for NsidAttribute {
             Self::Id(_) => NETNSA_NSID,
             Self::Pid(_) => NETNSA_PID,
             Self::Fd(_) => NETNSA_FD,
-            Self::TargetNsid(_) => NETNSA_TARGET_NSID,
-            Self::CurrentNsid(_) => NETNSA_CURRENT_NSID,
+            Self::TargetNsId(_) => NETNSA_TARGET_NSID,
+            Self::CurrentNsId(_) => NETNSA_CURRENT_NSID,
             Self::Other(attr) => attr.kind(),
         }
     }
 }
 
-impl<'a> Parseable<NlaBuffer<'a>> for NsidAttribute {
+impl<'a> Parseable<NlaBuffer<'a>> for NsIdAttribute {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
         Ok(match buf.kind_bare() {
@@ -60,10 +60,10 @@ impl<'a> Parseable<NlaBuffer<'a>> for NsidAttribute {
             NETNSA_FD => {
                 Self::Fd(parse_u32(payload).context("invalid NETNSA_FD")?)
             }
-            NETNSA_TARGET_NSID => Self::TargetNsid(
+            NETNSA_TARGET_NSID => Self::TargetNsId(
                 parse_i32(payload).context("invalid NETNSA_TARGET_NSID")?,
             ),
-            NETNSA_CURRENT_NSID => Self::CurrentNsid(
+            NETNSA_CURRENT_NSID => Self::CurrentNsId(
                 parse_i32(payload).context("invalid NETNSA_CURRENT_NSID")?,
             ),
             kind => Self::Other(

@@ -7,5 +7,5 @@ mod message;
 mod tests;
 
 pub use self::{
-    attribute::NsidAttribute, header::NsidHeader, message::NsidMessage,
+    attribute::NsIdAttribute, header::NsIdHeader, message::NsIdMessage,
 };

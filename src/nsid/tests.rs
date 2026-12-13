@@ -2,7 +2,7 @@
 use netlink_packet_core::{Emitable, Parseable};
 
 use crate::{
-    nsid::{NsidAttribute, NsidHeader, NsidMessage},
+    nsid::{NsIdAttribute, NsIdHeader, NsIdMessage},
     AddressFamily,
 };
 
@@ -17,14 +17,14 @@ fn test_ip_netns_query_reply() {
         0x00, 0x00, 0x00, 0x00, 0x08, 0x00, 0x01, 0x00, 0x63, 0x00, 0x00, 0x00,
     ];
 
-    let expected = NsidMessage {
-        header: NsidHeader {
+    let expected = NsIdMessage {
+        header: NsIdHeader {
             family: AddressFamily::Unspec,
         },
-        attributes: vec![NsidAttribute::Id(99)],
+        attributes: vec![NsIdAttribute::Id(99)],
     };
 
-    assert_eq!(expected, NsidMessage::parse(&raw).unwrap());
+    assert_eq!(expected, NsIdMessage::parse(&raw).unwrap());
 
     let mut buf = Vec::new();
 
@@ -44,14 +44,14 @@ fn test_ip_netns_query() {
         0x00, 0x00, 0x00, 0x00, 0x08, 0x00, 0x03, 0x00, 0x06, 0x00, 0x00, 0x00,
     ];
 
-    let expected = NsidMessage {
-        header: NsidHeader {
+    let expected = NsIdMessage {
+        header: NsIdHeader {
             family: AddressFamily::Unspec,
         },
-        attributes: vec![NsidAttribute::Fd(6)],
+        attributes: vec![NsIdAttribute::Fd(6)],
     };
 
-    assert_eq!(expected, NsidMessage::parse(&raw).unwrap());
+    assert_eq!(expected, NsIdMessage::parse(&raw).unwrap());
 
     let mut buf = Vec::new();
 
@@ -68,14 +68,14 @@ fn test_ip_netns_query_target_ns_id() {
         0x00, 0x00, 0x00, 0x00, 0x08, 0x00, 0x04, 0x00, 0x63, 0x00, 0x00, 0x00,
     ];
 
-    let expected = NsidMessage {
-        header: NsidHeader {
+    let expected = NsIdMessage {
+        header: NsIdHeader {
             family: AddressFamily::Unspec,
         },
-        attributes: vec![NsidAttribute::TargetNsid(99)],
+        attributes: vec![NsIdAttribute::TargetNsId(99)],
     };
 
-    assert_eq!(expected, NsidMessage::parse(&raw).unwrap());
+    assert_eq!(expected, NsIdMessage::parse(&raw).unwrap());
 
     let mut buf = Vec::new();
 

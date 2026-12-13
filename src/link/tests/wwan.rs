@@ -102,7 +102,7 @@ fn test_parsing_link_wwan_show() {
             LinkAttribute::TxQueueLen(1000),
             LinkAttribute::OperState(State::Down),
             LinkAttribute::Mode(LinkMode::Default),
-            LinkAttribute::NetnsImmutable(false),
+            LinkAttribute::NetNsImmutable(false),
             LinkAttribute::Mtu(1500),
             LinkAttribute::MinMtu(68),
             LinkAttribute::MaxMtu(65535),
