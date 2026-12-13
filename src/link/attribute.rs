@@ -102,6 +102,7 @@ const IFLA_MAX_PACING_OFFLOAD_HORIZON: u16 = 66;
 const IFLA_NETNS_IMMUTABLE: u16 = 67;
 const IFLA_HEADROOM: u16 = 68;
 const IFLA_TAILROOM: u16 = 69;
+const IFLA_PACING_OFFLOAD: u16 = 70;
 
 #[derive(Debug, PartialEq, Eq, Clone)]
 #[non_exhaustive]
@@ -185,6 +186,8 @@ pub enum LinkAttribute {
     MaxPacingOffloadHorizon(u64),
     Headroom(u16),
     Tailroom(u16),
+    /// Whether EDT pacing offload is enabled.
+    PacingOffload(bool),
     DevlinkPort(Vec<DevlinkPort>),
     DpllPin(Vec<DpllPin>),
     Other(DefaultNla),
@@ -228,6 +231,8 @@ impl Nla for LinkAttribute {
             }
 
             Self::NetnsImmutable(val) => out.push(u8::from(*val)),
+
+            Self::PacingOffload(value) => append_u32(out, u32::from(*value)),
 
             Self::MaxPacingOffloadHorizon(value) => {
                 if *value <= u32::MAX as u64 {
@@ -370,6 +375,7 @@ impl Nla for LinkAttribute {
             Self::MaxPacingOffloadHorizon(_) => IFLA_MAX_PACING_OFFLOAD_HORIZON,
             Self::Headroom(_) => IFLA_HEADROOM,
             Self::Tailroom(_) => IFLA_TAILROOM,
+            Self::PacingOffload(_) => IFLA_PACING_OFFLOAD,
             Self::DevlinkPort(_) => IFLA_DEVLINK_PORT | NLA_F_NESTED,
             Self::DpllPin(_) => IFLA_DPLL_PIN | NLA_F_NESTED,
             Self::Other(attr) => attr.kind(),
@@ -714,6 +720,11 @@ impl<'a> ParseableParametrized<NlaBuffer<'a>, AddressFamily> for LinkAttribute {
             ),
             IFLA_TAILROOM => Self::Tailroom(
                 parse_u16(payload).context("invalid IFLA_TAILROOM value")?,
+            ),
+            IFLA_PACING_OFFLOAD => Self::PacingOffload(
+                parse_u32(payload)
+                    .context("invalid IFLA_PACING_OFFLOAD value")?
+                    != 0,
             ),
             IFLA_DEVLINK_PORT => {
                 let err = "invalid IFLA_DEVLINK_PORT value";
