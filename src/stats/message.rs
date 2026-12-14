@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 use netlink_packet_core::{
     DecodeError, EmitWriter, Emitable, EncodeError, ErrorContext, NlasIterator,
-    Parseable, ParseableParametrized,
+    ParseableParametrized,
 };
 
 use crate::stats::{header::STATS_HEADER_LEN, StatsAttribute, StatsHeader};
@@ -43,12 +43,6 @@ impl ParseableParametrized<[u8], StatsMessageType> for StatsMessage {
             );
         }
         Ok(Self { header, attributes })
-    }
-}
-
-impl Parseable<[u8]> for StatsMessage {
-    fn parse(buf: &[u8]) -> Result<Self, DecodeError> {
-        Self::parse_with_param(buf, StatsMessageType::NewStats)
     }
 }
 
