@@ -4,6 +4,7 @@ mod af_spec;
 mod attribute;
 mod bond;
 mod bridge;
+mod get_filters;
 mod header;
 mod message;
 mod offload;
@@ -19,8 +20,9 @@ pub use self::{
     bridge::{
         BridgeMcastStats, BridgeStpXstats, BridgeVlanXstats, BridgeXstat,
     },
+    get_filters::StatsGetFilter,
     header::{StatsFilterMask, StatsHeader},
-    message::StatsMessage,
+    message::{StatsMessage, StatsMessageType},
     offload::{HwStats64, HwStatsInfo, OffloadXstat},
     xstats::LinkXstatGroup,
 };
