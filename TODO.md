@@ -13,18 +13,6 @@
 - Add exact parse/emit tests using real nlmon captures for pfifo (scalar
   options) and HTB (nested options).
 
-### Decode WEXT association event data from the IE offset
-- `WirelessEvent` treats `IW_EV_LCP_LEN` as the complete header for
-  `IWEVASSOCREQIE` and `IWEVASSOCRESPIE`. Those events use an `iw_point`
-  header, so the actual IE stream starts after the type-specific padding.
-- On a 64-bit capture, IEs start at byte 16 rather than byte 8. The current
-  parser includes the `iw_point` length and flags in `AssociateRequest` /
-  `AssociateResponse`, and emission writes an empty `iw_point` header before
-  supplied IEs.
-- Update both offsets and the emitted `iw_point.length`/padding. Correct the
-  existing real nlmon tests to compare the actual IE bytes and full wire
-  packet.
-
 ### Make stats parsing message-type aware and support `RTM_SETSTATS`
 - `RTM_NEWSTATS` responses and `RTM_GETSTATS` requests use different
   top-level attribute namespaces. In a GET request, attribute type 1 is
