@@ -6,7 +6,8 @@ use netlink_packet_core::{
 };
 
 use super::{
-    TcOption, TcRateEstimator, TcStab, TcStats, TcStats2, TcXstats, VecTcOption,
+    options::has_typed_options, TcOption, TcRateEstimator, TcStab, TcStats,
+    TcStats2, TcXstats, VecTcOption,
 };
 
 const TCA_KIND: u16 = 1;
@@ -104,13 +105,25 @@ impl<'a> ParseableParametrized<NlaBuffer<'a>, &str> for TcAttribute {
             TCA_KIND => TcAttribute::Kind(
                 parse_string(payload).context("invalid TCA_KIND")?,
             ),
-            TCA_OPTIONS => TcAttribute::Options(
-                VecTcOption::parse_with_param(buf, kind)
-                    .with_context(|| {
-                        format!("Invalid TCA_OPTIONS for kind: {kind}")
-                    })?
-                    .0,
-            ),
+            TCA_OPTIONS => {
+                if has_typed_options(kind) {
+                    TcAttribute::Options(
+                        VecTcOption::parse_with_param(buf, kind)
+                            .with_context(|| {
+                                format!("Invalid TCA_OPTIONS for kind: {kind}")
+                            })?
+                            .0,
+                    )
+                } else {
+                    // Unknown qdisc/class options may be either a scalar
+                    // struct or a nested attribute set. Keep the complete
+                    // TCA_OPTIONS NLA so emission cannot wrap it in another
+                    // TCA_OPTIONS header.
+                    TcAttribute::Other(DefaultNla::parse(buf).with_context(
+                        || format!("Invalid TCA_OPTIONS for kind: {kind}"),
+                    )?)
+                }
+            }
             TCA_STATS => TcAttribute::Stats(
                 TcStats::parse(payload).context("failed to parse TCA_STATS")?,
             ),
