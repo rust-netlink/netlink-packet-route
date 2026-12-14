@@ -106,6 +106,17 @@ fn test_netkit_policy_display() {
 }
 
 #[test]
+fn test_netkit_policy_wire_values() {
+    assert_eq!(u32::from(NetkitPolicy::Pass), 0);
+    assert_eq!(u32::from(NetkitPolicy::Drop), 2);
+    assert_eq!(u32::from(NetkitPolicy::Redirect), 7);
+    assert_eq!(NetkitPolicy::from(0), NetkitPolicy::Pass);
+    assert_eq!(NetkitPolicy::from(2), NetkitPolicy::Drop);
+    assert_eq!(NetkitPolicy::from(7), NetkitPolicy::Redirect);
+    assert_eq!(NetkitPolicy::from(42), NetkitPolicy::Other(42));
+}
+
+#[test]
 fn test_netkit_policy_from_str() {
     use std::str::FromStr;
     assert_eq!(NetkitPolicy::Pass, "forward".parse().unwrap());

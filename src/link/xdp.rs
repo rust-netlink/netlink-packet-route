@@ -55,7 +55,7 @@ pub enum LinkXdp {
     DrvProgId(u32),
     SkbProgId(u32),
     HwProgId(u32),
-    ExpectedFd(u32),
+    ExpectedFd(RawFd),
     Other(DefaultNla),
 }
 
@@ -69,7 +69,7 @@ impl Nla for LinkXdp {
             Self::DrvProgId(ref value) => append_u32(out, *value),
             Self::SkbProgId(ref value) => append_u32(out, *value),
             Self::HwProgId(ref value) => append_u32(out, *value),
-            Self::ExpectedFd(ref value) => append_u32(out, *value),
+            Self::ExpectedFd(ref value) => append_i32(out, *value),
             Self::Other(ref nla) => append_bytes(out, nla.value()),
         }
         Ok(())
@@ -118,7 +118,8 @@ impl<'a> Parseable<NlaBuffer<'a>> for LinkXdp {
                 parse_u32(payload).context("invalid IFLA_XDP_PROG_ID value")?,
             ),
             IFLA_XDP_EXPECTED_FD => Self::ExpectedFd(
-                parse_u32(payload).context("invalid IFLA_XDP_PROG_ID value")?,
+                parse_i32(payload)
+                    .context("invalid IFLA_XDP_EXPECTED_FD value")?,
             ),
             _ => Self::Other(DefaultNla::parse(nla).with_context(|| {
                 format!("unknown NLA type {}", nla.kind_bare())

@@ -95,6 +95,7 @@ impl From<u32> for NetkitPolicy {
         match value {
             NETKIT_PASS => NetkitPolicy::Pass,
             NETKIT_DROP => NetkitPolicy::Drop,
+            NETKIT_REDIRECT => NetkitPolicy::Redirect,
             _ => NetkitPolicy::Other(value),
         }
     }

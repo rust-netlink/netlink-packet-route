@@ -172,3 +172,16 @@ fn xdp_flags_preserve_unknown_bits() {
     parsed.emit(&mut emitted).unwrap();
     assert_eq!(emitted, raw);
 }
+
+#[test]
+fn xdp_expected_fd_negative_round_trip() {
+    // IFLA_XDP_EXPECTED_FD is an NLA_S32, so -1 is a valid value.
+    let raw = [0x08, 0x00, 0x08, 0x00, 0xff, 0xff, 0xff, 0xff];
+    let buffer = NlaBuffer::new(&raw).unwrap();
+    let parsed = LinkXdp::parse(&buffer).unwrap();
+    assert_eq!(parsed, LinkXdp::ExpectedFd(-1));
+
+    let mut emitted = Vec::new();
+    parsed.emit(&mut emitted).unwrap();
+    assert_eq!(emitted, raw);
+}

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-use std::net::{IpAddr, Ipv4Addr};
+use std::net::Ipv4Addr;
 
 use netlink_packet_core::{Emitable, Parseable};
 
@@ -64,8 +64,8 @@ fn test_parsing_link_amt_gateway() {
                 InfoAmt::RelayPort(2268),
                 InfoAmt::GatewayPort(2268),
                 InfoAmt::Link(3),
-                InfoAmt::LocalIp(IpAddr::V4(Ipv4Addr::new(10, 0, 0, 1))),
-                InfoAmt::DiscoveryIp(IpAddr::V4(Ipv4Addr::new(10, 0, 0, 2))),
+                InfoAmt::LocalIp(Ipv4Addr::new(10, 0, 0, 1)),
+                InfoAmt::DiscoveryIp(Ipv4Addr::new(10, 0, 0, 2)),
                 InfoAmt::MaxTunnels(128),
             ])),
         ])],
@@ -124,7 +124,7 @@ fn test_parsing_link_amt_relay() {
                 InfoAmt::Mode(AmtMode::Relay),
                 InfoAmt::RelayPort(2268),
                 InfoAmt::Link(5),
-                InfoAmt::LocalIp(IpAddr::V4(Ipv4Addr::new(10, 0, 0, 2))),
+                InfoAmt::LocalIp(Ipv4Addr::new(10, 0, 0, 2)),
             ])),
         ])],
     };
@@ -188,4 +188,19 @@ fn test_parsing_link_amt_minimal() {
     expected.emit(&mut buf).unwrap();
 
     assert_eq!(buf, raw);
+}
+
+#[test]
+fn test_amt_rejects_ipv6_addresses() {
+    use netlink_packet_core::NlaBuffer;
+
+    // IFLA_AMT_LOCAL_IP with a 16-byte IPv6 address. The kernel only accepts
+    // 4-byte IPv4 addresses for the AMT address attributes.
+    let raw = [
+        0x14, 0x00, // length 20
+        0x05, 0x00, // type 5 = IFLA_AMT_LOCAL_IP
+        0x20, 0x01, 0x0d, 0xb8, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+        0x00, 0x00, 0x00, 0x01,
+    ];
+    assert!(InfoAmt::parse(&NlaBuffer::new(&raw).unwrap()).is_err());
 }

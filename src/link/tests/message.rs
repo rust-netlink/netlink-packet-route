@@ -372,3 +372,41 @@ fn link_layer_type_unknown_value_round_trip() {
     header.emit(&mut emitted).unwrap();
     assert_eq!(emitted, raw);
 }
+
+#[test]
+fn link_proto_down_reason_is_nested() {
+    use netlink_packet_core::NLA_F_NESTED;
+
+    use crate::link::LinkProtocolDownReason;
+
+    let attr = LinkAttribute::ProtoDownReason(vec![
+        LinkProtocolDownReason::Value(1),
+        LinkProtocolDownReason::Mask(2),
+    ]);
+    assert_eq!(attr.kind(), 55 | NLA_F_NESTED);
+
+    let mut raw = Vec::new();
+    attr.emit(&mut raw).unwrap();
+    assert_eq!(u16::from_ne_bytes([raw[2], raw[3]]), 55 | NLA_F_NESTED);
+}
+
+#[test]
+fn link_proto_info_nested_flag_depends_on_family() {
+    use netlink_packet_core::NLA_F_NESTED;
+
+    let inet6 = LinkAttribute::ProtoInfoInet6(vec![]);
+    assert_eq!(inet6.kind(), 12);
+    let mut raw = Vec::new();
+    inet6.emit(&mut raw).unwrap();
+    assert_eq!(
+        u16::from_ne_bytes([raw[2], raw[3]]),
+        12,
+        "the IPv6 IFLA_PROTINFO dump path uses nla_nest_start_noflag()"
+    );
+
+    let bridge = LinkAttribute::ProtoInfoBridge(vec![]);
+    assert_eq!(bridge.kind(), 12 | NLA_F_NESTED);
+    let mut raw = Vec::new();
+    bridge.emit(&mut raw).unwrap();
+    assert_eq!(u16::from_ne_bytes([raw[2], raw[3]]), 12 | NLA_F_NESTED);
+}
