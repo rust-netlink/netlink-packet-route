@@ -408,4 +408,26 @@ mod tests {
         ];
         assert!(parse_multipath_next_hops(&buf, params()).is_err());
     }
+
+    #[test]
+    fn multipath_rejects_malformed_mpls_label_stack() {
+        for payload_len in [0usize, 1, 2, 3, 5, 6, 7] {
+            let mut buf = vec![
+                16, 0, // next-hop length
+                0, 0, // flags, hops
+                1, 0, 0, 0, // interface index
+            ];
+            buf.extend_from_slice(&((4 + payload_len) as u16).to_ne_bytes());
+            buf.extend_from_slice(&19u16.to_ne_bytes()); // RTA_NEWDST
+            buf.resize(buf.len() + payload_len, 0);
+            buf.resize(8 + ((4 + payload_len + 3) & !3), 0);
+            let len = buf.len() as u16;
+            buf[0..2].copy_from_slice(&len.to_ne_bytes());
+
+            assert!(
+                parse_multipath_next_hops(&buf, params()).is_err(),
+                "accepted RTA_NEWDST payload of {payload_len} bytes"
+            );
+        }
+    }
 }

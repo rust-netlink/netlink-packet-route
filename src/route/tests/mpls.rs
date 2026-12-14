@@ -4,7 +4,7 @@ use std::{
     str::FromStr,
 };
 
-use netlink_packet_core::{Emitable, Parseable};
+use netlink_packet_core::{Emitable, Parseable, ParseableParametrized};
 
 use crate::{
     route::{
@@ -357,4 +357,44 @@ fn test_mpls_ttl_propagate() {
     expected.emit(&mut buf).unwrap();
 
     assert_eq!(buf, raw);
+}
+
+#[test]
+fn test_reject_malformed_route_mpls_label_stack() {
+    use netlink_packet_core::NlaBuffer;
+
+    for payload_len in [0usize, 1, 2, 3, 5, 6, 7] {
+        let mut raw = Vec::new();
+        raw.extend_from_slice(&((4 + payload_len) as u16).to_ne_bytes());
+        raw.extend_from_slice(&19u16.to_ne_bytes()); // RTA_NEWDST
+        raw.resize(raw.len() + payload_len, 0);
+        raw.resize((raw.len() + 3) & !3, 0);
+
+        let nla = NlaBuffer::new(&raw).unwrap();
+        assert!(
+            RouteAttribute::parse_with_param(
+                &nla,
+                (
+                    AddressFamily::Mpls,
+                    RouteType::Unicast,
+                    RouteLwEncapType::None,
+                ),
+            )
+            .is_err(),
+            "accepted RTA_NEWDST payload of {payload_len} bytes"
+        );
+    }
+}
+
+#[test]
+fn test_reject_malformed_mpls_iptunnel_label_stack() {
+    use netlink_packet_core::NlaBuffer;
+
+    let raw = vec![
+        0x06, 0x00, 0x01,
+        0x00, // len 6, MPLS_IPTUNNEL_DST, 2-byte payload
+        0x00, 0x00, 0x00, 0x00, // payload + NLA padding
+    ];
+    let nla = NlaBuffer::new(&raw).unwrap();
+    assert!(crate::route::mpls::RouteMplsIpTunnel::parse(&nla).is_err());
 }

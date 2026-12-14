@@ -151,13 +151,18 @@ pub(crate) struct VecMplsLabel(pub(crate) Vec<MplsLabel>);
 
 impl VecMplsLabel {
     pub(crate) fn parse(payload: &[u8]) -> Result<Self, DecodeError> {
-        let mut labels = vec![];
-        let mut i: usize = 0;
-        while i + 4 <= payload.len() {
-            labels.push(MplsLabel::parse(&payload[i..i + 4])?);
-            i += 4;
+        if payload.is_empty() || payload.len() % 4 != 0 {
+            return Err(DecodeError::from(format!(
+                "Invalid MPLS label stack length {}, expecting a nonzero \
+                 multiple of 4 bytes",
+                payload.len()
+            )));
         }
-        Ok(Self(labels))
+        payload
+            .chunks_exact(4)
+            .map(MplsLabel::parse)
+            .collect::<Result<Vec<_>, _>>()
+            .map(Self)
     }
 }
 

@@ -67,13 +67,6 @@
 - The kernel requires `AF_INET6` and an exact 16-byte `struct in6_addr` for
   `IFAL_ADDRESS`. Use `Ipv6Addr`, or reject IPv4 in both parsing and emission.
 
-### Reject malformed MPLS label stacks
-- `VecMplsLabel::parse` consumes complete four-byte labels and silently drops
-  any trailing 1-3 bytes. This affects `RTA_NEWDST` and
-  `MPLS_IPTUNNEL_DST`.
-- Return a decode error unless the payload length is a nonzero multiple of
-  four. Add invalid-length tests for route and multipath attributes.
-
 ### Complete typed coverage for current kernel UAPI
 - Address: add `IFA_MC_USERS` as a `u32` attribute and
   `IFA_F_GLOBAL` (`0x1000`) as an `AddressFlags` constant.
