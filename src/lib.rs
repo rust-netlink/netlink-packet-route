@@ -66,6 +66,7 @@ pub mod stats;
 #[cfg(feature = "tc")]
 pub mod tc;
 
+mod er_span;
 mod message;
 mod scope;
 #[cfg(all(test, feature = "link"))]
@@ -106,7 +107,8 @@ pub use netlink_packet_core::{DefaultMessage, EthernetProtocol};
 )))]
 pub use self::address_family_fallback::AddressFamily;
 pub use self::{
-    ip::IpProtocol, message::RouteNetlinkMessage, scope::AddressScope,
+    er_span::ErSpanDir, ip::IpProtocol, message::RouteNetlinkMessage,
+    scope::AddressScope,
 };
 
 #[cfg(all(test, has_message_family))]
