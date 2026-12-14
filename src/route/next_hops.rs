@@ -293,7 +293,7 @@ impl Emitable for RouteNextHop {
     fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         let start = out.len();
         let header_end = start + size_of::<RouteNextHopBuffer>();
-        out.append_zeroed(header_end - start);
+        out.append_zeroed(header_end - start)?;
         self.attributes.emit_nested(out)?;
         let length = out.len() - start;
         let length = u16::try_from(length).map_err(|_| {
