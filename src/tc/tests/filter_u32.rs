@@ -5,6 +5,7 @@ use netlink_packet_core::{Emitable, Nla, NlaBuffer, Parseable};
 
 use crate::{
     tc::{
+        attribute::VecTcAttribute,
         filters::{TcU32SelectorBuffer, TcU32SelectorFlags},
         TcActionType, TcAttribute, TcFilterFlags, TcFilterU32Option, TcHandle,
         TcHeader, TcMessage, TcOption, TcPolice, TcPoliceOption, TcRateSpec,
@@ -110,6 +111,20 @@ fn test_get_filter_u32() {
     expected.emit(&mut buf).unwrap();
 
     assert_eq!(buf, raw);
+
+    // The same captured TLAs with TCA_OPTIONS moved before TCA_KIND. Options
+    // must still be decoded as u32 options, and the original order must be
+    // preserved.
+    let mut reordered = raw[36..].to_vec();
+    reordered.extend_from_slice(&raw[20..36]);
+    let parsed = VecTcAttribute::parse(&reordered).unwrap();
+    let mut expected_reordered = expected.attributes.clone();
+    expected_reordered.rotate_right(1);
+    assert_eq!(parsed.0, expected_reordered);
+
+    let mut reordered_buf = Vec::new();
+    parsed.0.as_slice().emit(&mut reordered_buf).unwrap();
+    assert_eq!(reordered_buf, reordered);
 }
 
 // Verify that [`TcU32Selector`] fails to parse a buffer with an

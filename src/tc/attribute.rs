@@ -174,16 +174,23 @@ pub(crate) struct VecTcAttribute(pub(crate) Vec<TcAttribute>);
 
 impl Parseable<[u8]> for VecTcAttribute {
     fn parse(buf: &[u8]) -> Result<Self, DecodeError> {
-        let mut attributes = vec![];
+        // TCA_OPTIONS decoding depends on TCA_KIND, but the kernel does not
+        // guarantee that TCA_KIND is the first attribute. Pre-scan the
+        // top-level attributes for the kind and then parse everything in the
+        // original order.
         let mut kind = String::new();
-
         for nla_buf in NlasIterator::new(buf)? {
-            let attribute =
-                TcAttribute::parse_with_param(&nla_buf, kind.as_str())?;
-            if let TcAttribute::Kind(s) = &attribute {
-                kind = s.to_string();
+            if nla_buf.kind_bare() == TCA_KIND {
+                kind = parse_string(nla_buf.value())
+                    .context("invalid TCA_KIND")?
+                    .to_string();
             }
-            attributes.push(attribute)
+        }
+
+        let mut attributes = vec![];
+        for nla_buf in NlasIterator::new(buf)? {
+            attributes
+                .push(TcAttribute::parse_with_param(&nla_buf, kind.as_str())?);
         }
         Ok(Self(attributes))
     }

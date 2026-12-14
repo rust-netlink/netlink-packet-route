@@ -13,14 +13,6 @@
 - Add exact parse/emit tests using real nlmon captures for pfifo (scalar
   options) and HTB (nested options).
 
-### Parse `TCA_KIND` before kind-dependent TC attributes
-- `VecTcAttribute::parse` starts with an empty kind and updates it only after
-  parsing each TLV. A valid message with `TCA_OPTIONS` before `TCA_KIND`
-  therefore loses typed option decoding.
-- Pre-scan the top-level TLAs for `TCA_KIND` before parsing options while
-  preserving the original attribute order. Cover this by reordering TLAs from
-  a real u32 or flower capture.
-
 ### Decode WEXT association event data from the IE offset
 - `WirelessEvent` treats `IW_EV_LCP_LEN` as the complete header for
   `IWEVASSOCREQIE` and `IWEVASSOCRESPIE`. Those events use an `iw_point`
