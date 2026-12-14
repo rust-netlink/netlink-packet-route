@@ -24,7 +24,7 @@ use netlink_packet_route::{
         RouteMetric, RouteMetricFeatures, RouteMfcStats,
     },
     rule::RuleAttribute,
-    stats::Bond3AdStats,
+    stats::{Bond3AdStats, StatsGetFilter},
     tc::{
         TcActionMirror, TcActionMirrorOption, TcActionNat, TcActionNatOption,
         TcActionTunnelKey, TcActionTunnelKeyOption, TcFilterBpf, TcFilterFlags,
@@ -45,6 +45,7 @@ fn public_values_are_constructible() {
     let _: Inet6CacheInfo = Default::default();
     let _: LinkPhysId = Default::default();
     let _: NsIdMessage = Default::default();
+    let _ = StatsGetFilter::LinkXstatsPort(0);
 
     let _: BridgeCfmMepCreate = Default::default();
     let _: BridgeCfmMepConfig = Default::default();

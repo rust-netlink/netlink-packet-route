@@ -18,7 +18,7 @@ use super::attribute::{
 pub enum StatsGetFilter {
     Link64(u32),
     LinkXstats(u32),
-    LinkXstatsSlave(u32),
+    LinkXstatsPort(u32),
     LinkOffloadXstats(u32),
     AfSpec(u32),
     Other(DefaultNla),
@@ -29,7 +29,7 @@ impl Nla for StatsGetFilter {
         match self {
             Self::Link64(v)
             | Self::LinkXstats(v)
-            | Self::LinkXstatsSlave(v)
+            | Self::LinkXstatsPort(v)
             | Self::LinkOffloadXstats(v)
             | Self::AfSpec(v) => append_u32(out, *v),
             Self::Other(v) => append_bytes(out, v.value()),
@@ -41,7 +41,7 @@ impl Nla for StatsGetFilter {
         match self {
             Self::Link64(_) => IFLA_STATS_LINK_64,
             Self::LinkXstats(_) => IFLA_STATS_LINK_XSTATS,
-            Self::LinkXstatsSlave(_) => IFLA_STATS_LINK_XSTATS_SLAVE,
+            Self::LinkXstatsPort(_) => IFLA_STATS_LINK_XSTATS_SLAVE,
             Self::LinkOffloadXstats(_) => IFLA_STATS_LINK_OFFLOAD_XSTATS,
             Self::AfSpec(_) => IFLA_STATS_AF_SPEC,
             Self::Other(v) => v.kind(),
@@ -59,9 +59,9 @@ impl<'a> Parseable<NlaBuffer<'a>> for StatsGetFilter {
             IFLA_STATS_LINK_XSTATS => Self::LinkXstats(
                 parse_u32(payload).context("invalid stats xstats filter")?,
             ),
-            IFLA_STATS_LINK_XSTATS_SLAVE => Self::LinkXstatsSlave(
+            IFLA_STATS_LINK_XSTATS_SLAVE => Self::LinkXstatsPort(
                 parse_u32(payload)
-                    .context("invalid stats xstats slave filter")?,
+                    .context("invalid stats xstats port filter")?,
             ),
             IFLA_STATS_LINK_OFFLOAD_XSTATS => Self::LinkOffloadXstats(
                 parse_u32(payload)
