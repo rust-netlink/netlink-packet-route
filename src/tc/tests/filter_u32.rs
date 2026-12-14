@@ -68,7 +68,6 @@ fn test_get_filter_u32() {
                 TcOption::U32(TcFilterU32Option::Selector(TcU32Selector {
                     flags: TcU32SelectorFlags::Terminal,
                     offshift: 0,
-                    nkeys: 2,
                     offmask: 0,
                     off: 0,
                     offoff: 0,
@@ -150,10 +149,9 @@ fn test_tcu32_selector_invalid_nkeys() {
 }
 
 #[test]
-fn test_tcu32_selector_emit_rejects_nkeys_mismatch() {
+fn test_tcu32_selector_emit_rejects_too_many_keys() {
     let selector = TcU32Selector {
-        nkeys: 0,
-        keys: vec![TcU32Key::default()],
+        keys: vec![TcU32Key::default(); usize::from(u8::MAX) + 1],
         ..Default::default()
     };
 

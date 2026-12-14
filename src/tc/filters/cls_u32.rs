@@ -165,7 +165,6 @@ impl<'a> Parseable<NlaBuffer<'a>> for TcFilterU32Option {
 pub struct TcU32Selector {
     pub flags: TcU32SelectorFlags,
     pub offshift: u8,
-    pub nkeys: u8,
     pub offmask: u16,
     pub off: u16,
     pub offoff: i16,
@@ -225,12 +224,24 @@ impl TcU32SelectorBuffer {
     }
 }
 
-impl From<&TcU32Selector> for TcU32SelectorBuffer {
-    fn from(selector: &TcU32Selector) -> Self {
-        Self {
+impl TryFrom<&TcU32Selector> for TcU32SelectorBuffer {
+    type Error = EncodeError;
+
+    fn try_from(selector: &TcU32Selector) -> Result<Self, Self::Error> {
+        let nkeys = u8::try_from(selector.keys.len()).map_err(|_| {
+            EncodeError::new(
+                EncodeErrorKind::InvalidValue,
+                format!(
+                    "TC u32 selector has {} keys, maximum is {}",
+                    selector.keys.len(),
+                    u8::MAX
+                ),
+            )
+        })?;
+        Ok(Self {
             flags: selector.flags.bits(),
             offshift: selector.offshift,
-            nkeys: selector.nkeys,
+            nkeys,
             _pad: 0,
             // `offmask` is `__be16` and `hmask` is `__be32` in
             // `struct tc_u32_sel`.
@@ -239,24 +250,13 @@ impl From<&TcU32Selector> for TcU32SelectorBuffer {
             offoff: selector.offoff,
             hoff: selector.hoff,
             hmask: selector.hmask.to_be(),
-        }
+        })
     }
 }
 
 impl Emitable for TcU32Selector {
     fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
-        if usize::from(self.nkeys) != self.keys.len() {
-            return Err(EncodeError::new(
-                EncodeErrorKind::InvalidValue,
-                format!(
-                    "TC u32 selector nkeys {} does not match the number of \
-                     keys {}",
-                    self.nkeys,
-                    self.keys.len()
-                ),
-            ));
-        }
-        let raw = TcU32SelectorBuffer::from(self);
+        let raw = TcU32SelectorBuffer::try_from(self)?;
         append_bytes(out, raw.as_bytes());
         for k in &self.keys {
             k.emit_nested(out)?;
@@ -285,7 +285,6 @@ impl TcU32Selector {
         Ok(Self {
             flags: TcU32SelectorFlags::from_bits_retain(raw.flags),
             offshift: raw.offshift,
-            nkeys,
             offmask: u16::from_be(raw.offmask),
             off: raw.off,
             offoff: raw.offoff,
