@@ -9,3 +9,8 @@ fn test_current_kernel_protocol_values() {
     assert_eq!(u8::from(RouteProtocol::Ovn), 84);
     assert_eq!(u8::from(RouteProtocol::OpenR), 99);
 }
+
+#[test]
+fn test_route_protocol_display() {
+    assert_eq!(RouteProtocol::Dhcp.to_string(), "dhcp");
+}
