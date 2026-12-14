@@ -27,6 +27,8 @@ mod route_flags;
 #[cfg(test)]
 mod route_get;
 #[cfg(test)]
+mod route_protocol;
+#[cfg(test)]
 mod rpl;
 #[cfg(test)]
 mod seg6;
