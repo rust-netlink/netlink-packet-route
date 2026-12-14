@@ -2,17 +2,6 @@
 
 ## Before tagging 1.0.0
 
-### Preserve unsupported TC options without re-wrapping `TCA_OPTIONS`
-- For an unsupported qdisc or class kind, parsing stores the complete outer
-  `TCA_OPTIONS` NLA in `TcOption::Other`. Emission then writes that NLA as a
-  child of another `TCA_OPTIONS`, adding a second header and corrupting the
-  packet.
-- This affects common kinds such as HTB, netem, sfq, pfifo and bfifo. The
-  replacement needs to preserve both scalar option payloads and nested
-  sub-attribute payloads without adding an outer header.
-- Add exact parse/emit tests using real nlmon captures for pfifo (scalar
-  options) and HTB (nested options).
-
 ### Make stats parsing message-type aware and support `RTM_SETSTATS`
 - `RTM_NEWSTATS` responses and `RTM_GETSTATS` requests use different
   top-level attribute namespaces. In a GET request, attribute type 1 is

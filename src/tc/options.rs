@@ -94,6 +94,18 @@ impl<'a> ParseableParametrized<NlaBuffer<'a>, &str> for TcOption {
     }
 }
 
+pub(crate) fn has_typed_options(kind: &str) -> bool {
+    matches!(
+        kind,
+        TcFilterU32::KIND
+            | TcFilterMatchAll::KIND
+            | TcFilterFlower::KIND
+            | TcQdiscIngress::KIND
+            | TcQdiscFqCodel::KIND
+            | TcFilterBpf::KIND
+    )
+}
+
 pub(crate) struct VecTcOption(pub(crate) Vec<TcOption>);
 
 impl<'a> ParseableParametrized<NlaBuffer<'a>, &str> for VecTcOption {
@@ -101,35 +113,21 @@ impl<'a> ParseableParametrized<NlaBuffer<'a>, &str> for VecTcOption {
         buf: &NlaBuffer<'a>,
         kind: &str,
     ) -> Result<VecTcOption, DecodeError> {
-        Ok(match kind {
-            TcFilterU32::KIND
-            | TcFilterMatchAll::KIND
-            | TcFilterFlower::KIND
-            | TcQdiscIngress::KIND
-            | TcQdiscFqCodel::KIND
-            | TcFilterBpf::KIND => {
-                let mut nlas = vec![];
-                for nla in buf.nlas().with_context(|| {
-                    format!("Invalid TCA_OPTIONS for kind: {kind}")
-                })? {
-                    nlas.push(
-                        TcOption::parse_with_param(&nla, kind).with_context(
-                            || {
-                                format!(
-                                    "Failed to parse TCA_OPTIONS for kind: \
-                                     {kind}",
-                                )
-                            },
-                        )?,
-                    )
-                }
-                Self(nlas)
-            }
-            // Kernel has no guide line or code indicate the scheduler
-            // should place a nla_nest here. The `sfq` qdisc kernel code is
-            // using single NLA instead nested ones. Hence we are storing
-            // unknown Nla as Vec with single item.
-            _ => Self(vec![TcOption::Other(DefaultNla::parse(buf)?)]),
-        })
+        if !has_typed_options(kind) {
+            return Err(DecodeError::from(format!(
+                "TCA_OPTIONS for kind {kind} is not a nested attribute"
+            )));
+        }
+
+        let mut nlas = vec![];
+        for nla in buf
+            .nlas()
+            .with_context(|| format!("Invalid TCA_OPTIONS for kind: {kind}"))?
+        {
+            nlas.push(TcOption::parse_with_param(&nla, kind).with_context(
+                || format!("Failed to parse TCA_OPTIONS for kind: {kind}",),
+            )?)
+        }
+        Ok(Self(nlas))
     }
 }
