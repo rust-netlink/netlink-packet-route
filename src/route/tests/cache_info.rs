@@ -110,3 +110,21 @@ fn test_ipv6_route_cache_info() {
 
     assert_eq!(buf, raw);
 }
+
+#[test]
+fn test_route_cache_info_negative_expires_round_trip() {
+    use netlink_packet_core::Emitable;
+
+    // RTA_CACHEINFO.rta_expires is __s32 in the kernel UAPI. Expired routes
+    // are reported with a negative value, which must not be normalized to a
+    // large positive u32.
+    let mut raw = vec![0u8; 32];
+    raw[8..12].copy_from_slice(&(-1i32).to_ne_bytes());
+
+    let cache_info = RouteCacheInfo::parse(&raw).unwrap();
+    assert_eq!(cache_info.expires, -1);
+
+    let mut emitted = Vec::new();
+    cache_info.emit(&mut emitted).unwrap();
+    assert_eq!(emitted, raw);
+}

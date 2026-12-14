@@ -67,13 +67,6 @@
 - The kernel requires `AF_INET6` and an exact 16-byte `struct in6_addr` for
   `IFAL_ADDRESS`. Use `Ipv6Addr`, or reject IPv4 in both parsing and emission.
 
-### Keep `RTA_CACHEINFO.rta_expires` signed
-- The kernel UAPI declares `rta_expires` as `__s32` and deliberately emits
-  negative values for expired routes.
-- `RouteCacheInfo.expires` and its wire buffer currently use `u32`, exposing
-  negative expirations as large positive values. Change them to `i32` and add
-  a negative-expiry capture/round-trip test.
-
 ### Reject malformed MPLS label stacks
 - `VecMplsLabel::parse` consumes complete four-byte labels and silently drops
   any trailing 1-3 bytes. This affects `RTA_NEWDST` and
