@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: MIT
-use std::net::IpAddr;
+use std::net::Ipv4Addr;
 
 use netlink_packet_core::{
-    append_bytes, append_u16_be, append_u32, parse_ip, parse_u16_be, parse_u32,
+    append_bytes, append_u16_be, append_u32, parse_u16_be, parse_u32,
     DecodeError, DefaultNla, EmitWriter, EncodeError, ErrorContext, Nla,
     NlaBuffer, Parseable,
 };
+
+use crate::ip::parse_ipv4_addr;
 
 const IFLA_AMT_MODE: u16 = 1;
 const IFLA_AMT_RELAY_PORT: u16 = 2;
@@ -77,9 +79,9 @@ pub enum InfoAmt {
     RelayPort(u16),
     GatewayPort(u16),
     Link(u32),
-    LocalIp(IpAddr),
-    RemoteIp(IpAddr),
-    DiscoveryIp(IpAddr),
+    LocalIp(Ipv4Addr),
+    RemoteIp(Ipv4Addr),
+    DiscoveryIp(Ipv4Addr),
     MaxTunnels(u32),
     Other(DefaultNla),
 }
@@ -95,10 +97,7 @@ impl Nla for InfoAmt {
                 append_u16_be(out, *value)
             }
             Self::LocalIp(ip) | Self::RemoteIp(ip) | Self::DiscoveryIp(ip) => {
-                match ip {
-                    IpAddr::V4(ipv4) => append_bytes(out, &ipv4.octets()),
-                    IpAddr::V6(ipv6) => append_bytes(out, &ipv6.octets()),
-                }
+                append_bytes(out, &ip.octets())
             }
             Self::Other(nla) => append_bytes(out, nla.value()),
         }
@@ -141,14 +140,15 @@ impl<'a> Parseable<NlaBuffer<'a>> for InfoAmt {
                 parse_u32(payload).context("invalid IFLA_AMT_LINK value")?,
             ),
             IFLA_AMT_LOCAL_IP => Self::LocalIp(
-                parse_ip(payload).context("invalid IFLA_AMT_LOCAL_IP value")?,
+                parse_ipv4_addr(payload)
+                    .context("invalid IFLA_AMT_LOCAL_IP value")?,
             ),
             IFLA_AMT_REMOTE_IP => Self::RemoteIp(
-                parse_ip(payload)
+                parse_ipv4_addr(payload)
                     .context("invalid IFLA_AMT_REMOTE_IP value")?,
             ),
             IFLA_AMT_DISCOVERY_IP => Self::DiscoveryIp(
-                parse_ip(payload)
+                parse_ipv4_addr(payload)
                     .context("invalid IFLA_AMT_DISCOVERY_IP value")?,
             ),
             IFLA_AMT_MAX_TUNNELS => Self::MaxTunnels(

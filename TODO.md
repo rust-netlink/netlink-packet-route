@@ -25,21 +25,6 @@
   existing real nlmon tests to compare the actual IE bytes and full wire
   packet.
 
-### Fix link attribute wire type and value mismatches
-- `NetkitPolicy::from(u32)` does not map `NETKIT_REDIRECT` (7), so a valid
-  redirect policy becomes `Other(7)`.
-- `LinkXdp::ExpectedFd` is modeled as `u32`, but the kernel policy is
-  `NLA_S32`; valid requests can carry `-1`. Use a signed FD and add a negative
-  FD round-trip test.
-- `LinkAttribute::ProtoDownReason` loses `NLA_F_NESTED` during emission.
-  The kernel and iproute2 create it as a nested attribute.
-- `LinkAttribute::ProtoInfoInet6` always adds `NLA_F_NESTED`, while the IPv6
-  dump path uses a bare `IFLA_PROTINFO`. Emit the flag only for the bridge
-  variant.
-- AMT local, remote and discovery addresses are typed as generic `IpAddr`,
-  allowing 16-byte IPv6 values where the kernel requires 4-byte IPv4
-  addresses. Restrict these variants to `Ipv4Addr` or reject IPv6 on emission.
-
 ### Make stats parsing message-type aware and support `RTM_SETSTATS`
 - `RTM_NEWSTATS` responses and `RTM_GETSTATS` requests use different
   top-level attribute namespaces. In a GET request, attribute type 1 is

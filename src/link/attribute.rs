@@ -311,9 +311,8 @@ impl Nla for LinkAttribute {
             Self::PhysSwitchId(_) => IFLA_PHYS_SWITCH_ID,
             #[cfg(feature = "link-info")]
             Self::LinkInfo(_) => IFLA_LINKINFO,
-            Self::ProtoInfoBridge(_) | Self::ProtoInfoInet6(_) => {
-                IFLA_PROTINFO | NLA_F_NESTED
-            }
+            Self::ProtoInfoBridge(_) => IFLA_PROTINFO | NLA_F_NESTED,
+            Self::ProtoInfoInet6(_) => IFLA_PROTINFO,
             Self::ProtoInfoUnknown(attr) => attr.kind(),
             Self::Xdp(_) => IFLA_XDP,
             Self::Event(_) => IFLA_EVENT,
@@ -323,7 +322,7 @@ impl Nla for LinkAttribute {
             Self::CarrierDownCount(_) => IFLA_CARRIER_DOWN_COUNT,
             Self::NewIfIndex(_) => IFLA_NEW_IFINDEX,
             Self::PropList(_) => IFLA_PROP_LIST | NLA_F_NESTED,
-            Self::ProtoDownReason(_) => IFLA_PROTO_DOWN_REASON,
+            Self::ProtoDownReason(_) => IFLA_PROTO_DOWN_REASON | NLA_F_NESTED,
             Self::Address(_) => IFLA_ADDRESS,
             Self::Broadcast(_) => IFLA_BROADCAST,
             Self::PermAddress(_) => IFLA_PERM_ADDRESS,
