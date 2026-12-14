@@ -2,8 +2,8 @@
 use bitflags::bitflags;
 use netlink_packet_core::{
     append_bytes, append_u16, append_u32, parse_u16, parse_u32, DecodeError,
-    DefaultNla, EmitWriter, Emitable, EncodeError, ErrorContext, Nla,
-    NlaBuffer, Parseable, NLA_F_NESTED,
+    DefaultNla, EmitWriter, Emitable, EncodeError, EncodeErrorKind,
+    ErrorContext, Nla, NlaBuffer, Parseable, NLA_F_NESTED,
 };
 
 const IFLA_CAN_BITTIMING: u16 = 1;
@@ -422,9 +422,17 @@ const CAN_BITTIMING_CONST_LEN: usize = 48;
 impl Emitable for CanBitTimingConst {
     fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         let name_bytes = self.name.as_bytes();
-        let name_len = name_bytes.len().min(15);
+        if name_bytes.len() > 15 {
+            return Err(EncodeError::new(
+                EncodeErrorKind::InvalidValue,
+                format!(
+                    "CAN bittiming const name is {} bytes, maximum is 15",
+                    name_bytes.len()
+                ),
+            ));
+        }
         let start = out.len();
-        append_bytes(out, &name_bytes[..name_len]);
+        append_bytes(out, name_bytes);
         out.push(0);
         let padding = start + 16 - out.len();
         out.append_zeroed(padding)?;

@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: MIT
-use netlink_packet_core::{DefaultNla, Emitable, NlaBuffer, Parseable};
+use netlink_packet_core::{
+    DefaultNla, Emitable, EncodeErrorKind, NlaBuffer, Parseable,
+};
 
 use crate::link::{
     link_flag::LinkFlags, CanBitTiming, CanBitTimingConst, CanClock,
@@ -252,4 +254,27 @@ fn test_parsing_link_can_state() {
         InfoCan::parse(&NlaBuffer::new(&raw).unwrap()).unwrap(),
         InfoCan::State(CanState::BusOff)
     );
+}
+
+#[test]
+fn can_bittiming_const_name_must_fit_wire_field() {
+    let attr = CanBitTimingConst {
+        name: "x".repeat(16),
+        ..Default::default()
+    };
+    let mut buf = Vec::new();
+    let error = attr.emit(&mut buf).unwrap_err();
+    assert_eq!(error.kind(), EncodeErrorKind::InvalidValue);
+    assert!(buf.is_empty());
+}
+
+#[test]
+fn can_bittiming_const_name_accepts_maximum_length() {
+    let attr = CanBitTimingConst {
+        name: "x".repeat(15),
+        ..Default::default()
+    };
+    let mut buf = Vec::new();
+    attr.emit(&mut buf).unwrap();
+    assert_eq!(&buf[..16], b"xxxxxxxxxxxxxxx\0");
 }
