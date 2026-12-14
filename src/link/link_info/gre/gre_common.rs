@@ -52,13 +52,19 @@ impl From<u8> for ErSpanDir {
     }
 }
 
-impl From<&ErSpanDir> for u8 {
-    fn from(d: &ErSpanDir) -> Self {
+impl From<ErSpanDir> for u8 {
+    fn from(d: ErSpanDir) -> Self {
         match d {
             ErSpanDir::Ingress => ERSPAN_DIR_INGRESS,
             ErSpanDir::Egress => ERSPAN_DIR_EGRESS,
-            ErSpanDir::Other(v) => *v,
+            ErSpanDir::Other(v) => v,
         }
+    }
+}
+
+impl From<&ErSpanDir> for u8 {
+    fn from(d: &ErSpanDir) -> Self {
+        (*d).into()
     }
 }
 

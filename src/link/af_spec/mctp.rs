@@ -107,8 +107,8 @@ impl From<u8> for MctpPhysBinding {
     }
 }
 
-impl From<&MctpPhysBinding> for u8 {
-    fn from(v: &MctpPhysBinding) -> Self {
+impl From<MctpPhysBinding> for u8 {
+    fn from(v: MctpPhysBinding) -> Self {
         match v {
             MctpPhysBinding::Smbus => MCTP_PHYS_BINDING_SMBUS,
             MctpPhysBinding::PcieVdm => MCTP_PHYS_BINDING_PCIE_VDM,
@@ -120,8 +120,14 @@ impl From<&MctpPhysBinding> for u8 {
             MctpPhysBinding::Pcc => MCTP_PHYS_BINDING_PCC,
             MctpPhysBinding::Ucie => MCTP_PHYS_BINDING_UCIE,
             MctpPhysBinding::Vendor => MCTP_PHYS_BINDING_VENDOR,
-            MctpPhysBinding::Other(b) => *b,
+            MctpPhysBinding::Other(b) => b,
         }
+    }
+}
+
+impl From<&MctpPhysBinding> for u8 {
+    fn from(v: &MctpPhysBinding) -> Self {
+        (*v).into()
     }
 }
 

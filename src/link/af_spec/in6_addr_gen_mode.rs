@@ -30,15 +30,21 @@ impl From<u8> for In6AddrGenMode {
         }
     }
 }
-impl From<&In6AddrGenMode> for u8 {
-    fn from(v: &In6AddrGenMode) -> Self {
+impl From<In6AddrGenMode> for u8 {
+    fn from(v: In6AddrGenMode) -> Self {
         match v {
             In6AddrGenMode::Eui64 => IN6_ADDR_GEN_MODE_EUI64,
             In6AddrGenMode::None => IN6_ADDR_GEN_MODE_NONE,
             In6AddrGenMode::StablePrivacy => IN6_ADDR_GEN_MODE_STABLE_PRIVACY,
             In6AddrGenMode::Random => IN6_ADDR_GEN_MODE_RANDOM,
-            In6AddrGenMode::Other(d) => *d,
+            In6AddrGenMode::Other(d) => d,
         }
+    }
+}
+
+impl From<&In6AddrGenMode> for u8 {
+    fn from(v: &In6AddrGenMode) -> Self {
+        (*v).into()
     }
 }
 
