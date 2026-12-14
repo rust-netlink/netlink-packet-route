@@ -7,9 +7,11 @@ use netlink_packet_route::{
         BridgeCfmCcCcmTx, BridgeCfmCcConfig, BridgeCfmCcPeerMep,
         BridgeCfmCcPeerStatus, BridgeCfmCcRdi, BridgeCfmMepConfig,
         BridgeCfmMepCreate, BridgeCfmMepStatus, BridgeMstEntry,
-        BridgePortState, Inet6CacheInfo, InfoBareUdp, InfoBridge,
-        InfoBridgePort, InfoGtp, InfoIpTunnel, InfoVxlan, IpTunnelFlags,
-        LinkAttribute, LinkExtMask, LinkPhysId, LinkXdp, XdpFlags,
+        BridgePortState, ErSpanDir, GreIoFlags, In6AddrGenMode, Inet6CacheInfo,
+        InfoBareUdp, InfoBridge, InfoBridgePort, InfoGre, InfoGre6, InfoGtp,
+        InfoIpTunnel, InfoVxlan, Ip6TunnelFlags, IpTunnelFlags, LacpState,
+        LinkAttribute, LinkExtMask, LinkPhysId, LinkXdp, MctpPhysBinding,
+        TunnelEncapFlags, XdpFlags,
     },
     neighbour::NeighbourCacheInfo,
     neighbour_table::{
@@ -20,12 +22,13 @@ use netlink_packet_route::{
         RouteAttribute, RouteCacheInfo, RouteErSpanOpt, RouteLwEncapType,
         RouteMetric, RouteMetricFeatures, RouteMfcStats,
     },
+    rule::RuleAttribute,
     stats::Bond3AdStats,
     tc::{
         TcActionMirror, TcActionNat, TcActionTunnelKey, TcFilterBpf,
         TcFilterFlags, TcFilterFlower, TcFilterFlowerOption, TcFilterMatchAll,
         TcFilterMatchAllOption, TcFilterU32, TcFilterU32Option, TcHandle,
-        TcQdiscFqCodel, TcQdiscIngress,
+        TcHeader, TcQdiscFqCodel, TcQdiscIngress,
     },
     EthernetProtocol, IpProtocol, RouteNetlinkMessage,
 };
@@ -86,17 +89,91 @@ fn corrected_api_names_and_types_are_public() {
     let _ = RouteErSpanOpt::Ver(1);
     let _ = Bond3AdStats::LacpduRx(0);
     let _ = RouteAttribute::IpProtocol(IpProtocol::Tcp);
+    let _ = RouteAttribute::FlowLabel(0);
     let _ = LinkXdp::Flags(XdpFlags::SkbMode);
     let _ = RouteMetric::Features(RouteMetricFeatures::Ecn);
     let _ = InfoIpTunnel::Ipv4Flags(IpTunnelFlags::Key);
     let _ = InfoIpTunnel::PmtuDisc(true);
     let _ = InfoBridge::TopologyChange(true);
 
+    let _ = GreIoFlags::Strict;
+    let _ = TunnelEncapFlags::Csum
+        | TunnelEncapFlags::Csum6
+        | TunnelEncapFlags::RemCsum;
+    let _ = IpTunnelFlags::Csum | IpTunnelFlags::ErSpanOpt;
+    let _ = Ip6TunnelFlags::UseOrigFlowLabel;
+    let _ = LacpState::Activity
+        | LacpState::Timeout
+        | LacpState::Aggregation
+        | LacpState::Synchronization
+        | LacpState::Collecting
+        | LacpState::Distributing
+        | LacpState::Defaulted
+        | LacpState::Expired;
+
+    let _ = InfoGre::PathMtuDiscovery(true);
+    let _ = InfoGre6::FlowLabel(0);
+    let _ = InfoBridgePort::ProxyArp(false);
+    let _ = InfoBridgePort::ProxyArpWifi(false);
+    let _ = InfoBridgePort::MulticastEhtHostsCount(0);
+    let _ = InfoIpTunnel::EncapSrcPort(1);
+    let _ = InfoIpTunnel::EncapDstPort(2);
+
+    let _ = RuleAttribute::FlowLabel(0);
+    let _ = RuleAttribute::FlowLabelMask(0);
+    let _ = RuleAttribute::IpProtocol(IpProtocol::Tcp);
+
     let _ = TcFilterU32Option::InDev("eth0".to_string());
     let _ = TcFilterU32Option::Pcnt(Default::default());
     let _ = TcFilterMatchAllOption::Pcnt(Default::default());
     let _ = TcFilterFlowerOption::ClassId(TcHandle::new(1, 2));
+    let _ = TcFilterFlowerOption::IpProtocol(IpProtocol::Tcp);
     let _ = TcFilterFlags::NotInHw;
+}
+
+#[test]
+fn wire_value_conversions_are_available() {
+    let _: u8 = ErSpanDir::Ingress.into();
+    let _: u8 = (&ErSpanDir::Egress).into();
+    let _: u8 = MctpPhysBinding::Smbus.into();
+    let _: u8 = (&MctpPhysBinding::PcieVdm).into();
+    let _: u8 = In6AddrGenMode::Eui64.into();
+    let _: u8 = (&In6AddrGenMode::Random).into();
+}
+
+#[test]
+fn tc_message_variants_are_public() {
+    let cases = [
+        (RouteNetlinkMessage::NewQdisc(Default::default()), 36u16),
+        (RouteNetlinkMessage::DelQdisc(Default::default()), 37u16),
+        (RouteNetlinkMessage::GetQdisc(Default::default()), 38u16),
+        (RouteNetlinkMessage::NewClass(Default::default()), 40u16),
+        (RouteNetlinkMessage::DelClass(Default::default()), 41u16),
+        (RouteNetlinkMessage::GetClass(Default::default()), 42u16),
+        (RouteNetlinkMessage::NewFilter(Default::default()), 44u16),
+        (RouteNetlinkMessage::DelFilter(Default::default()), 45u16),
+        (RouteNetlinkMessage::GetFilter(Default::default()), 46u16),
+        (RouteNetlinkMessage::NewAction(Default::default()), 48u16),
+        (RouteNetlinkMessage::DelAction(Default::default()), 49u16),
+        (RouteNetlinkMessage::GetAction(Default::default()), 50u16),
+        (RouteNetlinkMessage::NewChain(Default::default()), 100u16),
+        (RouteNetlinkMessage::DelChain(Default::default()), 101u16),
+        (RouteNetlinkMessage::GetChain(Default::default()), 102u16),
+    ];
+
+    for (message, expected) in cases {
+        assert_eq!(message.message_type(), expected);
+    }
+}
+
+#[test]
+fn tc_header_magic_block_helper_is_public() {
+    let mut header = TcHeader::default();
+    header.index = -1;
+    assert!(header.is_magic_block());
+
+    header.index = 0;
+    assert!(!header.is_magic_block());
 }
 
 #[test]
