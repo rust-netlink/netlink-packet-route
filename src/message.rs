@@ -296,30 +296,18 @@ impl ParseableParametrized<[u8], u16> for RouteNetlinkMessage {
                 let err = "invalid tc message";
                 let msg = TcMessage::parse(buf).context(err)?;
                 match message_type {
-                    RTM_NEWQDISC => {
-                        RouteNetlinkMessage::NewQueueDiscipline(msg)
-                    }
-                    RTM_DELQDISC => {
-                        RouteNetlinkMessage::DelQueueDiscipline(msg)
-                    }
-                    RTM_GETQDISC => {
-                        RouteNetlinkMessage::GetQueueDiscipline(msg)
-                    }
-                    RTM_NEWTCLASS => RouteNetlinkMessage::NewTrafficClass(msg),
-                    RTM_DELTCLASS => RouteNetlinkMessage::DelTrafficClass(msg),
-                    RTM_GETTCLASS => RouteNetlinkMessage::GetTrafficClass(msg),
-                    RTM_NEWTFILTER => {
-                        RouteNetlinkMessage::NewTrafficFilter(msg)
-                    }
-                    RTM_DELTFILTER => {
-                        RouteNetlinkMessage::DelTrafficFilter(msg)
-                    }
-                    RTM_GETTFILTER => {
-                        RouteNetlinkMessage::GetTrafficFilter(msg)
-                    }
-                    RTM_NEWCHAIN => RouteNetlinkMessage::NewTrafficChain(msg),
-                    RTM_DELCHAIN => RouteNetlinkMessage::DelTrafficChain(msg),
-                    RTM_GETCHAIN => RouteNetlinkMessage::GetTrafficChain(msg),
+                    RTM_NEWQDISC => RouteNetlinkMessage::NewQdisc(msg),
+                    RTM_DELQDISC => RouteNetlinkMessage::DelQdisc(msg),
+                    RTM_GETQDISC => RouteNetlinkMessage::GetQdisc(msg),
+                    RTM_NEWTCLASS => RouteNetlinkMessage::NewClass(msg),
+                    RTM_DELTCLASS => RouteNetlinkMessage::DelClass(msg),
+                    RTM_GETTCLASS => RouteNetlinkMessage::GetClass(msg),
+                    RTM_NEWTFILTER => RouteNetlinkMessage::NewFilter(msg),
+                    RTM_DELTFILTER => RouteNetlinkMessage::DelFilter(msg),
+                    RTM_GETTFILTER => RouteNetlinkMessage::GetFilter(msg),
+                    RTM_NEWCHAIN => RouteNetlinkMessage::NewChain(msg),
+                    RTM_DELCHAIN => RouteNetlinkMessage::DelChain(msg),
+                    RTM_GETCHAIN => RouteNetlinkMessage::GetChain(msg),
                     _ => unreachable!(),
                 }
             }),
@@ -329,9 +317,9 @@ impl ParseableParametrized<[u8], u16> for RouteNetlinkMessage {
                 let err = "invalid tc action message";
                 let msg = TcActionMessage::parse(buf).context(err)?;
                 match message_type {
-                    RTM_NEWACTION => RouteNetlinkMessage::NewTrafficAction(msg),
-                    RTM_DELACTION => RouteNetlinkMessage::DelTrafficAction(msg),
-                    RTM_GETACTION => RouteNetlinkMessage::GetTrafficAction(msg),
+                    RTM_NEWACTION => RouteNetlinkMessage::NewAction(msg),
+                    RTM_DELACTION => RouteNetlinkMessage::DelAction(msg),
+                    RTM_GETACTION => RouteNetlinkMessage::GetAction(msg),
                     _ => unreachable!(),
                 }
             }),
@@ -425,35 +413,35 @@ pub enum RouteNetlinkMessage {
     #[cfg(feature = "prefix")]
     NewPrefix(PrefixMessage),
     #[cfg(feature = "tc")]
-    NewQueueDiscipline(TcMessage),
+    NewQdisc(TcMessage),
     #[cfg(feature = "tc")]
-    DelQueueDiscipline(TcMessage),
+    DelQdisc(TcMessage),
     #[cfg(feature = "tc")]
-    GetQueueDiscipline(TcMessage),
+    GetQdisc(TcMessage),
     #[cfg(feature = "tc")]
-    NewTrafficClass(TcMessage),
+    NewClass(TcMessage),
     #[cfg(feature = "tc")]
-    DelTrafficClass(TcMessage),
+    DelClass(TcMessage),
     #[cfg(feature = "tc")]
-    GetTrafficClass(TcMessage),
+    GetClass(TcMessage),
     #[cfg(feature = "tc")]
-    NewTrafficFilter(TcMessage),
+    NewFilter(TcMessage),
     #[cfg(feature = "tc")]
-    DelTrafficFilter(TcMessage),
+    DelFilter(TcMessage),
     #[cfg(feature = "tc")]
-    GetTrafficFilter(TcMessage),
+    GetFilter(TcMessage),
     #[cfg(feature = "tc")]
-    NewTrafficAction(TcActionMessage),
+    NewAction(TcActionMessage),
     #[cfg(feature = "tc")]
-    DelTrafficAction(TcActionMessage),
+    DelAction(TcActionMessage),
     #[cfg(feature = "tc")]
-    GetTrafficAction(TcActionMessage),
+    GetAction(TcActionMessage),
     #[cfg(feature = "tc")]
-    NewTrafficChain(TcMessage),
+    NewChain(TcMessage),
     #[cfg(feature = "tc")]
-    DelTrafficChain(TcMessage),
+    DelChain(TcMessage),
     #[cfg(feature = "tc")]
-    GetTrafficChain(TcMessage),
+    GetChain(TcMessage),
     #[cfg(feature = "stats")]
     NewStats(StatsMessage),
     #[cfg(feature = "stats")]
@@ -589,77 +577,77 @@ impl RouteNetlinkMessage {
 
     #[cfg(feature = "tc")]
     pub fn is_new_qdisc(&self) -> bool {
-        matches!(self, RouteNetlinkMessage::NewQueueDiscipline(_))
+        matches!(self, RouteNetlinkMessage::NewQdisc(_))
     }
 
     #[cfg(feature = "tc")]
     pub fn is_del_qdisc(&self) -> bool {
-        matches!(self, RouteNetlinkMessage::DelQueueDiscipline(_))
+        matches!(self, RouteNetlinkMessage::DelQdisc(_))
     }
 
     #[cfg(feature = "tc")]
     pub fn is_get_qdisc(&self) -> bool {
-        matches!(self, RouteNetlinkMessage::GetQueueDiscipline(_))
+        matches!(self, RouteNetlinkMessage::GetQdisc(_))
     }
 
     #[cfg(feature = "tc")]
     pub fn is_new_class(&self) -> bool {
-        matches!(self, RouteNetlinkMessage::NewTrafficClass(_))
+        matches!(self, RouteNetlinkMessage::NewClass(_))
     }
 
     #[cfg(feature = "tc")]
     pub fn is_del_class(&self) -> bool {
-        matches!(self, RouteNetlinkMessage::DelTrafficClass(_))
+        matches!(self, RouteNetlinkMessage::DelClass(_))
     }
 
     #[cfg(feature = "tc")]
     pub fn is_get_class(&self) -> bool {
-        matches!(self, RouteNetlinkMessage::GetTrafficClass(_))
+        matches!(self, RouteNetlinkMessage::GetClass(_))
     }
 
     #[cfg(feature = "tc")]
     pub fn is_new_filter(&self) -> bool {
-        matches!(self, RouteNetlinkMessage::NewTrafficFilter(_))
+        matches!(self, RouteNetlinkMessage::NewFilter(_))
     }
 
     #[cfg(feature = "tc")]
     pub fn is_del_filter(&self) -> bool {
-        matches!(self, RouteNetlinkMessage::DelTrafficFilter(_))
+        matches!(self, RouteNetlinkMessage::DelFilter(_))
     }
 
     #[cfg(feature = "tc")]
     pub fn is_get_filter(&self) -> bool {
-        matches!(self, RouteNetlinkMessage::GetTrafficFilter(_))
+        matches!(self, RouteNetlinkMessage::GetFilter(_))
     }
 
     #[cfg(feature = "tc")]
     pub fn is_new_action(&self) -> bool {
-        matches!(self, RouteNetlinkMessage::NewTrafficAction(_))
+        matches!(self, RouteNetlinkMessage::NewAction(_))
     }
 
     #[cfg(feature = "tc")]
     pub fn is_del_action(&self) -> bool {
-        matches!(self, RouteNetlinkMessage::DelTrafficAction(_))
+        matches!(self, RouteNetlinkMessage::DelAction(_))
     }
 
     #[cfg(feature = "tc")]
     pub fn is_get_action(&self) -> bool {
-        matches!(self, RouteNetlinkMessage::GetTrafficAction(_))
+        matches!(self, RouteNetlinkMessage::GetAction(_))
     }
 
     #[cfg(feature = "tc")]
     pub fn is_new_chain(&self) -> bool {
-        matches!(self, RouteNetlinkMessage::NewTrafficChain(_))
+        matches!(self, RouteNetlinkMessage::NewChain(_))
     }
 
     #[cfg(feature = "tc")]
     pub fn is_del_chain(&self) -> bool {
-        matches!(self, RouteNetlinkMessage::DelTrafficChain(_))
+        matches!(self, RouteNetlinkMessage::DelChain(_))
     }
 
     #[cfg(feature = "tc")]
     pub fn is_get_chain(&self) -> bool {
-        matches!(self, RouteNetlinkMessage::GetTrafficChain(_))
+        matches!(self, RouteNetlinkMessage::GetChain(_))
     }
 
     #[cfg(feature = "nsid")]
@@ -754,35 +742,35 @@ impl RouteNetlinkMessage {
             #[cfg(feature = "prefix")]
             Self::NewPrefix(_) => RTM_NEWPREFIX,
             #[cfg(feature = "tc")]
-            Self::NewQueueDiscipline(_) => RTM_NEWQDISC,
+            Self::NewQdisc(_) => RTM_NEWQDISC,
             #[cfg(feature = "tc")]
-            Self::DelQueueDiscipline(_) => RTM_DELQDISC,
+            Self::DelQdisc(_) => RTM_DELQDISC,
             #[cfg(feature = "tc")]
-            Self::GetQueueDiscipline(_) => RTM_GETQDISC,
+            Self::GetQdisc(_) => RTM_GETQDISC,
             #[cfg(feature = "tc")]
-            Self::NewTrafficClass(_) => RTM_NEWTCLASS,
+            Self::NewClass(_) => RTM_NEWTCLASS,
             #[cfg(feature = "tc")]
-            Self::DelTrafficClass(_) => RTM_DELTCLASS,
+            Self::DelClass(_) => RTM_DELTCLASS,
             #[cfg(feature = "tc")]
-            Self::GetTrafficClass(_) => RTM_GETTCLASS,
+            Self::GetClass(_) => RTM_GETTCLASS,
             #[cfg(feature = "tc")]
-            Self::NewTrafficFilter(_) => RTM_NEWTFILTER,
+            Self::NewFilter(_) => RTM_NEWTFILTER,
             #[cfg(feature = "tc")]
-            Self::DelTrafficFilter(_) => RTM_DELTFILTER,
+            Self::DelFilter(_) => RTM_DELTFILTER,
             #[cfg(feature = "tc")]
-            Self::GetTrafficFilter(_) => RTM_GETTFILTER,
+            Self::GetFilter(_) => RTM_GETTFILTER,
             #[cfg(feature = "tc")]
-            Self::NewTrafficAction(_) => RTM_NEWACTION,
+            Self::NewAction(_) => RTM_NEWACTION,
             #[cfg(feature = "tc")]
-            Self::DelTrafficAction(_) => RTM_DELACTION,
+            Self::DelAction(_) => RTM_DELACTION,
             #[cfg(feature = "tc")]
-            Self::GetTrafficAction(_) => RTM_GETACTION,
+            Self::GetAction(_) => RTM_GETACTION,
             #[cfg(feature = "tc")]
-            Self::NewTrafficChain(_) => RTM_NEWCHAIN,
+            Self::NewChain(_) => RTM_NEWCHAIN,
             #[cfg(feature = "tc")]
-            Self::DelTrafficChain(_) => RTM_DELCHAIN,
+            Self::DelChain(_) => RTM_DELCHAIN,
             #[cfg(feature = "tc")]
-            Self::GetTrafficChain(_) => RTM_GETCHAIN,
+            Self::GetChain(_) => RTM_GETCHAIN,
             #[cfg(feature = "nsid")]
             Self::GetNsId(_) => RTM_GETNSID,
             #[cfg(feature = "nsid")]
@@ -846,23 +834,23 @@ impl ::netlink_packet_core::Emitable for RouteNetlinkMessage {
             Self::NewPrefix(msg) => msg.emit_nested(out),
 
             #[cfg(feature = "tc")]
-            Self::NewQueueDiscipline(msg)
-            | Self::DelQueueDiscipline(msg)
-            | Self::GetQueueDiscipline(msg)
-            | Self::NewTrafficClass(msg)
-            | Self::DelTrafficClass(msg)
-            | Self::GetTrafficClass(msg)
-            | Self::NewTrafficFilter(msg)
-            | Self::DelTrafficFilter(msg)
-            | Self::GetTrafficFilter(msg)
-            | Self::NewTrafficChain(msg)
-            | Self::DelTrafficChain(msg)
-            | Self::GetTrafficChain(msg) => msg.emit_nested(out),
+            Self::NewQdisc(msg)
+            | Self::DelQdisc(msg)
+            | Self::GetQdisc(msg)
+            | Self::NewClass(msg)
+            | Self::DelClass(msg)
+            | Self::GetClass(msg)
+            | Self::NewFilter(msg)
+            | Self::DelFilter(msg)
+            | Self::GetFilter(msg)
+            | Self::NewChain(msg)
+            | Self::DelChain(msg)
+            | Self::GetChain(msg) => msg.emit_nested(out),
 
             #[cfg(feature = "tc")]
-            Self::NewTrafficAction(msg)
-            | Self::DelTrafficAction(msg)
-            | Self::GetTrafficAction(msg) => msg.emit_nested(out),
+            Self::NewAction(msg)
+            | Self::DelAction(msg)
+            | Self::GetAction(msg) => msg.emit_nested(out),
 
             #[cfg(feature = "stats")]
             Self::NewStats(msg) | Self::GetStats(msg) | Self::SetStats(msg) => {
