@@ -109,14 +109,12 @@ impl<'a> Parseable<NlaBuffer<'a>> for TcActionMessageFlagsWithSelector {
         if value.len() != 8 {
             return Err(DecodeError::from("invalid length"));
         }
-        let flags = TcActionMessageFlags::from_bits(
+        let flags = TcActionMessageFlags::from_bits_retain(
             parse_u32(&value[..4]).context("invalid flags")?,
-        )
-        .ok_or_else(|| DecodeError::from("invalid flags selector"))?;
-        let selector = TcActionMessageFlags::from_bits(
-            parse_u32(&value[4..]).context("invalid flags seclector")?,
-        )
-        .ok_or_else(|| DecodeError::from("invalid flags selector"))?;
+        );
+        let selector = TcActionMessageFlags::from_bits_retain(
+            parse_u32(&value[4..]).context("invalid flags selector")?,
+        );
         Ok(Self::new_with_selector(flags, selector))
     }
 }
