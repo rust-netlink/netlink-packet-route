@@ -8,7 +8,7 @@ use zerocopy::{FromBytes, Immutable, IntoBytes, KnownLayout, Unaligned};
 
 #[derive(Debug, Clone, Copy, Eq, PartialEq, Default)]
 #[non_exhaustive]
-pub struct CacheInfo {
+pub struct PrefixCacheInfo {
     pub preferred_time: u32,
     pub valid_time: u32,
 }
@@ -25,29 +25,29 @@ pub struct CacheInfo {
     Unaligned,
 )]
 #[repr(C, packed)]
-pub(crate) struct CacheInfoBuffer {
+pub(crate) struct PrefixCacheInfoBuffer {
     preferred_time: u32,
     valid_time: u32,
 }
 
-impl CacheInfo {
+impl PrefixCacheInfo {
     pub fn parse(payload: &[u8]) -> Result<Self, DecodeError> {
-        let (raw, _) =
-            CacheInfoBuffer::ref_from_prefix(payload).map_err(|_| {
+        let (raw, _) = PrefixCacheInfoBuffer::ref_from_prefix(payload)
+            .map_err(|_| {
                 DecodeError::buffer_too_small(
                     payload.len(),
-                    size_of::<CacheInfoBuffer>(),
+                    size_of::<PrefixCacheInfoBuffer>(),
                 )
             })?;
-        Ok(CacheInfo {
+        Ok(PrefixCacheInfo {
             preferred_time: raw.preferred_time,
             valid_time: raw.valid_time,
         })
     }
 }
 
-impl From<&CacheInfo> for CacheInfoBuffer {
-    fn from(value: &CacheInfo) -> Self {
+impl From<&PrefixCacheInfo> for PrefixCacheInfoBuffer {
+    fn from(value: &PrefixCacheInfo) -> Self {
         Self {
             preferred_time: value.preferred_time,
             valid_time: value.valid_time,
@@ -55,9 +55,9 @@ impl From<&CacheInfo> for CacheInfoBuffer {
     }
 }
 
-impl Emitable for CacheInfo {
+impl Emitable for PrefixCacheInfo {
     fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
-        let raw = CacheInfoBuffer::from(self);
+        let raw = PrefixCacheInfoBuffer::from(self);
         append_bytes(out, raw.as_bytes());
         Ok(())
     }

@@ -8,6 +8,6 @@ mod message;
 mod tests;
 
 pub use attribute::PrefixAttribute;
-pub use cache_info::CacheInfo;
+pub use cache_info::PrefixCacheInfo;
 pub use header::{PrefixFlags, PrefixHeader};
 pub use message::PrefixMessage;

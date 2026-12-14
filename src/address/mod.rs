@@ -11,7 +11,7 @@ mod tests;
 pub use self::{
     addr_flags::{AddressFlags, AddressHeaderFlags},
     attribute::{AddressAttribute, AddressProtocol},
-    cache_info::CacheInfo,
+    cache_info::AddressCacheInfo,
     message::{AddressHeader, AddressMessage},
 };
 pub use crate::AddressScope;
