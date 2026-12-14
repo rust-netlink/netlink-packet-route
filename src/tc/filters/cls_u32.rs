@@ -13,7 +13,7 @@ use netlink_packet_core::{
     parse_u32, parse_u64, DecodeError, DefaultNla, Emitable, EncodeError, Nla,
     NlaBuffer, Parseable,
 };
-use netlink_packet_core::{EmitWriter, ErrorContext};
+use netlink_packet_core::{EmitWriter, EncodeErrorKind, ErrorContext};
 use zerocopy::{FromBytes, Immutable, IntoBytes, KnownLayout, Unaligned};
 
 use super::filter_flags::{TcFilterFlags, TcU32SelectorFlags};
@@ -245,6 +245,17 @@ impl From<&TcU32Selector> for TcU32SelectorBuffer {
 
 impl Emitable for TcU32Selector {
     fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
+        if usize::from(self.nkeys) != self.keys.len() {
+            return Err(EncodeError::new(
+                EncodeErrorKind::InvalidValue,
+                format!(
+                    "TC u32 selector nkeys {} does not match the number of \
+                     keys {}",
+                    self.nkeys,
+                    self.keys.len()
+                ),
+            ));
+        }
         let raw = TcU32SelectorBuffer::from(self);
         append_bytes(out, raw.as_bytes());
         for k in &self.keys {
