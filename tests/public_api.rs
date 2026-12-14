@@ -85,7 +85,7 @@ fn corrected_api_names_and_types_are_public() {
     let _: RouteLwEncapType = RouteLwEncapType::Ip;
     let _ = RouteErSpanOpt::Ver(1);
     let _ = Bond3AdStats::LacpduRx(0);
-    let _ = RouteAttribute::IpProto(IpProtocol::Tcp);
+    let _ = RouteAttribute::IpProtocol(IpProtocol::Tcp);
     let _ = LinkXdp::Flags(XdpFlags::SkbMode);
     let _ = RouteMetric::Features(RouteMetricFeatures::Ecn);
     let _ = InfoIpTunnel::Ipv4Flags(IpTunnelFlags::Key);

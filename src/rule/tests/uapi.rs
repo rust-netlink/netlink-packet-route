@@ -45,11 +45,11 @@ fn test_rule_flowlabel_big_endian() {
     for (raw, expected) in [
         (
             vec![0x08, 0x00, 0x1a, 0x00, 0x12, 0x34, 0x56, 0x78],
-            RuleAttribute::Flowlabel(0x1234_5678),
+            RuleAttribute::FlowLabel(0x1234_5678),
         ),
         (
             vec![0x08, 0x00, 0x1b, 0x00, 0x00, 0x0f, 0xff, 0xff],
-            RuleAttribute::FlowlabelMask(0x000f_ffff),
+            RuleAttribute::FlowLabelMask(0x000f_ffff),
         ),
     ] {
         let parsed =
