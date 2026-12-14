@@ -2065,3 +2065,26 @@ fn test_parsing_bridge_mrp() {
     parsed.emit(&mut buf).unwrap();
     assert_eq!(buf, raw);
 }
+
+#[test]
+fn test_vlan_protocol_unknown_value_round_trip() {
+    // Synthetic IFLA_BR_VLAN_PROTOCOL with an unknown EtherType. The wire
+    // value is big-endian.
+    let raw = [
+        0x06, 0x00, // length 6
+        0x08, 0x00, // type 8 = IFLA_BR_VLAN_PROTOCOL
+        0x12, 0x34, // 0x1234
+        0x00, 0x00, // padding
+    ];
+
+    let parsed = InfoBridge::parse(&NlaBuffer::new(&raw).unwrap()).unwrap();
+    assert_eq!(
+        parsed,
+        InfoBridge::VlanProtocol(VlanProtocol::Other(0x1234))
+    );
+    assert_eq!(u16::from(VlanProtocol::Other(0x1234)), 0x1234);
+
+    let mut emitted = Vec::new();
+    parsed.emit(&mut emitted).unwrap();
+    assert_eq!(emitted, raw);
+}

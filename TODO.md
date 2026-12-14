@@ -40,13 +40,6 @@
   allowing 16-byte IPv6 values where the kernel requires 4-byte IPv4
   addresses. Restrict these variants to `Ipv4Addr` or reject IPv6 on emission.
 
-### Preserve unknown `LinkLayerType` and `VlanProtocol` values
-- Unknown `ARPHRD_*` values are currently converted to `Void`, and unknown
-  VLAN EtherTypes to `Ieee8021Q`. Parsing a packet from a newer kernel can
-  therefore change the value when it is emitted again.
-- Add `Other(u16)` variants and round-trip unknown wire values without
-  normalization.
-
 ### Make stats parsing message-type aware and support `RTM_SETSTATS`
 - `RTM_NEWSTATS` responses and `RTM_GETSTATS` requests use different
   top-level attribute namespaces. In a GET request, attribute type 1 is

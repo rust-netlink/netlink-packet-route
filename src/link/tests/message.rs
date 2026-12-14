@@ -351,3 +351,24 @@ fn test_parsing_link_headroom_tailroom_pacing_offload_horizon() {
     expected.emit(&mut buf).unwrap();
     assert_eq!(buf, raw);
 }
+
+#[test]
+fn link_layer_type_unknown_value_round_trip() {
+    // Synthetic IFLA header with an ARPHRD_* value unknown to this crate.
+    let raw = [
+        0x00, // interface family AF_UNSPEC
+        0x00, // reserved
+        0x34, 0x12, // link layer type 0x1234
+        0x01, 0x00, 0x00, 0x00, // interface index 1
+        0x00, 0x00, 0x00, 0x00, // flags
+        0x00, 0x00, 0x00, 0x00, // change mask
+    ];
+
+    let header = LinkHeader::parse(&raw).unwrap();
+    assert_eq!(header.link_layer_type, LinkLayerType::Other(0x1234));
+    assert_eq!(u16::from(header.link_layer_type), 0x1234);
+
+    let mut emitted = Vec::new();
+    header.emit(&mut emitted).unwrap();
+    assert_eq!(emitted, raw);
+}
