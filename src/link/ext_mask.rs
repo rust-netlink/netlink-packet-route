@@ -15,8 +15,8 @@ bitflags! {
     #[non_exhaustive]
     pub struct LinkExtMask: u32 {
         const Vf = RTEXT_FILTER_VF;
-        const Brvlan = RTEXT_FILTER_BRVLAN;
-        const BrvlanCompressed = RTEXT_FILTER_BRVLAN_COMPRESSED;
+        const BrVlan = RTEXT_FILTER_BRVLAN;
+        const BrVlanCompressed = RTEXT_FILTER_BRVLAN_COMPRESSED;
         const SkipStats = RTEXT_FILTER_SKIP_STATS;
         const Mrp = RTEXT_FILTER_MRP;
         const CfmConfig = RTEXT_FILTER_CFM_CONFIG;

@@ -94,7 +94,7 @@ fn test_parsing_link_wwan_show() {
             interface_family: AddressFamily::Unspec,
             index: 14,
             link_layer_type: LinkLayerType::None,
-            flags: LinkFlags::Pointopoint | LinkFlags::Noarp,
+            flags: LinkFlags::PointToPoint | LinkFlags::NoArp,
             change_mask: LinkFlags::empty(),
         },
         attributes: vec![

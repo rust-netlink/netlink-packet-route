@@ -334,7 +334,7 @@ fn test_parsing_link_headroom_tailroom_pacing_offload_horizon() {
             interface_family: AddressFamily::Unspec,
             index: 1156,
             link_layer_type: LinkLayerType::Sit,
-            flags: LinkFlags::Noarp,
+            flags: LinkFlags::NoArp,
             change_mask: LinkFlags::empty(),
         },
         attributes: vec![

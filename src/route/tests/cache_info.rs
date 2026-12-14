@@ -79,7 +79,7 @@ fn test_ipv6_route_cache_info() {
             RouteAttribute::Table(254),
             RouteAttribute::Metrics(vec![
                 RouteMetric::Mtu(1432),
-                RouteMetric::Hoplimit(254),
+                RouteMetric::HopLimit(254),
             ]),
             RouteAttribute::Priority(1024),
             RouteAttribute::Gateway(

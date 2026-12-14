@@ -74,17 +74,17 @@ fn test_empty_af_spec() {
                 | LinkFlags::Broadcast
                 | LinkFlags::Debug
                 | LinkFlags::Loopback
-                | LinkFlags::Pointopoint
-                | LinkFlags::Notrailers
+                | LinkFlags::PointToPoint
+                | LinkFlags::NoTrailers
                 | LinkFlags::Running
-                | LinkFlags::Noarp
+                | LinkFlags::NoArp
                 | LinkFlags::Promisc
-                | LinkFlags::Allmulti
+                | LinkFlags::AllMulti
                 | LinkFlags::Controller
                 | LinkFlags::Port
                 | LinkFlags::Multicast
-                | LinkFlags::Portsel
-                | LinkFlags::Automedia
+                | LinkFlags::PortSel
+                | LinkFlags::AutoMedia
                 | LinkFlags::Dynamic
                 | LinkFlags::LowerUp
                 | LinkFlags::Dormant
@@ -215,7 +215,7 @@ fn test_af_spec_mctp_net() {
             interface_family: AddressFamily::Unspec,
             index: 1,
             link_layer_type: LinkLayerType::Mctp,
-            flags: LinkFlags::Up | LinkFlags::Noarp | LinkFlags::LowerUp,
+            flags: LinkFlags::Up | LinkFlags::NoArp | LinkFlags::LowerUp,
             change_mask: LinkFlags::empty(),
         },
         attributes: vec![
@@ -258,7 +258,7 @@ fn test_af_spec_mctp_binding() {
             interface_family: AddressFamily::Unspec,
             index: 1,
             link_layer_type: LinkLayerType::Mctp,
-            flags: LinkFlags::Up | LinkFlags::Noarp | LinkFlags::LowerUp,
+            flags: LinkFlags::Up | LinkFlags::NoArp | LinkFlags::LowerUp,
             change_mask: LinkFlags::empty(),
         },
         attributes: vec![

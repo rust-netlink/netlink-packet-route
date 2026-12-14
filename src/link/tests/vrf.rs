@@ -31,7 +31,7 @@ fn test_parsing_link_vrf() {
             link_layer_type: LinkLayerType::Ether,
             flags: LinkFlags::Controller
                 | LinkFlags::LowerUp
-                | LinkFlags::Noarp
+                | LinkFlags::NoArp
                 | LinkFlags::Running
                 | LinkFlags::Up,
             change_mask: LinkFlags::empty(),

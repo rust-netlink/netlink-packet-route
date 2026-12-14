@@ -218,7 +218,7 @@ fn test_parsing_link_bond_port_ad() {
             link_layer_type: LinkLayerType::Ether,
             flags: LinkFlags::Broadcast
                 | LinkFlags::LowerUp
-                | LinkFlags::Noarp
+                | LinkFlags::NoArp
                 | LinkFlags::Port
                 | LinkFlags::Running
                 | LinkFlags::Up,

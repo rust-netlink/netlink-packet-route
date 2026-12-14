@@ -66,7 +66,7 @@ fn test_ip6_tunnel() {
                     Ipv6Addr::from_str("2001:db8:1::2").unwrap(),
                 )),
                 RouteLwTunnelEncap::Ip6(RouteIp6Tunnel::Tc(7)),
-                RouteLwTunnelEncap::Ip6(RouteIp6Tunnel::Hoplimit(253)),
+                RouteLwTunnelEncap::Ip6(RouteIp6Tunnel::HopLimit(253)),
                 RouteLwTunnelEncap::Ip6(RouteIp6Tunnel::Flags(
                     RouteIpTunnelFlags::Checksum,
                 )),

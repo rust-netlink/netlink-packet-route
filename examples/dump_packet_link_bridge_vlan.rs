@@ -20,7 +20,7 @@ fn main() {
     message.header.interface_family = AddressFamily::Bridge;
     message
         .attributes
-        .push(LinkAttribute::ExtMask(LinkExtMask::BrvlanCompressed));
+        .push(LinkAttribute::ExtMask(LinkExtMask::BrVlanCompressed));
 
     let mut packet = NetlinkMessage::new(
         NetlinkHeader::default(),

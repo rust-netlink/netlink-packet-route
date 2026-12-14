@@ -3,25 +3,28 @@
 #![cfg(feature = "all")]
 
 use netlink_packet_route::{
+    address::{AddressFlags, AddressHeaderFlags},
     link::{
         BridgeCfmCcCcmTx, BridgeCfmCcConfig, BridgeCfmCcPeerMep,
         BridgeCfmCcPeerStatus, BridgeCfmCcRdi, BridgeCfmMepConfig,
         BridgeCfmMepCreate, BridgeCfmMepStatus, BridgeMstEntry,
-        BridgePortState, ErSpanDir, GreIoFlags, In6AddrGenMode, Inet6CacheInfo,
-        InfoBareUdp, InfoBridge, InfoBridgePort, InfoGre, InfoGre6, InfoGtp,
-        InfoIpTunnel, InfoVxlan, Ip6TunnelFlags, IpTunnelFlags, LacpState,
-        LinkAttribute, LinkExtMask, LinkPhysId, LinkXdp, MctpPhysBinding,
+        BridgePortState, BridgeVlanInfoFlags, ErSpanDir, GreIoFlags,
+        In6AddrGenMode, Inet6CacheInfo, Inet6IfaceFlags, InfoBareUdp,
+        InfoBridge, InfoBridgePort, InfoGre, InfoGre6, InfoGtp, InfoIpTunnel,
+        InfoVxlan, Ip6TunnelFlags, IpTunnelFlags, LacpState, LinkAttribute,
+        LinkExtMask, LinkFlags, LinkPhysId, LinkXdp, MctpPhysBinding,
         TunnelEncapFlags, XdpFlags,
     },
-    neighbour::NeighbourCacheInfo,
+    neighbour::{NeighbourCacheInfo, NeighbourState},
     neighbour_table::{
         NeighbourTableAttribute, NeighbourTableConfig, NeighbourTableParameter,
         NeighbourTableStats,
     },
     nsid::NsIdMessage,
     route::{
-        RouteAttribute, RouteCacheInfo, RouteErSpanOpt, RouteLwEncapType,
-        RouteLwTunnelOpt, RouteMetric, RouteMetricFeatures, RouteMfcStats,
+        RouteAttribute, RouteCacheInfo, RouteErSpanOpt, RouteFlags,
+        RouteIp6Tunnel, RouteLwEncapType, RouteLwTunnelOpt, RouteMetric,
+        RouteMetricFeatures, RouteMfcStats, RouteNextHopFlags,
     },
     rule::RuleAttribute,
     stats::{Bond3AdStats, StatsGetFilter},
@@ -140,6 +143,40 @@ fn corrected_api_names_and_types_are_public() {
     let _ = TcFilterFlowerOption::ClassId(TcHandle::new(1, 2));
     let _ = TcFilterFlowerOption::IpProtocol(IpProtocol::Tcp);
     let _ = TcFilterFlags::NotInHw;
+}
+
+#[test]
+fn normalized_flag_and_variant_names_are_public() {
+    let _ = AddressFlags::NoDad
+        | AddressFlags::DadFailed
+        | AddressFlags::HomeAddress
+        | AddressFlags::ManageTempAddr
+        | AddressFlags::NoPrefixRoute
+        | AddressFlags::McAutoJoin;
+    let _ = AddressHeaderFlags::NoDad
+        | AddressHeaderFlags::DadFailed
+        | AddressHeaderFlags::HomeAddress;
+    let _ = LinkFlags::PointToPoint
+        | LinkFlags::NoTrailers
+        | LinkFlags::NoArp
+        | LinkFlags::AllMulti
+        | LinkFlags::PortSel
+        | LinkFlags::AutoMedia;
+    let _ = LinkExtMask::BrVlan | LinkExtMask::BrVlanCompressed;
+    let _ = BridgeVlanInfoFlags::BrEntry;
+    let _ = Inet6IfaceFlags::OtherConf;
+    let _ = NeighbourState::NoArp;
+    let _ = RouteFlags::OnLink
+        | RouteFlags::LinkDown
+        | RouteFlags::RouteOffload
+        | RouteFlags::RouteTrap;
+    let _ = RouteNextHopFlags::OnLink | RouteNextHopFlags::LinkDown;
+    let _ = RouteMetric::AdvMss(0);
+    let _ = RouteMetric::HopLimit(0);
+    let _ = RouteMetric::FastOpenNoCookie(0);
+    let _ = RouteIp6Tunnel::HopLimit(0);
+    let _ = RuleAttribute::IifName("lo".to_string());
+    let _ = RuleAttribute::OifName("lo".to_string());
 }
 
 #[test]

@@ -67,13 +67,13 @@ fn test_parsing_bridge_xstats() {
                     flags: BridgeVlanInfoFlags::Controller
                         | BridgeVlanInfoFlags::Pvid
                         | BridgeVlanInfoFlags::Untagged
-                        | BridgeVlanInfoFlags::Brentry,
+                        | BridgeVlanInfoFlags::BrEntry,
                     ..Default::default()
                 }),
                 BridgeXstat::Vlan(BridgeVlanXstats {
                     vid: 100,
                     flags: BridgeVlanInfoFlags::Controller
-                        | BridgeVlanInfoFlags::Brentry,
+                        | BridgeVlanInfoFlags::BrEntry,
                     ..Default::default()
                 }),
                 BridgeXstat::Mcast(BridgeMcastStats::default()),

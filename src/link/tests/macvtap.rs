@@ -257,7 +257,7 @@ fn test_macvtap_link_info() {
                 })]),
                 AfSpecUnspec::Inet6(vec![
                     AfSpecInet6::Flags(
-                        Inet6IfaceFlags::Otherconf | Inet6IfaceFlags::RaManaged,
+                        Inet6IfaceFlags::OtherConf | Inet6IfaceFlags::RaManaged,
                     ),
                     AfSpecInet6::CacheInfo(Inet6CacheInfo {
                         max_reasm_len: 65535,

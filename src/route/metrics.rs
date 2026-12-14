@@ -52,9 +52,9 @@ pub enum RouteMetric {
     RttVar(u32),
     SsThresh(u32),
     Cwnd(u32),
-    Advmss(u32),
+    AdvMss(u32),
     Reordering(u32),
-    Hoplimit(u32),
+    HopLimit(u32),
     InitCwnd(u32),
     Features(RouteMetricFeatures),
     RtoMin(u32),
@@ -62,7 +62,7 @@ pub enum RouteMetric {
     QuickAck(u32),
     /// TCP congestion control algorithm name, e.g. `cubic`
     CcAlgo(String),
-    FastopenNoCookie(u32),
+    FastOpenNoCookie(u32),
     Other(DefaultNla),
 }
 
@@ -76,14 +76,14 @@ impl Nla for RouteMetric {
             | Self::RttVar(value)
             | Self::SsThresh(value)
             | Self::Cwnd(value)
-            | Self::Advmss(value)
+            | Self::AdvMss(value)
             | Self::Reordering(value)
-            | Self::Hoplimit(value)
+            | Self::HopLimit(value)
             | Self::InitCwnd(value)
             | Self::RtoMin(value)
             | Self::InitRwnd(value)
             | Self::QuickAck(value)
-            | Self::FastopenNoCookie(value) => append_u32(out, *value),
+            | Self::FastOpenNoCookie(value) => append_u32(out, *value),
 
             Self::Features(flags) => append_u32(out, flags.bits()),
             Self::CcAlgo(value) => {
@@ -105,16 +105,16 @@ impl Nla for RouteMetric {
             Self::RttVar(_) => RTAX_RTTVAR,
             Self::SsThresh(_) => RTAX_SSTHRESH,
             Self::Cwnd(_) => RTAX_CWND,
-            Self::Advmss(_) => RTAX_ADVMSS,
+            Self::AdvMss(_) => RTAX_ADVMSS,
             Self::Reordering(_) => RTAX_REORDERING,
-            Self::Hoplimit(_) => RTAX_HOPLIMIT,
+            Self::HopLimit(_) => RTAX_HOPLIMIT,
             Self::InitCwnd(_) => RTAX_INITCWND,
             Self::Features(_) => RTAX_FEATURES,
             Self::RtoMin(_) => RTAX_RTO_MIN,
             Self::InitRwnd(_) => RTAX_INITRWND,
             Self::QuickAck(_) => RTAX_QUICKACK,
             Self::CcAlgo(_) => RTAX_CC_ALGO,
-            Self::FastopenNoCookie(_) => RTAX_FASTOPEN_NO_COOKIE,
+            Self::FastOpenNoCookie(_) => RTAX_FASTOPEN_NO_COOKIE,
             Self::Other(attr) => attr.kind(),
         }
     }
@@ -145,13 +145,13 @@ impl<'a> Parseable<NlaBuffer<'a>> for RouteMetric {
             RTAX_CWND => Self::Cwnd(
                 parse_u32(payload).context("invalid RTAX_CWND value")?,
             ),
-            RTAX_ADVMSS => Self::Advmss(
+            RTAX_ADVMSS => Self::AdvMss(
                 parse_u32(payload).context("invalid RTAX_ADVMSS value")?,
             ),
             RTAX_REORDERING => Self::Reordering(
                 parse_u32(payload).context("invalid RTAX_REORDERING value")?,
             ),
-            RTAX_HOPLIMIT => Self::Hoplimit(
+            RTAX_HOPLIMIT => Self::HopLimit(
                 parse_u32(payload).context("invalid RTAX_HOPLIMIT value")?,
             ),
             RTAX_INITCWND => Self::InitCwnd(
@@ -175,7 +175,7 @@ impl<'a> Parseable<NlaBuffer<'a>> for RouteMetric {
             RTAX_CC_ALGO => Self::CcAlgo(
                 parse_string(payload).context("invalid RTAX_CC_ALGO value")?,
             ),
-            RTAX_FASTOPEN_NO_COOKIE => Self::FastopenNoCookie(
+            RTAX_FASTOPEN_NO_COOKIE => Self::FastOpenNoCookie(
                 parse_u32(payload)
                     .context("invalid RTAX_FASTOPEN_NO_COOKIE value")?,
             ),

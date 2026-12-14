@@ -23,7 +23,7 @@ bitflags! {
         /// VLAN is end of vlan range
         const RangeEnd = BRIDGE_VLAN_INFO_RANGE_END;
         /// Global bridge VLAN entry
-        const Brentry = BRIDGE_VLAN_INFO_BRENTRY;
+        const BrEntry = BRIDGE_VLAN_INFO_BRENTRY;
         /// Skip create/delete/flags
         const OnlyOpts= BRIDGE_VLAN_INFO_ONLY_OPTS;
         const _ = !0;

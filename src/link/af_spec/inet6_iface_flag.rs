@@ -10,7 +10,7 @@ bitflags! {
     #[derive(Debug, PartialEq, Eq, Clone, Copy)]
     #[non_exhaustive]
     pub struct Inet6IfaceFlags : u32 {
-        const Otherconf = IF_RA_OTHERCONF;
+        const OtherConf = IF_RA_OTHERCONF;
         const RaManaged = IF_RA_MANAGED;
         const RaRcvd = IF_RA_RCVD;
         const RsSent = IF_RS_SENT;

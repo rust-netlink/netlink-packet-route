@@ -19,16 +19,16 @@ bitflags! {
     #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
     pub struct AddressFlags : u32 {
         const Secondary = IFA_F_SECONDARY;
-        const Nodad = IFA_F_NODAD;
+        const NoDad = IFA_F_NODAD;
         const Optimistic = IFA_F_OPTIMISTIC;
-        const Dadfailed = IFA_F_DADFAILED;
-        const Homeaddress = IFA_F_HOMEADDRESS;
+        const DadFailed = IFA_F_DADFAILED;
+        const HomeAddress = IFA_F_HOMEADDRESS;
         const Deprecated = IFA_F_DEPRECATED;
         const Tentative = IFA_F_TENTATIVE;
         const Permanent = IFA_F_PERMANENT;
-        const Managetempaddr = IFA_F_MANAGETEMPADDR;
-        const Noprefixroute = IFA_F_NOPREFIXROUTE;
-        const Mcautojoin = IFA_F_MCAUTOJOIN;
+        const ManageTempAddr = IFA_F_MANAGETEMPADDR;
+        const NoPrefixRoute = IFA_F_NOPREFIXROUTE;
+        const McAutoJoin = IFA_F_MCAUTOJOIN;
         const StablePrivacy = IFA_F_STABLE_PRIVACY;
         const Global = IFA_F_GLOBAL;
         const _ = !0;
@@ -42,10 +42,10 @@ bitflags! {
     /// subset(first byte) of [`AddressFlags`].
     pub struct AddressHeaderFlags : u8 {
         const Secondary = IFA_F_SECONDARY as u8;
-        const Nodad = IFA_F_NODAD as u8;
+        const NoDad = IFA_F_NODAD as u8;
         const Optimistic = IFA_F_OPTIMISTIC as u8;
-        const Dadfailed = IFA_F_DADFAILED as u8;
-        const Homeaddress = IFA_F_HOMEADDRESS as u8;
+        const DadFailed = IFA_F_DADFAILED as u8;
+        const HomeAddress = IFA_F_HOMEADDRESS as u8;
         const Deprecated = IFA_F_DEPRECATED as u8;
         const Tentative = IFA_F_TENTATIVE as u8;
         const Permanent = IFA_F_PERMANENT as u8;

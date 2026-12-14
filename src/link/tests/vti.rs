@@ -96,7 +96,7 @@ fn test_parsing_link_vti() {
             interface_family: AddressFamily::Unspec,
             index: 18,
             link_layer_type: LinkLayerType::Tunnel,
-            flags: LinkFlags::Pointopoint | LinkFlags::Noarp,
+            flags: LinkFlags::PointToPoint | LinkFlags::NoArp,
             change_mask: LinkFlags::empty(),
         },
         attributes: vec![
@@ -304,7 +304,7 @@ fn test_parsing_link_vti6() {
             interface_family: AddressFamily::Unspec,
             index: 20,
             link_layer_type: LinkLayerType::Tunnel6,
-            flags: LinkFlags::Pointopoint | LinkFlags::Noarp,
+            flags: LinkFlags::PointToPoint | LinkFlags::NoArp,
             change_mask: LinkFlags::empty(),
         },
         attributes: vec![

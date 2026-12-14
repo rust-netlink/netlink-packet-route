@@ -35,7 +35,7 @@ fn test_geneve_link_info() {
             interface_family: AddressFamily::Unspec,
             index: 27072,
             link_layer_type: LinkLayerType::None,
-            flags: LinkFlags::Pointopoint | LinkFlags::Noarp,
+            flags: LinkFlags::PointToPoint | LinkFlags::NoArp,
             change_mask: LinkFlags::empty(),
         },
         attributes: vec![LinkAttribute::LinkInfo(vec![

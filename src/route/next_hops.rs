@@ -33,9 +33,9 @@ bitflags! {
     pub struct RouteNextHopFlags: u8 {
         const Dead = RTNH_F_DEAD;
         const Pervasive = RTNH_F_PERVASIVE;
-        const Onlink = RTNH_F_ONLINK;
+        const OnLink = RTNH_F_ONLINK;
         const Offload = RTNH_F_OFFLOAD;
-        const Linkdown = RTNH_F_LINKDOWN;
+        const LinkDown = RTNH_F_LINKDOWN;
         const Unresolved = RTNH_F_UNRESOLVED;
         const Trap = RTNH_F_TRAP;
         const _ = !0;
@@ -49,7 +49,7 @@ impl std::fmt::Display for RouteNextHopFlags {
             write!(f, "dead")?;
             first = false;
         }
-        if self.contains(Self::Onlink) {
+        if self.contains(Self::OnLink) {
             if !first {
                 write!(f, " ")?;
             }
@@ -70,7 +70,7 @@ impl std::fmt::Display for RouteNextHopFlags {
             write!(f, "offload")?;
             first = false;
         }
-        if self.contains(Self::Linkdown) {
+        if self.contains(Self::LinkDown) {
             if !first {
                 write!(f, " ")?;
             }

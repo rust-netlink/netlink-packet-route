@@ -277,7 +277,7 @@ pub enum RouteIp6Tunnel {
     Id(u64),
     Destination(Ipv6Addr),
     Source(Ipv6Addr),
-    Hoplimit(u8),
+    HopLimit(u8),
     Tc(u8),
     Flags(RouteIpTunnelFlags),
     /// The `LWTUNNEL_IP6_OPTS` attributes of the `geneve_opts`, `vxlan_opts`
@@ -293,7 +293,7 @@ impl std::fmt::Display for RouteIp6Tunnel {
             Self::Id(id) => write!(f, "id {id}"),
             Self::Destination(dst) => write!(f, "dst {dst}"),
             Self::Source(src) => write!(f, "src, {src}"),
-            Self::Hoplimit(hoplimit) => write!(f, "hoplimit {hoplimit}"),
+            Self::HopLimit(hoplimit) => write!(f, "hoplimit {hoplimit}"),
             Self::Tc(tc) => write!(f, "tc {tc}"),
             Self::Flags(flags) => {
                 if flags.contains(RouteIpTunnelFlags::Key) {
@@ -331,7 +331,7 @@ impl Nla for RouteIp6Tunnel {
             Self::Destination(ip) | Self::Source(ip) => {
                 append_bytes(out, &ip.octets())
             }
-            Self::Hoplimit(value) | Self::Tc(value) => out.push(*value),
+            Self::HopLimit(value) | Self::Tc(value) => out.push(*value),
             Self::Flags(flags) => append_u16_be(out, flags.bits()),
             Self::Opts(opts) => (opts).emit_nested(out)?,
             Self::Other(other) => append_bytes(out, other.value()),
@@ -345,7 +345,7 @@ impl Nla for RouteIp6Tunnel {
             Self::Id(_) => LWTUNNEL_IP6_ID,
             Self::Destination(_) => LWTUNNEL_IP6_DST,
             Self::Source(_) => LWTUNNEL_IP6_SRC,
-            Self::Hoplimit(_) => LWTUNNEL_IP6_HOPLIMIT,
+            Self::HopLimit(_) => LWTUNNEL_IP6_HOPLIMIT,
             Self::Tc(_) => LWTUNNEL_IP6_TC,
             Self::Flags(_) => LWTUNNEL_IP6_FLAGS,
             Self::Opts(_) => LWTUNNEL_IP_OPTS | NLA_F_NESTED,
@@ -371,7 +371,7 @@ impl<'a> Parseable<NlaBuffer<'a>> for RouteIp6Tunnel {
                 parse_ipv6_addr(payload)
                     .context("invalid LWTUNNEL_IP6_SRC value")?,
             ),
-            LWTUNNEL_IP6_HOPLIMIT => Self::Hoplimit(
+            LWTUNNEL_IP6_HOPLIMIT => Self::HopLimit(
                 parse_u8(payload)
                     .context("invalid LWTUNNEL_IP6_HOPLIMIT value")?,
             ),

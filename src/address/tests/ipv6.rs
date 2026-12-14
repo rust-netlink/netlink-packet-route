@@ -155,7 +155,7 @@ fn test_get_loopback_ipv6_addr() {
                 tstamp: 142,
             }),
             AddressAttribute::Flags(
-                AddressFlags::Permanent | AddressFlags::Noprefixroute,
+                AddressFlags::Permanent | AddressFlags::NoPrefixRoute,
             ),
         ],
     };
@@ -198,7 +198,7 @@ fn test_get_ipv6_address_ra_protocol() {
                 cstamp: 20205411,
                 tstamp: 20209231,
             }),
-            AddressAttribute::Flags(AddressFlags::Managetempaddr),
+            AddressAttribute::Flags(AddressFlags::ManageTempAddr),
             AddressAttribute::Protocol(AddressProtocol::RouterAnnouncement),
         ],
     };

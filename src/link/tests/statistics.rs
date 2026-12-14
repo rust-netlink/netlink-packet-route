@@ -639,7 +639,7 @@ fn test_parsing_link_statistics() {
                 })]),
                 AfSpecUnspec::Inet6(vec![
                     AfSpecInet6::Flags(
-                        Inet6IfaceFlags::Otherconf
+                        Inet6IfaceFlags::OtherConf
                             | Inet6IfaceFlags::RaManaged
                             | Inet6IfaceFlags::RaRcvd
                             | Inet6IfaceFlags::RsSent

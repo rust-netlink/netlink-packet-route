@@ -89,7 +89,7 @@ fn test_show_vcan() {
             interface_family: AddressFamily::Unspec,
             index: 7,
             link_layer_type: LinkLayerType::Can,
-            flags: LinkFlags::Noarp,
+            flags: LinkFlags::NoArp,
             change_mask: LinkFlags::empty(),
         },
         attributes: vec![

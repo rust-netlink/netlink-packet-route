@@ -25,7 +25,7 @@ fn test_parsing_link_xfrm() {
             index: 40,
             link_layer_type: LinkLayerType::None,
             flags: LinkFlags::LowerUp
-                | LinkFlags::Noarp
+                | LinkFlags::NoArp
                 | LinkFlags::Running
                 | LinkFlags::Up,
             change_mask: LinkFlags::empty(),
