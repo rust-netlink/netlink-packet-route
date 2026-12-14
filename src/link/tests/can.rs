@@ -140,7 +140,7 @@ fn test_parsing_link_can_fd_tdc() {
             link_layer_type: LinkLayerType::Can,
             flags: LinkFlags::Up
                 | LinkFlags::Running
-                | LinkFlags::Noarp
+                | LinkFlags::NoArp
                 | LinkFlags::LowerUp
                 | LinkFlags::Echo,
             change_mask: LinkFlags::empty(),

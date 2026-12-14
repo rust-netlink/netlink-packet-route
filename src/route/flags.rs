@@ -21,10 +21,14 @@ bitflags! {
     pub struct RouteFlags: u32 {
         const Dead = RTNH_F_DEAD as u32;
         const Pervasive = RTNH_F_PERVASIVE as u32;
-        const Onlink = RTNH_F_ONLINK as u32;
+        const OnLink = RTNH_F_ONLINK as u32;
+        /// Next-hop `RTNH_F_OFFLOAD` bit, which may be merged into
+        /// `rtm_flags`.
         const Offload = RTNH_F_OFFLOAD as u32;
-        const Linkdown = RTNH_F_LINKDOWN as u32;
+        const LinkDown = RTNH_F_LINKDOWN as u32;
         const Unresolved = RTNH_F_UNRESOLVED as u32;
+        /// Next-hop `RTNH_F_TRAP` bit, which may be merged into
+        /// `rtm_flags`.
         const Trap = RTNH_F_TRAP as u32;
         const Notify = RTM_F_NOTIFY;
         const Cloned = RTM_F_CLONED;
@@ -32,8 +36,10 @@ bitflags! {
         const Prefix = RTM_F_PREFIX;
         const LookupTable = RTM_F_LOOKUP_TABLE;
         const FibMatch = RTM_F_FIB_MATCH;
-        const RtOffload = RTM_F_OFFLOAD;
-        const RtTrap = RTM_F_TRAP;
+        /// Route-level `RTM_F_OFFLOAD` bit.
+        const RouteOffload = RTM_F_OFFLOAD;
+        /// Route-level `RTM_F_TRAP` bit.
+        const RouteTrap = RTM_F_TRAP;
         const OffloadFailed = RTM_F_OFFLOAD_FAILED;
         const _ = !0;
     }

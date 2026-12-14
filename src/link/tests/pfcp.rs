@@ -37,8 +37,8 @@ fn test_parsing_link_pfcp() {
             interface_family: AddressFamily::Unspec,
             index: 16,
             link_layer_type: LinkLayerType::None,
-            flags: LinkFlags::Pointopoint
-                | LinkFlags::Noarp
+            flags: LinkFlags::PointToPoint
+                | LinkFlags::NoArp
                 | LinkFlags::Multicast,
             change_mask: LinkFlags::empty(),
         },

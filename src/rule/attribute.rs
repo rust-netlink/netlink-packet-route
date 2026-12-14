@@ -53,7 +53,7 @@ pub enum RuleAttribute {
     /// source address
     Source(IpAddr),
     /// input interface name
-    Iifname(String),
+    IifName(String),
     /// The priority number of another rule for [super::RuleAction::Goto]
     Goto(u32),
     Priority(u32),
@@ -66,7 +66,7 @@ pub enum RuleAttribute {
     SuppressPrefixLen(u32),
     Table(u32),
     /// output interface name
-    Oifname(String),
+    OifName(String),
     L3MDev(bool),
     UidRange(RuleUidRange),
     Protocol(RouteProtocol),
@@ -102,7 +102,7 @@ impl Nla for RuleAttribute {
                 v.emit_nested(out)
             }
             Self::UidRange(v) => v.emit_nested(out),
-            Self::Iifname(s) | Self::Oifname(s) => {
+            Self::IifName(s) | Self::OifName(s) => {
                 append_bytes(out, s.as_bytes());
                 out.push(0);
                 Ok(())
@@ -166,7 +166,7 @@ impl Nla for RuleAttribute {
         match self {
             Self::Destination(_) => FRA_DST,
             Self::Source(_) => FRA_SRC,
-            Self::Iifname(_) => FRA_IIFNAME,
+            Self::IifName(_) => FRA_IIFNAME,
             Self::Goto(_) => FRA_GOTO,
             Self::Priority(_) => FRA_PRIORITY,
             Self::FwMark(_) => FRA_FWMARK,
@@ -176,7 +176,7 @@ impl Nla for RuleAttribute {
             Self::SuppressIfGroup(_) => FRA_SUPPRESS_IFGROUP,
             Self::SuppressPrefixLen(_) => FRA_SUPPRESS_PREFIXLEN,
             Self::Table(_) => FRA_TABLE,
-            Self::Oifname(_) => FRA_OIFNAME,
+            Self::OifName(_) => FRA_OIFNAME,
             Self::L3MDev(_) => FRA_L3MDEV,
             Self::UidRange(_) => FRA_UID_RANGE,
             Self::Protocol(_) => FRA_PROTOCOL,
@@ -207,7 +207,7 @@ impl<'a> Parseable<NlaBuffer<'a>> for RuleAttribute {
                     format!("Invalid FRA_SRC value {payload:?}")
                 })?)
             }
-            FRA_IIFNAME => Self::Iifname(
+            FRA_IIFNAME => Self::IifName(
                 parse_string(payload).context("invalid FRA_IIFNAME value")?,
             ),
             FRA_GOTO => Self::Goto(
@@ -239,7 +239,7 @@ impl<'a> Parseable<NlaBuffer<'a>> for RuleAttribute {
             FRA_FWMASK => Self::FwMask(
                 parse_u32(payload).context("invalid FRA_FWMASK value")?,
             ),
-            FRA_OIFNAME => Self::Oifname(
+            FRA_OIFNAME => Self::OifName(
                 parse_string(payload).context("invalid FRA_OIFNAME value")?,
             ),
             FRA_L3MDEV => Self::L3MDev(

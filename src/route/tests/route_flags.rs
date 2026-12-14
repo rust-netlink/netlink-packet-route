@@ -32,7 +32,7 @@ fn test_ipv6_add_route_onlink() {
             protocol: RouteProtocol::Boot,
             scope: RouteScope::Universe,
             kind: RouteType::Unicast,
-            flags: RouteFlags::Onlink,
+            flags: RouteFlags::OnLink,
         },
         attributes: vec![
             RouteAttribute::Destination(

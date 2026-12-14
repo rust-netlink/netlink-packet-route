@@ -83,7 +83,7 @@ fn test_iptunnel_ipip_link_info() {
             interface_family: AddressFamily::Unspec,
             index: 6,
             link_layer_type: LinkLayerType::Tunnel,
-            flags: LinkFlags::Noarp | LinkFlags::Pointopoint,
+            flags: LinkFlags::NoArp | LinkFlags::PointToPoint,
             change_mask: LinkFlags::empty(),
         },
         attributes: vec![LinkAttribute::LinkInfo(vec![
@@ -148,7 +148,7 @@ fn test_iptunnel_ipip6_link_info() {
             interface_family: AddressFamily::Unspec,
             index: 6,
             link_layer_type: LinkLayerType::Tunnel6,
-            flags: LinkFlags::Noarp | LinkFlags::Pointopoint,
+            flags: LinkFlags::NoArp | LinkFlags::PointToPoint,
             change_mask: LinkFlags::empty(),
         },
         attributes: vec![LinkAttribute::LinkInfo(vec![
@@ -216,7 +216,7 @@ fn test_iptunnel_ip6ip6_link_info() {
             interface_family: AddressFamily::Unspec,
             index: 6,
             link_layer_type: LinkLayerType::Tunnel6,
-            flags: LinkFlags::Noarp | LinkFlags::Pointopoint,
+            flags: LinkFlags::NoArp | LinkFlags::PointToPoint,
             change_mask: LinkFlags::empty(),
         },
         attributes: vec![LinkAttribute::LinkInfo(vec![
@@ -282,7 +282,7 @@ fn test_iptunnel_sit_link_info() {
             interface_family: AddressFamily::Unspec,
             index: 7,
             link_layer_type: LinkLayerType::Tunnel,
-            flags: LinkFlags::Noarp | LinkFlags::Pointopoint,
+            flags: LinkFlags::NoArp | LinkFlags::PointToPoint,
             change_mask: LinkFlags::empty(),
         },
         attributes: vec![LinkAttribute::LinkInfo(vec![

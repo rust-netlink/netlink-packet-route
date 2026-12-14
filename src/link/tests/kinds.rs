@@ -206,8 +206,8 @@ fn test_parsing_link_tun() {
             interface_family: AddressFamily::Unspec,
             index: 1394,
             link_layer_type: LinkLayerType::None,
-            flags: LinkFlags::Pointopoint
-                | LinkFlags::Noarp
+            flags: LinkFlags::PointToPoint
+                | LinkFlags::NoArp
                 | LinkFlags::Multicast,
             change_mask: LinkFlags::empty(),
         },

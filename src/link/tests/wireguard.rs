@@ -92,9 +92,9 @@ fn test_parsing_link_wireguard() {
             index: 3,
             link_layer_type: LinkLayerType::None,
             flags: LinkFlags::Up
-                | LinkFlags::Pointopoint
+                | LinkFlags::PointToPoint
                 | LinkFlags::Running
-                | LinkFlags::Noarp
+                | LinkFlags::NoArp
                 | LinkFlags::LowerUp,
             change_mask: LinkFlags::empty(),
         },

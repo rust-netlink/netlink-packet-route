@@ -61,7 +61,7 @@ fn test_vxcan_get_link_info() {
             index: 25,
             link_layer_type: LinkLayerType::Can,
             flags: LinkFlags::LowerUp
-                | LinkFlags::Noarp
+                | LinkFlags::NoArp
                 | LinkFlags::Running
                 | LinkFlags::Up,
             change_mask: LinkFlags::empty(),

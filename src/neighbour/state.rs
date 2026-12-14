@@ -30,7 +30,7 @@ bitflags! {
         const Delay = NUD_DELAY;
         const Probe = NUD_PROBE;
         const Failed = NUD_FAILED;
-        const Noarp = NUD_NOARP;
+        const NoArp = NUD_NOARP;
         const Permanent = NUD_PERMANENT;
         const _ = !0;
     }
@@ -64,7 +64,7 @@ impl std::fmt::Display for NeighbourState {
             (Self::Delay, "delay"),
             (Self::Probe, "probe"),
             (Self::Failed, "failed"),
-            (Self::Noarp, "noarp"),
+            (Self::NoArp, "noarp"),
             (Self::Permanent, "permanent"),
         ] {
             if !self.contains(flag) {
@@ -109,7 +109,7 @@ impl std::str::FromStr for NeighbourState {
                 "delay" => Self::Delay,
                 "probe" => Self::Probe,
                 "failed" => Self::Failed,
-                "noarp" => Self::Noarp,
+                "noarp" => Self::NoArp,
                 "permanent" => Self::Permanent,
                 "none" => Self::None,
                 _ => {
@@ -162,7 +162,7 @@ mod tests {
         ));
         assert!(matches!(
             NeighbourState::from_str("noarp"),
-            Ok(NeighbourState::Noarp)
+            Ok(NeighbourState::NoArp)
         ));
         assert!(matches!(
             NeighbourState::from_str("permanent"),
@@ -184,9 +184,9 @@ mod tests {
         );
         assert_eq!(
             NeighbourState::from(
-                NeighbourState::Noarp.bits() | NeighbourState::Permanent.bits()
+                NeighbourState::NoArp.bits() | NeighbourState::Permanent.bits()
             ),
-            NeighbourState::Noarp | NeighbourState::Permanent
+            NeighbourState::NoArp | NeighbourState::Permanent
         );
     }
 
