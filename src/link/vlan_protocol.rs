@@ -8,11 +8,12 @@ const ETH_P_8021AD: u16 = 0x88A8;
 #[derive(Debug, PartialEq, Eq, Clone, Copy, Default)]
 #[non_exhaustive]
 #[repr(u16)]
-// VLAN protocol seldom add new, so no Other for this enum.
 pub enum VlanProtocol {
     #[default]
-    Ieee8021Q = ETH_P_8021Q,
-    Ieee8021Ad = ETH_P_8021AD,
+    Ieee8021Q,
+    Ieee8021Ad,
+    /// An EtherType unknown to this crate.
+    Other(u16),
 }
 
 impl From<u16> for VlanProtocol {
@@ -20,14 +21,7 @@ impl From<u16> for VlanProtocol {
         match d {
             ETH_P_8021Q => Self::Ieee8021Q,
             ETH_P_8021AD => Self::Ieee8021Ad,
-            _ => {
-                log::warn!(
-                    "BUG: Got unknown VLAN protocol {}, treating as {}",
-                    d,
-                    Self::Ieee8021Q
-                );
-                Self::Ieee8021Q
-            }
+            _ => Self::Other(d),
         }
     }
 }
@@ -37,6 +31,7 @@ impl From<VlanProtocol> for u16 {
         match v {
             VlanProtocol::Ieee8021Q => ETH_P_8021Q,
             VlanProtocol::Ieee8021Ad => ETH_P_8021AD,
+            VlanProtocol::Other(d) => d,
         }
     }
 }
@@ -49,6 +44,7 @@ impl std::fmt::Display for VlanProtocol {
             match self {
                 VlanProtocol::Ieee8021Q => "802.1Q",
                 VlanProtocol::Ieee8021Ad => "802.1ad",
+                VlanProtocol::Other(d) => return write!(f, "{d}"),
             }
         )
     }
