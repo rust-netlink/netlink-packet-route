@@ -36,7 +36,7 @@ mod mirror {
             TcAction,
             TcActionAttribute::{InHwCount, Kind, Options, Other, Stats},
             TcActionGeneric,
-            TcActionMirrorOption::{Parms, Tm},
+            TcActionMirrorOption::{Params, Tm},
             TcActionOption::Mirror,
             TcActionType::{Pipe, Stolen},
             TcMirror,
@@ -131,7 +131,7 @@ mod mirror {
                 tab: 1,
                 attributes: vec![
                     Kind("mirred".into()),
-                    Options(vec![Mirror(Parms(TcMirror {
+                    Options(vec![Mirror(Params(TcMirror {
                         generic: TcActionGeneric {
                             index: 1,
                             capab: 0,
@@ -160,7 +160,7 @@ mod mirror {
                 tab: 1,
                 attributes: vec![
                     Kind("mirred".into()),
-                    Options(vec![Mirror(Parms(TcMirror {
+                    Options(vec![Mirror(Params(TcMirror {
                         generic: TcActionGeneric {
                             index: 2,
                             capab: 0,
@@ -217,7 +217,7 @@ mod mirror {
                             )),
                             InHwCount(0),
                             Options(vec![
-                                Mirror(Parms(TcMirror {
+                                Mirror(Params(TcMirror {
                                     generic: TcActionGeneric {
                                         index: 1,
                                         capab: 0,
@@ -264,7 +264,7 @@ mod mirror {
                             )),
                             InHwCount(0),
                             Options(vec![
-                                Mirror(Parms(TcMirror {
+                                Mirror(Params(TcMirror {
                                     generic: TcActionGeneric {
                                         index: 2,
                                         capab: 0,

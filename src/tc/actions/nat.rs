@@ -29,7 +29,7 @@ pub enum TcActionNatOption {
     /// Rule installation and usage time
     Tm(TcTimestamp),
     /// Parameters for the nat action.
-    Parms(TcNat),
+    Params(TcNat),
     /// Other attributes unknown at the time of writing.
     Other(DefaultNla),
 }
@@ -38,7 +38,7 @@ impl Nla for TcActionNatOption {
     fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
             Self::Tm(p) => p.emit_nested(out)?,
-            Self::Parms(p) => p.emit_nested(out)?,
+            Self::Params(p) => p.emit_nested(out)?,
             Self::Other(attr) => append_bytes(out, attr.value()),
         }
         Ok(())
@@ -47,7 +47,7 @@ impl Nla for TcActionNatOption {
     fn kind(&self) -> u16 {
         match self {
             Self::Tm(_) => TCA_NAT_TM,
-            Self::Parms(_) => TCA_NAT_PARMS,
+            Self::Params(_) => TCA_NAT_PARMS,
             Self::Other(nla) => nla.kind(),
         }
     }
@@ -58,7 +58,7 @@ impl<'a> Parseable<NlaBuffer<'a>> for TcActionNatOption {
         let payload = buf.value();
         Ok(match buf.kind_bare() {
             TCA_NAT_TM => Self::Tm(TcTimestamp::parse(payload)?),
-            TCA_NAT_PARMS => Self::Parms(TcNat::parse(payload)?),
+            TCA_NAT_PARMS => Self::Params(TcNat::parse(payload)?),
             _ => Self::Other(DefaultNla::parse(buf)?),
         })
     }

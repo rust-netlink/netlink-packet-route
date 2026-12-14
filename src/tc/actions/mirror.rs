@@ -28,7 +28,7 @@ pub enum TcActionMirrorOption {
     /// Rule installation and usage time
     Tm(TcTimestamp),
     /// Parameters for the mirred action.
-    Parms(TcMirror),
+    Params(TcMirror),
     /// Other attributes unknown at the time of writing.
     Other(DefaultNla),
 }
@@ -37,7 +37,7 @@ impl Nla for TcActionMirrorOption {
     fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
             Self::Tm(p) => p.emit_nested(out)?,
-            Self::Parms(p) => p.emit_nested(out)?,
+            Self::Params(p) => p.emit_nested(out)?,
             Self::Other(attr) => append_bytes(out, attr.value()),
         }
         Ok(())
@@ -46,7 +46,7 @@ impl Nla for TcActionMirrorOption {
     fn kind(&self) -> u16 {
         match self {
             Self::Tm(_) => TCA_MIRRED_TM,
-            Self::Parms(_) => TCA_MIRRED_PARMS,
+            Self::Params(_) => TCA_MIRRED_PARMS,
             Self::Other(nla) => nla.kind(),
         }
     }
@@ -57,7 +57,7 @@ impl<'a> Parseable<NlaBuffer<'a>> for TcActionMirrorOption {
         let payload = buf.value();
         Ok(match buf.kind_bare() {
             TCA_MIRRED_TM => Self::Tm(TcTimestamp::parse(payload)?),
-            TCA_MIRRED_PARMS => Self::Parms(TcMirror::parse(payload)?),
+            TCA_MIRRED_PARMS => Self::Params(TcMirror::parse(payload)?),
             _ => Self::Other(DefaultNla::parse(buf)?),
         })
     }

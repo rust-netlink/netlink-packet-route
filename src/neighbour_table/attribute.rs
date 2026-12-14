@@ -21,7 +21,7 @@ const NDTA_GC_INTERVAL: u16 = 8;
 #[derive(Debug, PartialEq, Eq, Clone)]
 #[non_exhaustive]
 pub enum NeighbourTableAttribute {
-    Parms(Vec<NeighbourTableParameter>),
+    Params(Vec<NeighbourTableParameter>),
     Name(String),
     Threshold1(u32),
     Threshold2(u32),
@@ -35,7 +35,7 @@ pub enum NeighbourTableAttribute {
 impl Nla for NeighbourTableAttribute {
     fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
-            Self::Parms(v) => (v.as_slice()).emit_nested(out),
+            Self::Params(v) => (v.as_slice()).emit_nested(out),
             Self::Stats(v) => v.emit_nested(out),
             Self::Config(v) => v.emit_nested(out),
             Self::Name(string) => {
@@ -65,7 +65,7 @@ impl Nla for NeighbourTableAttribute {
             Self::Name(_) => NDTA_NAME,
             Self::Config(_) => NDTA_CONFIG,
             Self::Stats(_) => NDTA_STATS,
-            Self::Parms(_) => NDTA_PARMS,
+            Self::Params(_) => NDTA_PARMS,
             Self::GcInterval(_) => NDTA_GC_INTERVAL,
             Self::Threshold1(_) => NDTA_THRESH1,
             Self::Threshold2(_) => NDTA_THRESH2,
@@ -94,7 +94,7 @@ impl<'a> Parseable<NlaBuffer<'a>> for NeighbourTableAttribute {
             }
             NDTA_PARMS => {
                 let err = || format!("invalid NDTA_PARMS {payload:?}");
-                Self::Parms(
+                Self::Params(
                     Vec::<NeighbourTableParameter>::parse(buf)
                         .with_context(err)?,
                 )
