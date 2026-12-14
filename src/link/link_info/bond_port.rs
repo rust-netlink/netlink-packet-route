@@ -154,22 +154,22 @@ bitflags! {
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     #[non_exhaustive]
     pub struct LacpState: u8 {
-        /// The port is willing to participate in LACP (LACP_ACTIVITY).
-        const LACP_ACTIVITY   = 0x01;
-        /// Short (fast) LACP timeout is in use (LACP_TIMEOUT).
-        const LACP_TIMEOUT    = 0x02;
-        /// The port is part of an aggregation (AGGREGATION).
-        const AGGREGATION     = 0x04;
-        /// The port is synchronized with its partner (SYNCHRONIZATION).
-        const SYNCHRONIZATION = 0x08;
-        /// The port is collecting frames (COLLECTING).
-        const COLLECTING      = 0x10;
-        /// The port is distributing frames (DISTRIBUTING).
-        const DISTRIBUTING    = 0x20;
-        /// The partner is in the defaulted state (DEFAULTED).
-        const DEFAULTED       = 0x40;
-        /// The partner is in the expired state (EXPIRED).
-        const EXPIRED         = 0x80;
+        /// The port is willing to participate in LACP (Activity).
+        const Activity   = 0x01;
+        /// Short (fast) LACP timeout is in use (Timeout).
+        const Timeout    = 0x02;
+        /// The port is part of an aggregation (Aggregation).
+        const Aggregation     = 0x04;
+        /// The port is synchronized with its partner (Synchronization).
+        const Synchronization = 0x08;
+        /// The port is collecting frames (Collecting).
+        const Collecting      = 0x10;
+        /// The port is distributing frames (Distributing).
+        const Distributing    = 0x20;
+        /// The partner is in the defaulted state (Defaulted).
+        const Defaulted       = 0x40;
+        /// The partner is in the expired state (Expired).
+        const Expired         = 0x80;
     }
 }
 

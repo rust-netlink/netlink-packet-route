@@ -238,9 +238,9 @@ fn test_parsing_link_bond_port_ad() {
                 InfoBondPort::Prio(0),
                 InfoBondPort::AdAggregatorId(1),
                 InfoBondPort::AdActorOperPortState(
-                    LacpState::LACP_ACTIVITY
-                        | LacpState::AGGREGATION
-                        | LacpState::DEFAULTED,
+                    LacpState::Activity
+                        | LacpState::Aggregation
+                        | LacpState::Defaulted,
                 ),
                 InfoBondPort::AdPartnerOperPortState(LacpState::empty()),
                 InfoBondPort::AdChurnActorState(ChurnState::Monitor),
