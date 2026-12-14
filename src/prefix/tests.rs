@@ -5,7 +5,7 @@ use netlink_packet_core::{Emitable, Parseable};
 
 use crate::{
     prefix::{
-        attribute::PrefixAttribute, cache_info::CacheInfo, PrefixFlags,
+        attribute::PrefixAttribute, cache_info::PrefixCacheInfo, PrefixFlags,
         PrefixHeader, PrefixMessage,
     },
     AddressFamily,
@@ -48,7 +48,7 @@ fn test_new_prefix() {
             PrefixAttribute::Address(
                 "2001:db8:a::".parse::<Ipv6Addr>().expect("Ipv6Addr"),
             ),
-            PrefixAttribute::CacheInfo(CacheInfo {
+            PrefixAttribute::CacheInfo(PrefixCacheInfo {
                 preferred_time: 1800,
                 valid_time: 1800,
             }),

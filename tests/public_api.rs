@@ -3,7 +3,9 @@
 #![cfg(feature = "all")]
 
 use netlink_packet_route::{
-    address::{AddressFlags, AddressHeaderFlags},
+    address::{
+        AddressAttribute, AddressCacheInfo, AddressFlags, AddressHeaderFlags,
+    },
     link::{
         BridgeCfmCcCcmTx, BridgeCfmCcConfig, BridgeCfmCcPeerMep,
         BridgeCfmCcPeerStatus, BridgeCfmCcRdi, BridgeCfmMepConfig,
@@ -21,6 +23,7 @@ use netlink_packet_route::{
         NeighbourTableStats,
     },
     nsid::NsIdMessage,
+    prefix::{PrefixAttribute, PrefixCacheInfo},
     route::{
         RouteAttribute, RouteCacheInfo, RouteErSpanOpt, RouteFlags,
         RouteIp6Tunnel, RouteLwEncapType, RouteLwTunnelOpt, RouteMetric,
@@ -41,6 +44,8 @@ use netlink_packet_route::{
 
 #[test]
 fn public_values_are_constructible() {
+    let _: AddressCacheInfo = Default::default();
+    let _: PrefixCacheInfo = Default::default();
     let _: RouteCacheInfo = Default::default();
     let _: RouteMfcStats = Default::default();
     let _: NeighbourCacheInfo = Default::default();
@@ -50,6 +55,8 @@ fn public_values_are_constructible() {
     let _: LinkPhysId = Default::default();
     let _: NsIdMessage = Default::default();
     let _ = StatsGetFilter::LinkXstatsPort(0);
+    let _ = AddressAttribute::CacheInfo(Default::default());
+    let _ = PrefixAttribute::CacheInfo(Default::default());
 
     let _: BridgeCfmMepCreate = Default::default();
     let _: BridgeCfmMepConfig = Default::default();

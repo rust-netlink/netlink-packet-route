@@ -5,8 +5,8 @@ use netlink_packet_core::{Emitable, Parseable};
 
 use crate::{
     address::{
-        AddressAttribute, AddressFlags, AddressHeader, AddressHeaderFlags,
-        AddressMessage, AddressScope, CacheInfo,
+        AddressAttribute, AddressCacheInfo, AddressFlags, AddressHeader,
+        AddressHeaderFlags, AddressMessage, AddressScope,
     },
     AddressFamily,
 };
@@ -46,7 +46,7 @@ fn test_ipv4_get_broadcast_address() {
             AddressAttribute::Broadcast(Ipv4Addr::new(192, 0, 2, 255)),
             AddressAttribute::Label("nltest0".to_string()),
             AddressAttribute::Flags(AddressFlags::Permanent),
-            AddressAttribute::CacheInfo(CacheInfo {
+            AddressAttribute::CacheInfo(AddressCacheInfo {
                 ifa_preferred: u32::MAX,
                 ifa_valid: u32::MAX,
                 cstamp: 43762510,
@@ -87,7 +87,7 @@ fn test_ipv4_get_loopback_address() {
             AddressAttribute::Local(IpAddr::V4(Ipv4Addr::LOCALHOST)),
             AddressAttribute::Label("lo".to_string()),
             AddressAttribute::Flags(AddressFlags::Permanent),
-            AddressAttribute::CacheInfo(CacheInfo {
+            AddressAttribute::CacheInfo(AddressCacheInfo {
                 ifa_preferred: u32::MAX,
                 ifa_valid: u32::MAX,
                 cstamp: 156,

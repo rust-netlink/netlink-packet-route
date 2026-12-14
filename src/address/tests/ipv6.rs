@@ -8,8 +8,8 @@ use netlink_packet_core::{Emitable, Nla, NlaBuffer, Parseable};
 
 use crate::{
     address::{
-        AddressAttribute, AddressFlags, AddressHeader, AddressHeaderFlags,
-        AddressMessage, AddressProtocol, AddressScope, CacheInfo,
+        AddressAttribute, AddressCacheInfo, AddressFlags, AddressHeader,
+        AddressHeaderFlags, AddressMessage, AddressProtocol, AddressScope,
     },
     AddressFamily,
 };
@@ -45,7 +45,7 @@ fn test_ipv6_get_anycast_address() {
             AddressAttribute::Anycast(
                 Ipv6Addr::from_str("2001:db8::").unwrap(),
             ),
-            AddressAttribute::CacheInfo(CacheInfo {
+            AddressAttribute::CacheInfo(AddressCacheInfo {
                 ifa_preferred: u32::MAX,
                 ifa_valid: u32::MAX,
                 cstamp: 43768722,
@@ -88,7 +88,7 @@ fn test_ipv6_get_multicast_address() {
         },
         attributes: vec![
             AddressAttribute::Multicast(Ipv6Addr::from_str("ff02::1").unwrap()),
-            AddressAttribute::CacheInfo(CacheInfo {
+            AddressAttribute::CacheInfo(AddressCacheInfo {
                 ifa_preferred: u32::MAX,
                 ifa_valid: u32::MAX,
                 cstamp: 90,
@@ -148,7 +148,7 @@ fn test_get_loopback_ipv6_addr() {
         },
         attributes: vec![
             AddressAttribute::Address(IpAddr::V6(Ipv6Addr::LOCALHOST)),
-            AddressAttribute::CacheInfo(CacheInfo {
+            AddressAttribute::CacheInfo(AddressCacheInfo {
                 ifa_preferred: u32::MAX,
                 ifa_valid: u32::MAX,
                 cstamp: 142,
@@ -192,7 +192,7 @@ fn test_get_ipv6_address_ra_protocol() {
             AddressAttribute::Address(
                 IpAddr::from_str("2001:db8:a:0:b402:dfff:fe56:c3ce").unwrap(),
             ),
-            AddressAttribute::CacheInfo(CacheInfo {
+            AddressAttribute::CacheInfo(AddressCacheInfo {
                 ifa_preferred: 1795,
                 ifa_valid: 1795,
                 cstamp: 20205411,

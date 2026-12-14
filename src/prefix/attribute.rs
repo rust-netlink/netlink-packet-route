@@ -6,7 +6,7 @@ use netlink_packet_core::{
     ErrorContext, Nla, NlaBuffer, Parseable,
 };
 
-use super::cache_info::CacheInfo;
+use super::cache_info::PrefixCacheInfo;
 
 const PREFIX_ADDRESS: u16 = 1;
 const PREFIX_CACHEINFO: u16 = 2;
@@ -15,7 +15,7 @@ const PREFIX_CACHEINFO: u16 = 2;
 #[non_exhaustive]
 pub enum PrefixAttribute {
     Address(Ipv6Addr),
-    CacheInfo(CacheInfo),
+    CacheInfo(PrefixCacheInfo),
     Other(DefaultNla),
 }
 
@@ -52,11 +52,11 @@ impl<'a> Parseable<NlaBuffer<'a>> for PrefixAttribute {
                     )))
                 }
             }
-            PREFIX_CACHEINFO => {
-                Ok(Self::CacheInfo(CacheInfo::parse(payload).with_context(
-                    || format!("Invalid PREFIX_CACHEINFO: {payload:?}"),
-                )?))
-            }
+            PREFIX_CACHEINFO => Ok(Self::CacheInfo(
+                PrefixCacheInfo::parse(payload).with_context(|| {
+                    format!("Invalid PREFIX_CACHEINFO: {payload:?}")
+                })?,
+            )),
             _ => Ok(Self::Other(DefaultNla::parse(buf)?)),
         }
     }

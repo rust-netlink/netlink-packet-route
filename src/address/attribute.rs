@@ -7,7 +7,7 @@ use netlink_packet_core::{
     ErrorContext, Nla, NlaBuffer, Parseable,
 };
 
-use crate::address::{AddressFlags, CacheInfo};
+use crate::address::{AddressCacheInfo, AddressFlags};
 
 const IFA_ADDRESS: u16 = 1;
 const IFA_LOCAL: u16 = 2;
@@ -37,7 +37,7 @@ pub enum AddressAttribute {
     Broadcast(Ipv4Addr),
     /// IPv6 only
     Anycast(Ipv6Addr),
-    CacheInfo(CacheInfo),
+    CacheInfo(AddressCacheInfo),
     /// IPv6 only
     Multicast(Ipv6Addr),
     Flags(AddressFlags),
@@ -159,7 +159,7 @@ impl<'a> Parseable<NlaBuffer<'a>> for AddressAttribute {
                 }
             }
             IFA_CACHEINFO => {
-                Self::CacheInfo(CacheInfo::parse(payload).with_context(
+                Self::CacheInfo(AddressCacheInfo::parse(payload).with_context(
                     || format!("Invalid IFA_CACHEINFO {payload:?}"),
                 )?)
             }
