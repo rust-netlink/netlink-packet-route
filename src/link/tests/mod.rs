@@ -2,6 +2,7 @@
 
 #[cfg(feature = "link-af-spec")]
 mod afspec;
+mod alt_ifname;
 #[cfg(feature = "link-info")]
 mod amt;
 #[cfg(feature = "link-info")]

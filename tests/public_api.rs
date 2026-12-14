@@ -94,6 +94,7 @@ fn corrected_api_names_and_types_are_public() {
     let _ = LinkAttribute::NewNetNsId(0);
     let _ = LinkAttribute::IfNetNsId(0);
     let _ = LinkAttribute::NetNsImmutable(false);
+    let _ = LinkAttribute::AltIfName("alt0".to_string());
     let _ = InfoNetkit::Pairing(NetkitPairing::Single);
     let _ = NeighbourTableParameter::IfIndex(0);
     let _ = NeighbourTableParameter::GcStaleTime(0);

@@ -86,6 +86,7 @@ const IFLA_NEW_IFINDEX: u16 = 49;
 const IFLA_MIN_MTU: u16 = 50;
 const IFLA_MAX_MTU: u16 = 51;
 const IFLA_PROP_LIST: u16 = 52;
+const IFLA_ALT_IFNAME: u16 = 53;
 const IFLA_PERM_ADDRESS: u16 = 54;
 const IFLA_PROTO_DOWN_REASON: u16 = 55;
 const IFLA_PARENT_DEV_NAME: u16 = 56;
@@ -139,6 +140,7 @@ pub enum LinkAttribute {
     Qdisc(String),
     IfAlias(String),
     PhysPortName(String),
+    AltIfName(String),
     Mode(LinkMode),
     Carrier(bool),
     ProtoDown(bool),
@@ -219,6 +221,7 @@ impl Nla for LinkAttribute {
             | Self::Qdisc(string)
             | Self::IfAlias(string)
             | Self::PhysPortName(string)
+            | Self::AltIfName(string)
             | Self::ParentDevName(string)
             | Self::ParentDevBusName(string) => {
                 append_bytes(out, string.as_bytes());
@@ -330,6 +333,7 @@ impl Nla for LinkAttribute {
             Self::Qdisc(_) => IFLA_QDISC,
             Self::IfAlias(_) => IFLA_IFALIAS,
             Self::PhysPortName(_) => IFLA_PHYS_PORT_NAME,
+            Self::AltIfName(_) => IFLA_ALT_IFNAME,
             Self::Mode(_) => IFLA_LINKMODE,
             Self::Carrier(_) => IFLA_CARRIER,
             Self::ProtoDown(_) => IFLA_PROTO_DOWN,
@@ -516,6 +520,10 @@ impl<'a> ParseableParametrized<NlaBuffer<'a>, AddressFamily> for LinkAttribute {
             IFLA_PHYS_PORT_NAME => Self::PhysPortName(
                 parse_string(payload)
                     .context("invalid IFLA_PHYS_PORT_NAME value")?,
+            ),
+            IFLA_ALT_IFNAME => Self::AltIfName(
+                parse_string(payload)
+                    .context("invalid IFLA_ALT_IFNAME value")?,
             ),
             IFLA_LINKMODE => Self::Mode(LinkMode::from(
                 parse_u8(payload).context("invalid IFLA_LINKMODE value")?,
