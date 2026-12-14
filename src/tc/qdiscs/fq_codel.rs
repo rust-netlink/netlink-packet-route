@@ -159,12 +159,12 @@ impl Emitable for TcFqCodelQdStats {
 #[derive(Default, Debug, PartialEq, Eq, Clone, Copy)]
 #[non_exhaustive]
 pub struct TcFqCodelClStats {
-    deficit: i32,
-    ldelay: u32,
-    count: u32,
-    lastcount: u32,
-    dropping: u32,
-    drop_next: i32,
+    pub deficit: i32,
+    pub ldelay: u32,
+    pub count: u32,
+    pub lastcount: u32,
+    pub dropping: u32,
+    pub drop_next: i32,
 }
 
 #[derive(
