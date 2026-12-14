@@ -61,7 +61,7 @@ pub use self::link_info::{
     BridgeMulticastRouterType, BridgeQuerierState, BridgeStpMode,
     BridgeStpState, CanBerrCounter, CanBitTiming, CanBitTimingConst, CanClock,
     CanCtrlMode, CanCtrlModeExt, CanCtrlModeFlags, CanState, CanTdc,
-    ChurnState, ErSpanDir, GeneveDf, GreIOFlags, GtpRole, HsrProtocol,
+    ChurnState, ErSpanDir, GeneveDf, GreIoFlags, GtpRole, HsrProtocol,
     HsrVersion, InfoAmt, InfoBareUdp, InfoBatAdv, InfoBond, InfoBondPort,
     InfoBridge, InfoBridgePort, InfoCan, InfoData, InfoDsa, InfoGeneve,
     InfoGre, InfoGre6, InfoGtp, InfoHsr, InfoIpTunnel, InfoIpVlan, InfoIpVtap,

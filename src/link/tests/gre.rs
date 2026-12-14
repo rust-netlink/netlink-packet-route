@@ -5,7 +5,7 @@ use netlink_packet_core::{DefaultNla, Emitable, Parseable};
 
 use crate::{
     link::{
-        ErSpanDir, GreIOFlags, InfoData, InfoGre, InfoGre6, InfoKind,
+        ErSpanDir, GreIoFlags, InfoData, InfoGre, InfoGre6, InfoKind,
         LinkAttribute, LinkFlags, LinkHeader, LinkInfo, LinkLayerType,
         LinkMessage, TunnelEncapFlags, TunnelEncapType,
     },
@@ -204,8 +204,8 @@ fn test_create_gre6() {
                 LinkInfo::Data(InfoData::GreTun6(vec![
                     InfoGre6::IKey(42),
                     InfoGre6::OKey(42),
-                    InfoGre6::IFlags(GreIOFlags::Key),
-                    InfoGre6::OFlags(GreIOFlags::Key),
+                    InfoGre6::IFlags(GreIoFlags::Key),
+                    InfoGre6::OFlags(GreIoFlags::Key),
                     InfoGre6::Local(Ipv6Addr::new(
                         0xfc00, 0, 0, 0, 0, 0, 0, 0x01,
                     )),
@@ -220,7 +220,7 @@ fn test_create_gre6() {
                     InfoGre6::ErSpanVer(1),
                     InfoGre6::EncapType(TunnelEncapType::default()),
                     // enabled by default for IPv6
-                    InfoGre6::EncapFlags(TunnelEncapFlags::CSum6),
+                    InfoGre6::EncapFlags(TunnelEncapFlags::Csum6),
                     InfoGre6::SourcePort(4242),
                     InfoGre6::DestinationPort(4242),
                 ])),
@@ -329,8 +329,8 @@ fn test_create_gre6_with_link() {
                 LinkInfo::Data(InfoData::GreTun6(vec![
                     InfoGre6::IKey(0),
                     InfoGre6::OKey(0),
-                    InfoGre6::IFlags(GreIOFlags::empty()),
-                    InfoGre6::OFlags(GreIOFlags::empty()),
+                    InfoGre6::IFlags(GreIoFlags::empty()),
+                    InfoGre6::OFlags(GreIoFlags::empty()),
                     InfoGre6::Local(Ipv6Addr::new(
                         0xfc00, 0, 0, 0, 0, 0, 0, 0x01,
                     )),
@@ -346,7 +346,7 @@ fn test_create_gre6_with_link() {
                     InfoGre6::ErSpanVer(1),
                     InfoGre6::EncapType(TunnelEncapType::default()),
                     // enabled by default for IPv6
-                    InfoGre6::EncapFlags(TunnelEncapFlags::CSum6),
+                    InfoGre6::EncapFlags(TunnelEncapFlags::Csum6),
                     InfoGre6::SourcePort(0),
                     InfoGre6::DestinationPort(0),
                 ])),
@@ -459,8 +459,8 @@ fn test_create_gre6tap() {
                 LinkInfo::Data(InfoData::GreTap6(vec![
                     InfoGre6::IKey(42),
                     InfoGre6::OKey(42),
-                    InfoGre6::IFlags(GreIOFlags::Key),
-                    InfoGre6::OFlags(GreIOFlags::Key),
+                    InfoGre6::IFlags(GreIoFlags::Key),
+                    InfoGre6::OFlags(GreIoFlags::Key),
                     InfoGre6::Local(Ipv6Addr::new(
                         0xfc00, 0, 0, 0, 0, 0, 0, 0x01,
                     )),
@@ -475,7 +475,7 @@ fn test_create_gre6tap() {
                     InfoGre6::ErSpanVer(1),
                     InfoGre6::EncapType(TunnelEncapType::default()),
                     // enabled by default for IPv6
-                    InfoGre6::EncapFlags(TunnelEncapFlags::CSum6),
+                    InfoGre6::EncapFlags(TunnelEncapFlags::Csum6),
                     InfoGre6::SourcePort(4242),
                     InfoGre6::DestinationPort(4242),
                 ])),
@@ -663,11 +663,11 @@ fn test_create_gre() {
                 LinkInfo::Data(InfoData::GreTun(vec![
                     InfoGre::IKey(42),
                     InfoGre::OKey(42),
-                    InfoGre::IFlags(GreIOFlags::Key),
-                    InfoGre::OFlags(GreIOFlags::Key),
+                    InfoGre::IFlags(GreIoFlags::Key),
+                    InfoGre::OFlags(GreIoFlags::Key),
                     InfoGre::Local(Ipv4Addr::new(192, 0, 2, 1)),
                     InfoGre::Remote(Ipv4Addr::new(192, 0, 2, 1)),
-                    InfoGre::PathMTUDiscovery(true), // enabled by default
+                    InfoGre::PathMtuDiscovery(true), // enabled by default
                     InfoGre::Tos(0),
                     InfoGre::Ttl(64),
                     InfoGre::FwMask(0),
@@ -772,11 +772,11 @@ fn test_create_gre_with_link() {
                 LinkInfo::Data(InfoData::GreTun(vec![
                     InfoGre::IKey(0),
                     InfoGre::OKey(0),
-                    InfoGre::IFlags(GreIOFlags::empty()),
-                    InfoGre::OFlags(GreIOFlags::empty()),
+                    InfoGre::IFlags(GreIoFlags::empty()),
+                    InfoGre::OFlags(GreIoFlags::empty()),
                     InfoGre::Local(Ipv4Addr::new(192, 0, 2, 1)),
                     InfoGre::Remote(Ipv4Addr::new(192, 0, 2, 2)),
-                    InfoGre::PathMTUDiscovery(true),
+                    InfoGre::PathMtuDiscovery(true),
                     InfoGre::Tos(0),
                     InfoGre::Link(1),
                     InfoGre::Ttl(0),
@@ -884,11 +884,11 @@ fn test_create_gretap() {
                 LinkInfo::Data(InfoData::GreTap(vec![
                     InfoGre::IKey(42),
                     InfoGre::OKey(42),
-                    InfoGre::IFlags(GreIOFlags::Key),
-                    InfoGre::OFlags(GreIOFlags::Key),
+                    InfoGre::IFlags(GreIoFlags::Key),
+                    InfoGre::OFlags(GreIoFlags::Key),
                     InfoGre::Local(Ipv4Addr::new(192, 0, 2, 1)),
                     InfoGre::Remote(Ipv4Addr::new(192, 0, 2, 1)),
-                    InfoGre::PathMTUDiscovery(true), // enabled by default
+                    InfoGre::PathMtuDiscovery(true), // enabled by default
                     InfoGre::Tos(0),
                     InfoGre::Ttl(64),
                     InfoGre::FwMask(0),
@@ -999,11 +999,11 @@ fn test_create_erspan_v1() {
                 LinkInfo::Data(InfoData::ErSpan(vec![
                     InfoGre::IKey(123),
                     InfoGre::OKey(123),
-                    InfoGre::IFlags(GreIOFlags::Key | GreIOFlags::Seq),
-                    InfoGre::OFlags(GreIOFlags::Key | GreIOFlags::Seq),
+                    InfoGre::IFlags(GreIoFlags::Key | GreIoFlags::Seq),
+                    InfoGre::OFlags(GreIoFlags::Key | GreIoFlags::Seq),
                     InfoGre::Local(Ipv4Addr::new(192, 168, 1, 1)),
                     InfoGre::Remote(Ipv4Addr::new(192, 168, 1, 2)),
-                    InfoGre::PathMTUDiscovery(true),
+                    InfoGre::PathMtuDiscovery(true),
                     InfoGre::Tos(0),
                     InfoGre::Ttl(0),
                     InfoGre::FwMask(0),
@@ -1121,11 +1121,11 @@ fn test_create_erspan_v2() {
                 LinkInfo::Data(InfoData::ErSpan(vec![
                     InfoGre::IKey(456),
                     InfoGre::OKey(456),
-                    InfoGre::IFlags(GreIOFlags::Key | GreIOFlags::Seq),
-                    InfoGre::OFlags(GreIOFlags::Key | GreIOFlags::Seq),
+                    InfoGre::IFlags(GreIoFlags::Key | GreIoFlags::Seq),
+                    InfoGre::OFlags(GreIoFlags::Key | GreIoFlags::Seq),
                     InfoGre::Local(Ipv4Addr::new(192, 168, 2, 1)),
                     InfoGre::Remote(Ipv4Addr::new(192, 168, 2, 2)),
-                    InfoGre::PathMTUDiscovery(true),
+                    InfoGre::PathMtuDiscovery(true),
                     InfoGre::Tos(0),
                     InfoGre::Ttl(0),
                     InfoGre::FwMask(0),
@@ -1243,8 +1243,8 @@ fn test_create_ip6erspan_v1() {
                 LinkInfo::Data(InfoData::Ip6ErSpan(vec![
                     InfoGre6::IKey(123),
                     InfoGre6::OKey(123),
-                    InfoGre6::IFlags(GreIOFlags::Key | GreIOFlags::Seq),
-                    InfoGre6::OFlags(GreIOFlags::Key | GreIOFlags::Seq),
+                    InfoGre6::IFlags(GreIoFlags::Key | GreIoFlags::Seq),
+                    InfoGre6::OFlags(GreIoFlags::Key | GreIoFlags::Seq),
                     InfoGre6::Local(Ipv6Addr::new(
                         0xfc00, 0, 0, 0, 0, 0, 0, 0x01,
                     )),
@@ -1260,7 +1260,7 @@ fn test_create_ip6erspan_v1() {
                     InfoGre6::ErSpanIndex(123),
                     InfoGre6::EncapType(TunnelEncapType::default()),
                     // enabled by default for IPv6
-                    InfoGre6::EncapFlags(TunnelEncapFlags::CSum6),
+                    InfoGre6::EncapFlags(TunnelEncapFlags::Csum6),
                     InfoGre6::SourcePort(0),
                     InfoGre6::DestinationPort(0),
                 ])),
@@ -1375,8 +1375,8 @@ fn test_create_ip6erspan_v2() {
                 LinkInfo::Data(InfoData::Ip6ErSpan(vec![
                     InfoGre6::IKey(456),
                     InfoGre6::OKey(456),
-                    InfoGre6::IFlags(GreIOFlags::Key | GreIOFlags::Seq),
-                    InfoGre6::OFlags(GreIOFlags::Key | GreIOFlags::Seq),
+                    InfoGre6::IFlags(GreIoFlags::Key | GreIoFlags::Seq),
+                    InfoGre6::OFlags(GreIoFlags::Key | GreIoFlags::Seq),
                     InfoGre6::Local(Ipv6Addr::new(
                         0xfd00, 0, 0, 0, 0, 0, 0, 0x01,
                     )),
@@ -1393,7 +1393,7 @@ fn test_create_ip6erspan_v2() {
                     InfoGre6::ErSpanHwId(17),
                     InfoGre6::EncapType(TunnelEncapType::default()),
                     // enabled by default for IPv6
-                    InfoGre6::EncapFlags(TunnelEncapFlags::CSum6),
+                    InfoGre6::EncapFlags(TunnelEncapFlags::Csum6),
                     InfoGre6::SourcePort(0),
                     InfoGre6::DestinationPort(0),
                 ])),
@@ -1447,20 +1447,20 @@ fn test_parsing_gretap_with_fou_encap() {
             LinkInfo::Kind(InfoKind::GreTap),
             LinkInfo::Data(InfoData::GreTap(vec![
                 InfoGre::Link(0),
-                InfoGre::IFlags(GreIOFlags::empty()),
-                InfoGre::OFlags(GreIOFlags::empty()),
+                InfoGre::IFlags(GreIoFlags::empty()),
+                InfoGre::OFlags(GreIoFlags::empty()),
                 InfoGre::IKey(0),
                 InfoGre::OKey(0),
                 InfoGre::Local(Ipv4Addr::new(127, 0, 0, 1)),
                 InfoGre::Remote(Ipv4Addr::new(127, 0, 0, 2)),
                 InfoGre::Ttl(0),
                 InfoGre::Tos(0),
-                InfoGre::PathMTUDiscovery(true),
+                InfoGre::PathMtuDiscovery(true),
                 InfoGre::FwMask(0),
                 InfoGre::EncapType(TunnelEncapType::Fou),
                 InfoGre::SourcePort(5555),
                 InfoGre::DestinationPort(5556),
-                InfoGre::EncapFlags(TunnelEncapFlags::CSum),
+                InfoGre::EncapFlags(TunnelEncapFlags::Csum),
                 InfoGre::Other(DefaultNla::new(19, vec![0])),
             ])),
         ])],

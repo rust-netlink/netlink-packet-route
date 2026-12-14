@@ -53,7 +53,7 @@ bitflags! {
     #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
     #[non_exhaustive]
     pub struct IpTunnelFlags: u16 {
-        const CSum = TUNNEL_CSUM;
+        const Csum = TUNNEL_CSUM;
         const Routing = TUNNEL_ROUTING;
         const Key = TUNNEL_KEY;
         const Seq = TUNNEL_SEQ;
@@ -67,7 +67,7 @@ bitflags! {
         const GeneveOpt = TUNNEL_GENEVE_OPT;
         const VxlanOpt = TUNNEL_VXLAN_OPT;
         const NoCache = TUNNEL_NOCACHE;
-        const ErspanOpt = TUNNEL_ERSPAN_OPT;
+        const ErSpanOpt = TUNNEL_ERSPAN_OPT;
         const GtpOpt = TUNNEL_GTP_OPT;
         const OptionsPresent = TUNNEL_GENEVE_OPT
             | TUNNEL_VXLAN_OPT
@@ -110,8 +110,8 @@ pub enum InfoIpTunnel {
     Ipv6RdRelayPrefixLen(u16),
     EncapType(TunnelEncapType),
     EncapFlags(TunnelEncapFlags),
-    EncapSPort(u16),
-    EncapDPort(u16),
+    EncapSrcPort(u16),
+    EncapDstPort(u16),
     CollectMetadata,
     FwMark(u32),
     Other(DefaultNla),
@@ -135,7 +135,7 @@ impl Nla for InfoIpTunnel {
             },
             Self::EncapType(value) => append_u16(out, (*value).into()),
             Self::EncapFlags(f) => append_u16(out, f.bits()),
-            Self::EncapSPort(value) | Self::EncapDPort(value) => {
+            Self::EncapSrcPort(value) | Self::EncapDstPort(value) => {
                 append_u16_be(out, *value)
             }
             Self::Ipv6RdPrefixLen(value)
@@ -182,8 +182,8 @@ impl Nla for InfoIpTunnel {
             Self::Ipv6RdRelayPrefixLen(_) => IFLA_IPTUN_6RD_RELAY_PREFIXLEN,
             Self::EncapType(_) => IFLA_IPTUN_ENCAP_TYPE,
             Self::EncapFlags(_) => IFLA_IPTUN_ENCAP_FLAGS,
-            Self::EncapSPort(_) => IFLA_IPTUN_ENCAP_SPORT,
-            Self::EncapDPort(_) => IFLA_IPTUN_ENCAP_DPORT,
+            Self::EncapSrcPort(_) => IFLA_IPTUN_ENCAP_SPORT,
+            Self::EncapDstPort(_) => IFLA_IPTUN_ENCAP_DPORT,
             Self::CollectMetadata => IFLA_IPTUN_COLLECT_METADATA,
             Self::FwMark(_) => IFLA_IPTUN_FWMARK,
             Self::Other(nla) => nla.kind(),
@@ -303,11 +303,11 @@ impl<'a> ParseableParametrized<NlaBuffer<'a>, super::InfoKind>
                         .context("failed to parse IFLA_IPTUN_ENCAP_FLAGS")?,
                 ))
             }
-            IFLA_IPTUN_ENCAP_SPORT => Self::EncapSPort(
+            IFLA_IPTUN_ENCAP_SPORT => Self::EncapSrcPort(
                 parse_u16_be(payload)
                     .context("invalid IFLA_IPTUN_ENCAP_SPORT value")?,
             ),
-            IFLA_IPTUN_ENCAP_DPORT => Self::EncapDPort(
+            IFLA_IPTUN_ENCAP_DPORT => Self::EncapDstPort(
                 parse_u16_be(payload)
                     .context("invalid IFLA_IPTUN_ENCAP_DPORT value")?,
             ),
@@ -391,9 +391,9 @@ bitflags! {
     #[non_exhaustive]
     #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
     pub struct TunnelEncapFlags: u16 {
-        const CSum = TUNNEL_ENCAP_FLAG_CSUM;
-        const CSum6 = TUNNEL_ENCAP_FLAG_CSUM6;
-        const RemCSum = TUNNEL_ENCAP_FLAG_REMCSUM;
+        const Csum = TUNNEL_ENCAP_FLAG_CSUM;
+        const Csum6 = TUNNEL_ENCAP_FLAG_CSUM6;
+        const RemCsum = TUNNEL_ENCAP_FLAG_REMCSUM;
         const _ = !0;
     }
 }
@@ -416,7 +416,7 @@ bitflags! {
     pub struct Ip6TunnelFlags: u32 {
         const IgnEncapLimit = IP6_TNL_F_IGN_ENCAP_LIMIT;
         const UseOrigTclass = IP6_TNL_F_USE_ORIG_TCLASS;
-        const UseOrigFlowlabel = IP6_TNL_F_USE_ORIG_FLOWLABEL;
+        const UseOrigFlowLabel = IP6_TNL_F_USE_ORIG_FLOWLABEL;
         const Mip6Dev = IP6_TNL_F_MIP6_DEV;
         const RcvDscpCopy = IP6_TNL_F_RCV_DSCP_COPY;
         const UseOrigFwMark = IP6_TNL_F_USE_ORIG_FWMARK;
