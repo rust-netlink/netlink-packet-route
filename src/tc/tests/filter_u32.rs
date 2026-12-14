@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: MIT
 use std::net::Ipv4Addr;
 
-use netlink_packet_core::{Emitable, Nla, NlaBuffer, Parseable};
+use netlink_packet_core::{
+    Emitable, EncodeErrorKind, Nla, NlaBuffer, Parseable,
+};
 
 use crate::{
     tc::{
@@ -145,6 +147,20 @@ fn test_tcu32_selector_invalid_nkeys() {
         0x00, 0x00, 0x00, 0x00,
     ];
     assert!(TcU32SelectorBuffer::new_checked(&buffer).is_err());
+}
+
+#[test]
+fn test_tcu32_selector_emit_rejects_nkeys_mismatch() {
+    let selector = TcU32Selector {
+        nkeys: 0,
+        keys: vec![TcU32Key::default()],
+        ..Default::default()
+    };
+
+    let mut out = Vec::new();
+    let error = selector.emit(&mut out).unwrap_err();
+    assert_eq!(error.kind(), EncodeErrorKind::InvalidValue);
+    assert!(out.is_empty());
 }
 
 // nlmon capture (netlink header removed) of the kernel filter dump on
