@@ -54,7 +54,10 @@ fn public_values_are_constructible() {
     let _: NeighbourTableConfig = Default::default();
     let _: NeighbourTableStats = Default::default();
     let _: Inet6CacheInfo = Default::default();
-    let _: LinkPhysId = Default::default();
+    let phys_id: LinkPhysId = Default::default();
+    assert_eq!(phys_id.len(), 0);
+    assert!(phys_id.is_empty());
+    let _ = LinkPhysId::new([0xaa; 32]).unwrap();
     let _: NsIdMessage = Default::default();
     let _ = StatsGetFilter::LinkXstatsPort(0);
     let _ = AddressAttribute::CacheInfo(Default::default());
