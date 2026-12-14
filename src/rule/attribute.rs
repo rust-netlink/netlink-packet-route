@@ -76,9 +76,9 @@ pub enum RuleAttribute {
     /// IPv4/IPv6 DSCP value.
     Dscp(u8),
     /// IPv6 flow label (`NLA_BE32`).
-    Flowlabel(u32),
+    FlowLabel(u32),
     /// IPv6 flow label mask (`NLA_BE32`).
-    FlowlabelMask(u32),
+    FlowLabelMask(u32),
     /// Source port mask.
     SourcePortMask(u16),
     /// Destination port mask.
@@ -147,7 +147,7 @@ impl Nla for RuleAttribute {
                 out.push(*value);
                 Ok(())
             }
-            Self::Flowlabel(value) | Self::FlowlabelMask(value) => {
+            Self::FlowLabel(value) | Self::FlowLabelMask(value) => {
                 append_u32_be(out, *value);
                 Ok(())
             }
@@ -184,8 +184,8 @@ impl Nla for RuleAttribute {
             Self::SourcePortRange(_) => FRA_SPORT_RANGE,
             Self::DestinationPortRange(_) => FRA_DPORT_RANGE,
             Self::Dscp(_) => FRA_DSCP,
-            Self::Flowlabel(_) => FRA_FLOWLABEL,
-            Self::FlowlabelMask(_) => FRA_FLOWLABEL_MASK,
+            Self::FlowLabel(_) => FRA_FLOWLABEL,
+            Self::FlowLabelMask(_) => FRA_FLOWLABEL_MASK,
             Self::SourcePortMask(_) => FRA_SPORT_MASK,
             Self::DestinationPortMask(_) => FRA_DPORT_MASK,
             Self::DscpMask(_) => FRA_DSCP_MASK,
@@ -268,10 +268,10 @@ impl<'a> Parseable<NlaBuffer<'a>> for RuleAttribute {
             FRA_DSCP => {
                 Self::Dscp(parse_u8(payload).context("invalid FRA_DSCP value")?)
             }
-            FRA_FLOWLABEL => Self::Flowlabel(
+            FRA_FLOWLABEL => Self::FlowLabel(
                 parse_u32_be(payload).context("invalid FRA_FLOWLABEL value")?,
             ),
-            FRA_FLOWLABEL_MASK => Self::FlowlabelMask(
+            FRA_FLOWLABEL_MASK => Self::FlowLabelMask(
                 parse_u32_be(payload)
                     .context("invalid FRA_FLOWLABEL_MASK value")?,
             ),

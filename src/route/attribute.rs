@@ -88,10 +88,10 @@ pub enum RouteAttribute {
     Realm(RouteRealm),
     Table(u32),
     Mark(u32),
-    IpProto(IpProtocol),
+    IpProtocol(IpProtocol),
     Sport(u16),
     Dport(u16),
-    Flowlabel(u32),
+    FlowLabel(u32),
     NhId(u32),
     Other(DefaultNla),
 }
@@ -133,7 +133,7 @@ impl Nla for RouteAttribute {
             | Self::Mark(value) => append_u32(out, *value),
             Self::Realm(v) => v.emit_nested(out)?,
             Self::MulticastExpires(value) => append_u64(out, *value),
-            Self::IpProto(protocol) => {
+            Self::IpProtocol(protocol) => {
                 let value = u8::try_from(*protocol).map_err(|_| {
                     EncodeError::new(
                         EncodeErrorKind::InvalidValue,
@@ -150,7 +150,7 @@ impl Nla for RouteAttribute {
             }
             // RTA_FLOWLABEL is a NLA_BE32 attribute while RTA_NH_ID is a
             // host endian one.
-            Self::Flowlabel(value) => append_u32_be(out, *value),
+            Self::FlowLabel(value) => append_u32_be(out, *value),
             Self::NhId(value) => append_u32(out, *value),
             Self::Other(attr) => append_bytes(out, attr.value()),
         }
@@ -193,10 +193,10 @@ impl Nla for RouteAttribute {
             Self::DelReason(_) => RTA_DEL_REASON,
             Self::Uid(_) => RTA_UID,
             Self::TtlPropagate(_) => RTA_TTL_PROPAGATE,
-            Self::IpProto(_) => RTA_IP_PROTO,
+            Self::IpProtocol(_) => RTA_IP_PROTO,
             Self::Sport(_) => RTA_SPORT,
             Self::Dport(_) => RTA_DPORT,
-            Self::Flowlabel(_) => RTA_FLOWLABEL,
+            Self::FlowLabel(_) => RTA_FLOWLABEL,
             Self::NhId(_) => RTA_NH_ID,
             Self::Other(ref attr) => attr.kind(),
         }
@@ -333,7 +333,7 @@ impl<'a>
                 )
                 .context("invalid RTA_MULTIPATH value")?,
             ),
-            RTA_IP_PROTO => Self::IpProto(IpProtocol::from(
+            RTA_IP_PROTO => Self::IpProtocol(IpProtocol::from(
                 parse_u8(payload).context("invalid RTA_IP_PROTO value")?,
             )),
             RTA_SPORT => Self::Sport(
@@ -342,7 +342,7 @@ impl<'a>
             RTA_DPORT => Self::Dport(
                 parse_u16_be(payload).context("invalid RTA_DPORT value")?,
             ),
-            RTA_FLOWLABEL => Self::Flowlabel(
+            RTA_FLOWLABEL => Self::FlowLabel(
                 parse_u32_be(payload).context("invalid RTA_FLOWLABEL value")?,
             ),
             RTA_DEL_REASON => Self::DelReason(

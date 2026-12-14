@@ -38,7 +38,7 @@ fn test_ipv4_route_get_ip_proto_ports() {
             RouteAttribute::Destination(RouteAddress::Inet(Ipv4Addr::new(
                 10, 0, 0, 2,
             ))),
-            RouteAttribute::IpProto(IpProtocol::Tcp),
+            RouteAttribute::IpProtocol(IpProtocol::Tcp),
             RouteAttribute::Sport(100),
             RouteAttribute::Dport(200),
         ],
@@ -169,10 +169,10 @@ fn test_ipv6_route_get_ip_proto_ports_flowlabel() {
             RouteAttribute::Destination(RouteAddress::Inet6(Ipv6Addr::new(
                 0x2001, 0x0db8, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0002,
             ))),
-            RouteAttribute::IpProto(IpProtocol::Tcp),
+            RouteAttribute::IpProtocol(IpProtocol::Tcp),
             RouteAttribute::Sport(100),
             RouteAttribute::Dport(200),
-            RouteAttribute::Flowlabel(0x1234),
+            RouteAttribute::FlowLabel(0x1234),
         ],
     };
 
@@ -188,7 +188,7 @@ fn test_ipv6_route_get_ip_proto_ports_flowlabel() {
 #[test]
 fn test_route_ip_protocol_rejects_unrepresentable_value() {
     let mut buffer = Vec::new();
-    let error = RouteAttribute::IpProto(IpProtocol::Mptcp)
+    let error = RouteAttribute::IpProtocol(IpProtocol::Mptcp)
         .emit(&mut buffer)
         .unwrap_err();
 
