@@ -34,6 +34,22 @@ const NDA_NDM_FLAGS_MASK: u16 = 17;
 const NFEA_ACTIVITY_NOTIFY: u16 = 1;
 const NFEA_DONT_REFRESH: u16 = 2;
 
+const FDB_NOTIFY_BIT: u8 = 1 << 0;
+const FDB_NOTIFY_INACTIVE_BIT: u8 = 1 << 1;
+
+bitflags! {
+    /// Activity notification bits carried by `NFEA_ACTIVITY_NOTIFY`.
+    #[derive(Debug, PartialEq, Eq, Clone, Copy, Default)]
+    #[non_exhaustive]
+    pub struct NeighbourFdbActivityNotifyFlags: u8 {
+        /// Notify on activity or expiry for any entry.
+        const Notify = FDB_NOTIFY_BIT;
+        /// Mark the entry as inactive to avoid duplicate notifications.
+        const Inactive = FDB_NOTIFY_INACTIVE_BIT;
+        const _ = !0;
+    }
+}
+
 #[derive(Debug, PartialEq, Eq, Clone)]
 #[non_exhaustive]
 pub enum NeighbourAttribute {
@@ -229,7 +245,7 @@ impl<'a> ParseableParametrized<NlaBuffer<'a>, AddressFamily>
 #[non_exhaustive]
 pub enum NeighbourFdbExtAttribute {
     /// `NFEA_ACTIVITY_NOTIFY`: activity notification bits.
-    ActivityNotify(u8),
+    ActivityNotify(NeighbourFdbActivityNotifyFlags),
     /// `NFEA_DONT_REFRESH`: do not refresh the entry.
     DontRefresh,
     /// Other attributes unknown at the time of writing.
@@ -239,7 +255,7 @@ pub enum NeighbourFdbExtAttribute {
 impl Nla for NeighbourFdbExtAttribute {
     fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
-            Self::ActivityNotify(v) => out.push(*v),
+            Self::ActivityNotify(v) => out.push(v.bits()),
             Self::DontRefresh => (),
             Self::Other(v) => append_bytes(out, v.value()),
         }
@@ -259,11 +275,15 @@ impl<'a> Parseable<NlaBuffer<'a>> for NeighbourFdbExtAttribute {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
         Ok(match buf.kind_bare() {
-            NFEA_ACTIVITY_NOTIFY => {
-                Self::ActivityNotify(parse_u8(payload).with_context(|| {
-                    format!("invalid NFEA_ACTIVITY_NOTIFY value {payload:?}")
-                })?)
-            }
+            NFEA_ACTIVITY_NOTIFY => Self::ActivityNotify(
+                NeighbourFdbActivityNotifyFlags::from_bits_retain(
+                    parse_u8(payload).with_context(|| {
+                        format!(
+                            "invalid NFEA_ACTIVITY_NOTIFY value {payload:?}"
+                        )
+                    })?,
+                ),
+            ),
             NFEA_DONT_REFRESH => Self::DontRefresh,
             _ => Self::Other(DefaultNla::parse(buf)?),
         })

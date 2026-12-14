@@ -13,7 +13,10 @@ mod tests;
 
 pub use self::{
     address::NeighbourAddress,
-    attribute::{NeighbourAttribute, NeighbourFdbExtAttribute},
+    attribute::{
+        NeighbourAttribute, NeighbourFdbActivityNotifyFlags,
+        NeighbourFdbExtAttribute,
+    },
     cache_info::NeighbourCacheInfo,
     flags::{NeighbourExtFlags, NeighbourFlags},
     header::NeighbourHeader,
