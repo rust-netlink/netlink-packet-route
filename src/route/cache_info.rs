@@ -11,7 +11,7 @@ use zerocopy::{FromBytes, Immutable, IntoBytes, KnownLayout, Unaligned};
 pub struct RouteCacheInfo {
     pub clntref: u32,
     pub last_use: u32,
-    pub expires: u32,
+    pub expires: i32,
     pub error: u32,
     pub used: u32,
     pub id: u32,
@@ -34,7 +34,7 @@ pub struct RouteCacheInfo {
 pub(crate) struct RouteCacheInfoBuffer {
     clntref: u32,
     last_use: u32,
-    expires: u32,
+    expires: i32,
     error: u32,
     used: u32,
     id: u32,
