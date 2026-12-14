@@ -7,6 +7,8 @@ use netlink_packet_core::{
     EncodeError, ErrorContext, Nla, NlaBuffer, Parseable, NLA_F_NESTED,
 };
 
+use crate::ErSpanDir;
+
 // `LWTUNNEL_IP_OPTS` and its `LWTUNNEL_IP6_OPTS` twin share the same
 // attribute number.
 pub(crate) const LWTUNNEL_IP_OPTS: u16 = 8;
@@ -53,9 +55,9 @@ pub enum RouteErSpanOpt {
     /// `LWTUNNEL_IP_OPT_ERSPAN_INDEX`, the ERSPAN v1 session ID.
     Index(u32),
     /// `LWTUNNEL_IP_OPT_ERSPAN_DIR`, the ERSPAN v2 direction.
-    Dir(u8),
+    Dir(ErSpanDir),
     /// `LWTUNNEL_IP_OPT_ERSPAN_HWID`, the ERSPAN v2 hardware ID.
-    Hwid(u8),
+    HwId(u8),
     Other(DefaultNla),
 }
 
@@ -83,7 +85,7 @@ pub enum RouteLwTunnelOpt {
     Vxlan(Vec<RouteVxlanOpt>),
     /// An `LWTUNNEL_IP_OPTS_ERSPAN` attribute, its content depends on the
     /// ERSPAN version.
-    Erspan(Vec<RouteErSpanOpt>),
+    ErSpan(Vec<RouteErSpanOpt>),
     Other(DefaultNla),
 }
 
@@ -120,9 +122,8 @@ impl<'a> Parseable<NlaBuffer<'a>> for RouteVxlanOpt {
 impl Nla for RouteErSpanOpt {
     fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
-            Self::Ver(value) | Self::Dir(value) | Self::Hwid(value) => {
-                out.push(*value)
-            }
+            Self::Ver(value) | Self::HwId(value) => out.push(*value),
+            Self::Dir(value) => out.push((*value).into()),
             Self::Index(index) => append_u32_be(out, *index),
             Self::Other(other) => append_bytes(out, other.value()),
         }
@@ -134,7 +135,7 @@ impl Nla for RouteErSpanOpt {
             Self::Ver(_) => LWTUNNEL_IP_OPT_ERSPAN_VER,
             Self::Index(_) => LWTUNNEL_IP_OPT_ERSPAN_INDEX,
             Self::Dir(_) => LWTUNNEL_IP_OPT_ERSPAN_DIR,
-            Self::Hwid(_) => LWTUNNEL_IP_OPT_ERSPAN_HWID,
+            Self::HwId(_) => LWTUNNEL_IP_OPT_ERSPAN_HWID,
             Self::Other(other) => other.kind(),
         }
     }
@@ -152,11 +153,11 @@ impl<'a> Parseable<NlaBuffer<'a>> for RouteErSpanOpt {
                 parse_u32_be(payload)
                     .context("Invalid LWTUNNEL_IP_OPT_ERSPAN_INDEX value")?,
             ),
-            LWTUNNEL_IP_OPT_ERSPAN_DIR => Self::Dir(
+            LWTUNNEL_IP_OPT_ERSPAN_DIR => Self::Dir(ErSpanDir::from(
                 parse_u8(payload)
                     .context("Invalid LWTUNNEL_IP_OPT_ERSPAN_DIR value")?,
-            ),
-            LWTUNNEL_IP_OPT_ERSPAN_HWID => Self::Hwid(
+            )),
+            LWTUNNEL_IP_OPT_ERSPAN_HWID => Self::HwId(
                 parse_u8(payload)
                     .context("Invalid LWTUNNEL_IP_OPT_ERSPAN_HWID value")?,
             ),
@@ -197,17 +198,17 @@ impl std::fmt::Display for RouteLwTunnelOpt {
                 }
                 Ok(())
             }
-            Self::Erspan(opts) => {
+            Self::ErSpan(opts) => {
                 let mut ver = 0u8;
                 let mut index = 0u32;
-                let mut dir = 0u8;
+                let mut dir = ErSpanDir::default();
                 let mut hwid = 0u8;
                 for opt in opts {
                     match opt {
                         RouteErSpanOpt::Ver(v) => ver = *v,
                         RouteErSpanOpt::Index(v) => index = *v,
                         RouteErSpanOpt::Dir(v) => dir = *v,
-                        RouteErSpanOpt::Hwid(v) => hwid = *v,
+                        RouteErSpanOpt::HwId(v) => hwid = *v,
                         RouteErSpanOpt::Other(_) => (),
                     }
                 }
@@ -216,7 +217,7 @@ impl std::fmt::Display for RouteLwTunnelOpt {
                 if ver == 1 {
                     write!(f, "erspan_opts {ver}:{index}:0:0")
                 } else {
-                    write!(f, "erspan_opts {ver}:0:{dir}:{hwid}")
+                    write!(f, "erspan_opts {ver}:0:{}:{hwid}", u8::from(dir))
                 }
             }
             Self::Other(other) => other.fmt(f),
@@ -247,7 +248,7 @@ impl Nla for RouteLwTunnelOpt {
                 geneve_nlas(opts).emit_nested(out)?;
             }
             Self::Vxlan(opts) => (opts).emit_nested(out)?,
-            Self::Erspan(opts) => (opts).emit_nested(out)?,
+            Self::ErSpan(opts) => (opts).emit_nested(out)?,
             Self::Other(other) => append_bytes(out, other.value()),
         }
         Ok(())
@@ -257,7 +258,7 @@ impl Nla for RouteLwTunnelOpt {
         match self {
             Self::Geneve(_) => LWTUNNEL_IP_OPTS_GENEVE | NLA_F_NESTED,
             Self::Vxlan(_) => LWTUNNEL_IP_OPTS_VXLAN | NLA_F_NESTED,
-            Self::Erspan(_) => LWTUNNEL_IP_OPTS_ERSPAN | NLA_F_NESTED,
+            Self::ErSpan(_) => LWTUNNEL_IP_OPTS_ERSPAN | NLA_F_NESTED,
             Self::Other(other) => other.kind(),
         }
     }
@@ -336,7 +337,7 @@ impl<'a> Parseable<NlaBuffer<'a>> for RouteLwTunnelOpt {
                 {
                     opts.push(RouteErSpanOpt::parse(&nla)?);
                 }
-                Self::Erspan(opts)
+                Self::ErSpan(opts)
             }
             _ => Self::Other(DefaultNla::parse(buf)?),
         })

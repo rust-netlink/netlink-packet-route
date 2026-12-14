@@ -21,7 +21,7 @@ use netlink_packet_route::{
     nsid::NsIdMessage,
     route::{
         RouteAttribute, RouteCacheInfo, RouteErSpanOpt, RouteLwEncapType,
-        RouteMetric, RouteMetricFeatures, RouteMfcStats,
+        RouteLwTunnelOpt, RouteMetric, RouteMetricFeatures, RouteMfcStats,
     },
     rule::RuleAttribute,
     stats::{Bond3AdStats, StatsGetFilter},
@@ -32,7 +32,8 @@ use netlink_packet_route::{
         TcFilterMatchAllOption, TcFilterU32, TcFilterU32Option, TcHandle,
         TcHeader, TcQdiscFqCodel, TcQdiscIngress,
     },
-    EthernetProtocol, IpProtocol, RouteNetlinkMessage,
+    ErSpanDir as RootErSpanDir, EthernetProtocol, IpProtocol,
+    RouteNetlinkMessage,
 };
 
 #[test]
@@ -94,6 +95,9 @@ fn corrected_api_names_and_types_are_public() {
     let _ = LinkExtMask::Vf;
     let _: RouteLwEncapType = RouteLwEncapType::Ip;
     let _ = RouteErSpanOpt::Ver(1);
+    let _ = RouteErSpanOpt::Dir(ErSpanDir::Other(3));
+    let _ = RouteErSpanOpt::HwId(4);
+    let _ = RouteLwTunnelOpt::ErSpan(vec![]);
     let _ = Bond3AdStats::LacpduRx(0);
     let _ = RouteAttribute::IpProtocol(IpProtocol::Tcp);
     let _ = RouteAttribute::FlowLabel(0);
@@ -140,6 +144,7 @@ fn corrected_api_names_and_types_are_public() {
 
 #[test]
 fn wire_value_conversions_are_available() {
+    let _: RootErSpanDir = ErSpanDir::Ingress;
     let _: u8 = ErSpanDir::Ingress.into();
     let _: u8 = (&ErSpanDir::Egress).into();
     let _: u8 = MctpPhysBinding::Smbus.into();

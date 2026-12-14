@@ -10,7 +10,7 @@ use crate::{
         RouteLwTunnelEncap, RouteLwTunnelOpt, RouteMessage, RouteProtocol,
         RouteScope, RouteType, RouteVxlanOpt,
     },
-    AddressFamily,
+    AddressFamily, ErSpanDir,
 };
 
 // strace capture(netlink message header removed) against command:
@@ -108,11 +108,11 @@ fn test_ip_tunnel_erspan_opts_request() {
 }
 
 fn erspan_opt() -> RouteLwTunnelOpt {
-    RouteLwTunnelOpt::Erspan(vec![
+    RouteLwTunnelOpt::ErSpan(vec![
         RouteErSpanOpt::Ver(1),
         RouteErSpanOpt::Index(2),
-        RouteErSpanOpt::Dir(3),
-        RouteErSpanOpt::Hwid(4),
+        RouteErSpanOpt::Dir(ErSpanDir::Other(3)),
+        RouteErSpanOpt::HwId(4),
     ])
 }
 
@@ -306,7 +306,7 @@ fn test_ip_tunnel_erspan_opts_dump() {
 }
 
 fn erspan_dump_opt() -> RouteLwTunnelOpt {
-    RouteLwTunnelOpt::Erspan(vec![
+    RouteLwTunnelOpt::ErSpan(vec![
         RouteErSpanOpt::Ver(1),
         RouteErSpanOpt::Index(2),
     ])

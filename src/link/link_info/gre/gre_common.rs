@@ -1,7 +1,5 @@
 // SPDX-License-Identifier: MIT
 
-use std::fmt::Display;
-
 const GRE_CSUM: u16 = 0x8000;
 const GRE_ROUTING: u16 = 0x4000;
 const GRE_KEY: u16 = 0x2000;
@@ -27,54 +25,6 @@ bitflags! {
         const Version = GRE_VERSION;
 
         const _ = !0;
-    }
-}
-
-const ERSPAN_DIR_INGRESS: u8 = 0;
-const ERSPAN_DIR_EGRESS: u8 = 1;
-
-#[derive(Debug, PartialEq, Eq, Clone, Copy, Default)]
-#[non_exhaustive]
-pub enum ErSpanDir {
-    #[default]
-    Ingress,
-    Egress,
-    Other(u8),
-}
-
-impl From<u8> for ErSpanDir {
-    fn from(d: u8) -> Self {
-        match d {
-            ERSPAN_DIR_INGRESS => Self::Ingress,
-            ERSPAN_DIR_EGRESS => Self::Egress,
-            _ => Self::Other(d),
-        }
-    }
-}
-
-impl From<ErSpanDir> for u8 {
-    fn from(d: ErSpanDir) -> Self {
-        match d {
-            ErSpanDir::Ingress => ERSPAN_DIR_INGRESS,
-            ErSpanDir::Egress => ERSPAN_DIR_EGRESS,
-            ErSpanDir::Other(v) => v,
-        }
-    }
-}
-
-impl From<&ErSpanDir> for u8 {
-    fn from(d: &ErSpanDir) -> Self {
-        (*d).into()
-    }
-}
-
-impl Display for ErSpanDir {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::Ingress => write!(f, "ingress"),
-            Self::Egress => write!(f, "egress"),
-            Self::Other(d) => write!(f, "other({d})"),
-        }
     }
 }
 
