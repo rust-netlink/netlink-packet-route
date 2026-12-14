@@ -10,6 +10,9 @@ use super::super::LinkMessage;
 const NETKIT_L2: u32 = 0;
 const NETKIT_L3: u32 = 1;
 
+const NETKIT_DEVICE_PAIR: u32 = 0;
+const NETKIT_DEVICE_SINGLE: u32 = 1;
+
 #[derive(Debug, PartialEq, Eq, Clone, Copy)]
 #[non_exhaustive]
 pub enum NetkitMode {
@@ -56,6 +59,57 @@ impl std::str::FromStr for NetkitMode {
             "l2" => Ok(Self::L2),
             "l3" => Ok(Self::L3),
             _ => Err(DecodeError::from(format!("unknown netkit mode: {s}"))),
+        }
+    }
+}
+
+/// Whether a netkit device is paired with a peer or exists by itself.
+#[derive(Debug, PartialEq, Eq, Clone, Copy)]
+#[non_exhaustive]
+pub enum NetkitPairing {
+    Pair,
+    Single,
+    Other(u32),
+}
+
+impl From<u32> for NetkitPairing {
+    fn from(value: u32) -> Self {
+        match value {
+            NETKIT_DEVICE_PAIR => Self::Pair,
+            NETKIT_DEVICE_SINGLE => Self::Single,
+            _ => Self::Other(value),
+        }
+    }
+}
+
+impl From<NetkitPairing> for u32 {
+    fn from(value: NetkitPairing) -> Self {
+        match value {
+            NetkitPairing::Pair => NETKIT_DEVICE_PAIR,
+            NetkitPairing::Single => NETKIT_DEVICE_SINGLE,
+            NetkitPairing::Other(value) => value,
+        }
+    }
+}
+
+impl std::fmt::Display for NetkitPairing {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Pair => f.write_str("pair"),
+            Self::Single => f.write_str("single"),
+            Self::Other(value) => write!(f, "{value}"),
+        }
+    }
+}
+
+impl std::str::FromStr for NetkitPairing {
+    type Err = DecodeError;
+
+    fn from_str(s: &str) -> Result<Self, Self::Err> {
+        match s {
+            "pair" => Ok(Self::Pair),
+            "single" => Ok(Self::Single),
+            _ => Err(DecodeError::from(format!("unknown netkit pairing: {s}"))),
         }
     }
 }
@@ -187,6 +241,7 @@ const IFLA_NETKIT_SCRUB: u16 = 6;
 const IFLA_NETKIT_PEER_SCRUB: u16 = 7;
 const IFLA_NETKIT_HEADROOM: u16 = 8;
 const IFLA_NETKIT_TAILROOM: u16 = 9;
+const IFLA_NETKIT_PAIRING: u16 = 10;
 
 #[derive(Debug, PartialEq, Eq, Clone)]
 #[non_exhaustive]
@@ -196,6 +251,7 @@ pub enum InfoNetkit {
     Policy(NetkitPolicy),
     PeerPolicy(NetkitPolicy),
     Mode(NetkitMode),
+    Pairing(NetkitPairing),
     Scrub(NetkitScrub),
     PeerScrub(NetkitScrub),
     Headroom(u16),
@@ -216,6 +272,9 @@ impl Nla for InfoNetkit {
             Self::Mode(value) => {
                 append_u32(out, value.into());
             }
+            Self::Pairing(value) => {
+                append_u32(out, value.into());
+            }
             Self::Scrub(value) | Self::PeerScrub(value) => {
                 append_u32(out, value.into());
             }
@@ -234,6 +293,7 @@ impl Nla for InfoNetkit {
             Self::Policy(_) => IFLA_NETKIT_POLICY,
             Self::PeerPolicy(_) => IFLA_NETKIT_PEER_POLICY,
             Self::Mode(_) => IFLA_NETKIT_MODE,
+            Self::Pairing(_) => IFLA_NETKIT_PAIRING,
             Self::Scrub(_) => IFLA_NETKIT_SCRUB,
             Self::PeerScrub(_) => IFLA_NETKIT_PEER_SCRUB,
             Self::Headroom(_) => IFLA_NETKIT_HEADROOM,
@@ -260,6 +320,7 @@ impl<'a> Parseable<NlaBuffer<'a>> for InfoNetkit {
                 Self::PeerPolicy(parse_u32(payload)?.into())
             }
             IFLA_NETKIT_MODE => Self::Mode(parse_u32(payload)?.into()),
+            IFLA_NETKIT_PAIRING => Self::Pairing(parse_u32(payload)?.into()),
             IFLA_NETKIT_SCRUB => Self::Scrub(parse_u32(payload)?.into()),
             IFLA_NETKIT_PEER_SCRUB => {
                 Self::PeerScrub(parse_u32(payload)?.into())

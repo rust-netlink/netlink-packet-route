@@ -13,9 +13,9 @@ use netlink_packet_route::{
         BridgePortState, BridgeVlanInfoFlags, ErSpanDir, GreIoFlags,
         In6AddrGenMode, Inet6CacheInfo, Inet6IfaceFlags, InfoBareUdp,
         InfoBridge, InfoBridgePort, InfoGre, InfoGre6, InfoGtp, InfoIpTunnel,
-        InfoVxlan, Ip6TunnelFlags, IpTunnelFlags, LacpState, LinkAttribute,
-        LinkExtMask, LinkFlags, LinkPhysId, LinkXdp, MctpPhysBinding,
-        TunnelEncapFlags, XdpFlags,
+        InfoNetkit, InfoVxlan, Ip6TunnelFlags, IpTunnelFlags, LacpState,
+        LinkAttribute, LinkExtMask, LinkFlags, LinkPhysId, LinkXdp,
+        MctpPhysBinding, NetkitPairing, TunnelEncapFlags, XdpFlags,
     },
     neighbour::{NeighbourCacheInfo, NeighbourState},
     neighbour_table::{
@@ -94,6 +94,7 @@ fn corrected_api_names_and_types_are_public() {
     let _ = LinkAttribute::NewNetNsId(0);
     let _ = LinkAttribute::IfNetNsId(0);
     let _ = LinkAttribute::NetNsImmutable(false);
+    let _ = InfoNetkit::Pairing(NetkitPairing::Single);
     let _ = NeighbourTableParameter::IfIndex(0);
     let _ = NeighbourTableParameter::GcStaleTime(0);
     let _ = NeighbourTableParameter::LockTime(0);

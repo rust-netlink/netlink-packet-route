@@ -4,7 +4,8 @@ use netlink_packet_core::{Emitable, Nla, NlaBuffer, Parseable};
 use crate::{
     link::{
         InfoData, InfoKind, InfoNetkit, LinkAttribute, LinkHeader, LinkInfo,
-        LinkLayerType, LinkMessage, NetkitMode, NetkitPolicy, NetkitScrub,
+        LinkLayerType, LinkMessage, NetkitMode, NetkitPairing, NetkitPolicy,
+        NetkitScrub,
     },
     AddressFamily,
 };
@@ -82,6 +83,47 @@ fn test_create_netkit() {
 }
 
 #[test]
+fn test_create_single_netkit_with_pairing() {
+    // nlmon capture of an RTM_NEWLINK request creating a single netkit link
+    // with IFLA_NETKIT_PAIRING. iproute2 7.3 does not expose the `pairing`
+    // keyword yet, so the request was sent by a raw NETLINK_ROUTE helper.
+    let raw: Vec<u8> = vec![
+        0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+        0x00, 0x00, 0x00, 0x00, 0x0c, 0x00, 0x03, 0x00, 0x6e, 0x6b, 0x74, 0x65,
+        0x73, 0x74, 0x30, 0x00, 0x2c, 0x00, 0x12, 0x00, 0x0b, 0x00, 0x01, 0x00,
+        0x6e, 0x65, 0x74, 0x6b, 0x69, 0x74, 0x00, 0x00, 0x1c, 0x00, 0x02, 0x00,
+        0x08, 0x00, 0x03, 0x00, 0x00, 0x00, 0x00, 0x00, 0x08, 0x00, 0x05, 0x00,
+        0x01, 0x00, 0x00, 0x00, 0x08, 0x00, 0x0a, 0x00, 0x01, 0x00, 0x00, 0x00,
+    ];
+
+    let expected = LinkMessage {
+        header: LinkHeader {
+            interface_family: AddressFamily::Unspec,
+            index: 0,
+            link_layer_type: LinkLayerType::Netrom,
+            ..Default::default()
+        },
+        attributes: vec![
+            LinkAttribute::IfName("nktest0".to_string()),
+            LinkAttribute::LinkInfo(vec![
+                LinkInfo::Kind(InfoKind::Netkit),
+                LinkInfo::Data(InfoData::Netkit(vec![
+                    InfoNetkit::Policy(NetkitPolicy::Pass),
+                    InfoNetkit::Mode(NetkitMode::L3),
+                    InfoNetkit::Pairing(NetkitPairing::Single),
+                ])),
+            ]),
+        ],
+    };
+
+    assert_eq!(expected, LinkMessage::parse(&raw).unwrap());
+
+    let mut buf = Vec::new();
+    expected.emit(&mut buf).unwrap();
+    assert_eq!(buf, raw);
+}
+
+#[test]
 fn test_netkit_mode_display() {
     assert_eq!("l2", NetkitMode::L2.to_string());
     assert_eq!("l3", NetkitMode::L3.to_string());
@@ -103,6 +145,17 @@ fn test_netkit_policy_display() {
     assert_eq!("blackhole", NetkitPolicy::Drop.to_string());
     assert_eq!("redirect", NetkitPolicy::Redirect.to_string());
     assert_eq!("255", NetkitPolicy::Other(255).to_string());
+}
+
+#[test]
+fn test_netkit_pairing_values() {
+    assert_eq!(u32::from(NetkitPairing::Pair), 0);
+    assert_eq!(u32::from(NetkitPairing::Single), 1);
+    assert_eq!(NetkitPairing::from(0), NetkitPairing::Pair);
+    assert_eq!(NetkitPairing::from(1), NetkitPairing::Single);
+    assert_eq!(NetkitPairing::from(42), NetkitPairing::Other(42));
+    assert_eq!(NetkitPairing::Pair.to_string(), "pair");
+    assert_eq!(NetkitPairing::Single.to_string(), "single");
 }
 
 #[test]

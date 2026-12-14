@@ -86,7 +86,9 @@ pub use self::{
         MacVtapMacAddressMode, MacVtapMode,
     },
     macsec::{InfoMacSec, MacSecCipherId, MacSecOffload, MacSecValidate},
-    netkit::{InfoNetkit, NetkitMode, NetkitPolicy, NetkitScrub},
+    netkit::{
+        InfoNetkit, NetkitMode, NetkitPairing, NetkitPolicy, NetkitScrub,
+    },
     ovpn::{InfoOvpn, OvpnMode},
     ppp::InfoPpp,
     rmnet::{InfoRmNet, InfoRmNetFlags, RmNetFlags},
