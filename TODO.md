@@ -13,13 +13,6 @@
 - Add exact parse/emit tests using real nlmon captures for pfifo (scalar
   options) and HTB (nested options).
 
-### NUL-terminate `TCA_ROOT_EXT_WARN_MSG`
-- `TcActionMessageAttribute::RootExtWarnMsg` currently emits only the string
-  bytes. The kernel creates this attribute with `nla_put_string()`, so the
-  emitted NLA must include its terminating NUL.
-- The existing semantic parse-back test hides this because it does not compare
-  the emitted bytes. Add a wire-level assertion or a real action-error capture.
-
 ### Parse `TCA_KIND` before kind-dependent TC attributes
 - `VecTcAttribute::parse` starts with an empty kind and updates it only after
   parsing each TLV. A valid message with `TCA_OPTIONS` before `TCA_KIND`

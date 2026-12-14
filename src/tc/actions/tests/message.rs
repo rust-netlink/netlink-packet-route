@@ -430,3 +430,26 @@ fn tc_action_root_time_delta_native_byte_order() {
         RootTimeDelta(value)
     );
 }
+
+#[test]
+fn tc_action_root_ext_warn_msg_is_nul_terminated() {
+    // The kernel creates TCA_ROOT_EXT_WARN_MSG with nla_put_string(), which
+    // includes the terminating NUL.
+    let attr = RootExtWarnMsg("hello".to_string());
+    let mut raw = Vec::new();
+    attr.emit(&mut raw).unwrap();
+    assert_eq!(
+        raw,
+        vec![
+            0x0a, 0x00, // length = 10
+            0x05, 0x00, // type = 5 = TCA_ROOT_EXT_WARN_MSG
+            b'h', b'e', b'l', b'l', b'o', 0x00, // "hello\0"
+            0x00, 0x00, // NLA padding
+        ]
+    );
+    assert_eq!(
+        TcActionMessageAttribute::parse(&NlaBuffer::new(&raw).unwrap())
+            .unwrap(),
+        attr
+    );
+}

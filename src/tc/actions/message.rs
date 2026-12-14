@@ -188,7 +188,10 @@ impl Nla for TcActionMessageAttribute {
             Self::Flags(flags) => flags.emit_value(out)?,
             Self::RootCount(count) => append_u32(out, *count),
             Self::RootTimeDelta(delta) => append_u32(out, *delta),
-            Self::RootExtWarnMsg(msg) => append_bytes(out, msg.as_bytes()),
+            Self::RootExtWarnMsg(msg) => {
+                append_bytes(out, msg.as_bytes());
+                out.push(0);
+            }
             Self::Other(nla) => append_bytes(out, nla.value()),
         }
         Ok(())
