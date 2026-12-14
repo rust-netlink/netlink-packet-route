@@ -143,14 +143,14 @@ fn test_show_netdevsim() {
             LinkAttribute::Address(vec![0, 35, 69, 103, 137, 32]),
             LinkAttribute::Broadcast(vec![255, 255, 255, 255, 255, 255]),
             LinkAttribute::PhysPortName("p1".to_string()),
-            LinkAttribute::PhysSwitchId(LinkPhysId {
-                id: [
+            LinkAttribute::PhysSwitchId(
+                LinkPhysId::new([
                     200, 176, 126, 188, 82, 34, 19, 60, 213, 16, 137, 31, 179,
                     116, 249, 136, 18, 13, 255, 57, 82, 246, 230, 197, 245, 47,
                     213, 58, 158, 99, 190, 177,
-                ],
-                len: 32,
-            }),
+                ])
+                .unwrap(),
+            ),
             LinkAttribute::NumVf(0),
             LinkAttribute::VfInfoList(vec![]),
             LinkAttribute::Xdp(vec![LinkXdp::Attached(XdpAttached::None)]),
