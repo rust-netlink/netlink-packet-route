@@ -3,6 +3,7 @@
 mod address;
 mod attribute;
 mod cache_info;
+mod del_reason;
 mod flags;
 mod header;
 mod ioam6;
@@ -30,6 +31,7 @@ pub use self::{
     address::RouteAddress,
     attribute::RouteAttribute,
     cache_info::RouteCacheInfo,
+    del_reason::RouteDelReason,
     header::{RouteHeader, RouteProtocol, RouteScope, RouteType},
     ioam6::{Ioam6Mode, Ioam6TraceHdr, RouteIoam6Tunnel},
     ipv6_routing::Ipv6RoutingType,

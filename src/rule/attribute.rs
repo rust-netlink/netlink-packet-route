@@ -2,9 +2,10 @@
 use std::net::IpAddr;
 
 use netlink_packet_core::{
-    append_bytes, append_u32, append_u64_be, parse_string, parse_u32,
-    parse_u64_be, parse_u8, DecodeError, DefaultNla, EmitWriter, Emitable,
-    EncodeError, EncodeErrorKind, ErrorContext, Nla, NlaBuffer, Parseable,
+    append_bytes, append_u16, append_u32, append_u32_be, append_u64_be,
+    parse_string, parse_u16, parse_u32, parse_u32_be, parse_u64_be, parse_u8,
+    DecodeError, DefaultNla, EmitWriter, Emitable, EncodeError,
+    EncodeErrorKind, ErrorContext, Nla, NlaBuffer, Parseable,
 };
 
 use crate::{
@@ -37,6 +38,12 @@ const FRA_PROTOCOL: u16 = 21;
 const FRA_IP_PROTO: u16 = 22;
 const FRA_SPORT_RANGE: u16 = 23;
 const FRA_DPORT_RANGE: u16 = 24;
+const FRA_DSCP: u16 = 25;
+const FRA_FLOWLABEL: u16 = 26;
+const FRA_FLOWLABEL_MASK: u16 = 27;
+const FRA_SPORT_MASK: u16 = 28;
+const FRA_DPORT_MASK: u16 = 29;
+const FRA_DSCP_MASK: u16 = 30;
 
 #[derive(Debug, PartialEq, Eq, Clone)]
 #[non_exhaustive]
@@ -66,6 +73,18 @@ pub enum RuleAttribute {
     IpProtocol(IpProtocol),
     SourcePortRange(RulePortRange),
     DestinationPortRange(RulePortRange),
+    /// IPv4/IPv6 DSCP value.
+    Dscp(u8),
+    /// IPv6 flow label (`NLA_BE32`).
+    Flowlabel(u32),
+    /// IPv6 flow label mask (`NLA_BE32`).
+    FlowlabelMask(u32),
+    /// Source port mask.
+    SourcePortMask(u16),
+    /// Destination port mask.
+    DestinationPortMask(u16),
+    /// DSCP mask.
+    DscpMask(u8),
     Other(DefaultNla),
 }
 
@@ -124,6 +143,18 @@ impl Nla for RuleAttribute {
                 out.push(u8::from(*value));
                 Ok(())
             }
+            Self::Dscp(value) | Self::DscpMask(value) => {
+                out.push(*value);
+                Ok(())
+            }
+            Self::Flowlabel(value) | Self::FlowlabelMask(value) => {
+                append_u32_be(out, *value);
+                Ok(())
+            }
+            Self::SourcePortMask(value) | Self::DestinationPortMask(value) => {
+                append_u16(out, *value);
+                Ok(())
+            }
             Self::Other(attr) => {
                 append_bytes(out, attr.value());
                 Ok(())
@@ -152,6 +183,12 @@ impl Nla for RuleAttribute {
             Self::IpProtocol(_) => FRA_IP_PROTO,
             Self::SourcePortRange(_) => FRA_SPORT_RANGE,
             Self::DestinationPortRange(_) => FRA_DPORT_RANGE,
+            Self::Dscp(_) => FRA_DSCP,
+            Self::Flowlabel(_) => FRA_FLOWLABEL,
+            Self::FlowlabelMask(_) => FRA_FLOWLABEL_MASK,
+            Self::SourcePortMask(_) => FRA_SPORT_MASK,
+            Self::DestinationPortMask(_) => FRA_DPORT_MASK,
+            Self::DscpMask(_) => FRA_DSCP_MASK,
             Self::Other(attr) => attr.kind(),
         }
     }
@@ -227,6 +264,25 @@ impl<'a> Parseable<NlaBuffer<'a>> for RuleAttribute {
             FRA_DPORT_RANGE => Self::DestinationPortRange(
                 RulePortRange::parse(payload)
                     .context("invalid FRA_DPORT_RANGE value")?,
+            ),
+            FRA_DSCP => {
+                Self::Dscp(parse_u8(payload).context("invalid FRA_DSCP value")?)
+            }
+            FRA_FLOWLABEL => Self::Flowlabel(
+                parse_u32_be(payload).context("invalid FRA_FLOWLABEL value")?,
+            ),
+            FRA_FLOWLABEL_MASK => Self::FlowlabelMask(
+                parse_u32_be(payload)
+                    .context("invalid FRA_FLOWLABEL_MASK value")?,
+            ),
+            FRA_SPORT_MASK => Self::SourcePortMask(
+                parse_u16(payload).context("invalid FRA_SPORT_MASK value")?,
+            ),
+            FRA_DPORT_MASK => Self::DestinationPortMask(
+                parse_u16(payload).context("invalid FRA_DPORT_MASK value")?,
+            ),
+            FRA_DSCP_MASK => Self::DscpMask(
+                parse_u8(payload).context("invalid FRA_DSCP_MASK value")?,
             ),
             _ => Self::Other(
                 DefaultNla::parse(buf).context("invalid NLA (unknown kind)")?,

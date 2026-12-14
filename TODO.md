@@ -16,19 +16,6 @@
 - Add real nlmon request/reply coverage for a filtered `ip stats` request and
   an L3 offload set request.
 
-### Complete typed coverage for current kernel UAPI
-- Address: add `IFA_MC_USERS` as a `u32` attribute and
-  `IFA_F_GLOBAL` (`0x1000`) as an `AddressFlags` constant.
-- Neighbour: add typed `NDA_NH_ID`, `NDA_FDB_EXT_ATTRS`,
-  `NDA_NDM_STATE_MASK` and `NDA_NDM_FLAGS_MASK` support.
-- Route: add typed `RTA_DEL_REASON`; keep it marked notification-only so it
-  cannot accidentally be re-emitted as a request.
-- Rule: add `FRA_DSCP`, `FRA_FLOWLABEL`, `FRA_FLOWLABEL_MASK`,
-  `FRA_SPORT_MASK`, `FRA_DPORT_MASK` and `FRA_DSCP_MASK` with their correct
-  native or big-endian encodings.
-- These currently survive as `Other(DefaultNla)` in most paths, but downstream
-  callers cannot inspect or construct them semantically.
-
 ### Release housekeeping
 - Bump `Cargo.toml` from `1.0.0-rc2` to `1.0.0`.
 - Require the final `netlink-packet-core = "1.0.0"` and update the

@@ -20,6 +20,7 @@ const IFA_FLAGS: u16 = 8;
 const IFA_RT_PRIORITY: u16 = 9;
 const IFA_TARGET_NETNSID: u16 = 10;
 const IFA_PROTO: u16 = 11;
+const IFA_MC_USERS: u16 = 12;
 
 // 32 bites
 const IPV4_ADDR_LEN: usize = 4;
@@ -44,6 +45,8 @@ pub enum AddressAttribute {
     RoutePriority(u32),
     TargetNetNsId(i32),
     Protocol(AddressProtocol),
+    /// Multicast group users.
+    McUsers(u32),
     Other(DefaultNla),
 }
 
@@ -67,6 +70,7 @@ impl Nla for AddressAttribute {
             Self::RoutePriority(v) => append_u32(out, *v),
             Self::TargetNetNsId(v) => append_i32(out, *v),
             Self::Protocol(v) => out.push(u8::from(*v)),
+            Self::McUsers(v) => append_u32(out, *v),
             Self::Other(ref attr) => append_bytes(out, attr.value()),
         }
         Ok(())
@@ -85,6 +89,7 @@ impl Nla for AddressAttribute {
             Self::RoutePriority(_) => IFA_RT_PRIORITY,
             Self::TargetNetNsId(_) => IFA_TARGET_NETNSID,
             Self::Protocol(_) => IFA_PROTO,
+            Self::McUsers(_) => IFA_MC_USERS,
             Self::Other(ref nla) => nla.kind(),
         }
     }
@@ -182,6 +187,9 @@ impl<'a> Parseable<NlaBuffer<'a>> for AddressAttribute {
             ),
             IFA_PROTO => Self::Protocol(
                 parse_u8(payload).context("invalid IFA_PROTO value")?.into(),
+            ),
+            IFA_MC_USERS => Self::McUsers(
+                parse_u32(payload).context("invalid IFA_MC_USERS value")?,
             ),
             kind => Self::Other(
                 DefaultNla::parse(buf)

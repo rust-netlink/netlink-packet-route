@@ -12,6 +12,7 @@ const IFA_F_MANAGETEMPADDR: u32 = 0x100;
 const IFA_F_NOPREFIXROUTE: u32 = 0x200;
 const IFA_F_MCAUTOJOIN: u32 = 0x400;
 const IFA_F_STABLE_PRIVACY: u32 = 0x800;
+const IFA_F_GLOBAL: u32 = 0x1000;
 
 bitflags! {
     #[non_exhaustive]
@@ -29,6 +30,7 @@ bitflags! {
         const Noprefixroute = IFA_F_NOPREFIXROUTE;
         const Mcautojoin = IFA_F_MCAUTOJOIN;
         const StablePrivacy = IFA_F_STABLE_PRIVACY;
+        const Global = IFA_F_GLOBAL;
         const _ = !0;
     }
 }

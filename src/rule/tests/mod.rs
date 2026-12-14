@@ -14,3 +14,5 @@ mod sport_dport;
 mod src_dst;
 #[cfg(test)]
 mod tun_id;
+#[cfg(test)]
+mod uapi;

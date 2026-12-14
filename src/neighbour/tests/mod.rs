@@ -4,3 +4,5 @@
 mod bridge;
 #[cfg(test)]
 mod ip;
+#[cfg(test)]
+mod typed;
