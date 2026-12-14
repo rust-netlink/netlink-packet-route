@@ -74,12 +74,6 @@ impl Nla for StatsAttribute {
     }
 }
 
-impl<'a> Parseable<NlaBuffer<'a>> for StatsAttribute {
-    fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
-        Self::parse_with_param(buf, StatsMessageType::NewStats)
-    }
-}
-
 impl<'a> ParseableParametrized<NlaBuffer<'a>, StatsMessageType>
     for StatsAttribute
 {

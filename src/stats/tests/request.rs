@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 use netlink_packet_core::{
-    Emitable, NetlinkHeader, NetlinkMessage, NetlinkPayload, Parseable,
+    Emitable, NetlinkHeader, NetlinkMessage, NetlinkPayload,
     ParseableParametrized,
 };
 
@@ -90,7 +90,9 @@ fn test_parsing_filtered_getstats_reply() {
         ])],
     };
 
-    let parsed = StatsMessage::parse(&raw).unwrap();
+    let parsed =
+        StatsMessage::parse_with_param(&raw, StatsMessageType::NewStats)
+            .unwrap();
     assert_eq!(parsed, expected);
 
     let mut emitted = Vec::new();

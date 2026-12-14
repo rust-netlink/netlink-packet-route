@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: MIT
-use netlink_packet_core::{Emitable, Parseable};
+use netlink_packet_core::{Emitable, ParseableParametrized};
 
 use crate::{
     link::BridgeVlanInfoFlags,
     stats::{
         AfSpecStats, BridgeMcastStats, BridgeStpXstats, BridgeVlanXstats,
         BridgeXstat, HwStatsInfo, LinkXstatGroup, OffloadXstat, StatsAttribute,
-        StatsFilterMask, StatsHeader, StatsMessage,
+        StatsFilterMask, StatsHeader, StatsMessage, StatsMessageType,
     },
     AddressFamily,
 };
@@ -81,7 +81,11 @@ fn test_parsing_bridge_xstats() {
         ])],
     };
 
-    assert_eq!(expected, StatsMessage::parse(&raw).unwrap());
+    assert_eq!(
+        expected,
+        StatsMessage::parse_with_param(&raw, StatsMessageType::NewStats)
+            .unwrap()
+    );
 
     let mut buf = Vec::new();
     expected.emit(&mut buf).unwrap();
@@ -187,7 +191,11 @@ fn test_parsing_bridge_port_xstats() {
         ],
     };
 
-    assert_eq!(expected, StatsMessage::parse(&raw).unwrap());
+    assert_eq!(
+        expected,
+        StatsMessage::parse_with_param(&raw, StatsMessageType::NewStats)
+            .unwrap()
+    );
 
     let mut buf = Vec::new();
     expected.emit(&mut buf).unwrap();

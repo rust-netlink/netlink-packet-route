@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: MIT
-use netlink_packet_core::{Emitable, Parseable};
+use netlink_packet_core::{Emitable, ParseableParametrized};
 
 use crate::{
     stats::{
         AfSpecStat, AfSpecStats, MplsLinkStats, StatsAttribute,
-        StatsFilterMask, StatsHeader, StatsMessage,
+        StatsFilterMask, StatsHeader, StatsMessage, StatsMessageType,
     },
     AddressFamily,
 };
@@ -44,7 +44,11 @@ fn test_parsing_af_spec_mpls() {
         ]))],
     };
 
-    assert_eq!(expected, StatsMessage::parse(&raw).unwrap());
+    assert_eq!(
+        expected,
+        StatsMessage::parse_with_param(&raw, StatsMessageType::NewStats)
+            .unwrap()
+    );
 
     let mut buf = Vec::new();
     expected.emit(&mut buf).unwrap();

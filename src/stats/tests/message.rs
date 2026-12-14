@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: MIT
 use netlink_packet_core::{
     EmitWriter, Emitable, NetlinkHeader, NetlinkMessage, NetlinkPayload, Nla,
-    Parseable,
+    ParseableParametrized,
 };
 
 use crate::{
     stats::{
         AfSpecStats, HwStatsInfo, OffloadXstat, StatsAttribute,
-        StatsFilterMask, StatsHeader, StatsMessage,
+        StatsFilterMask, StatsHeader, StatsMessage, StatsMessageType,
     },
     AddressFamily, RouteNetlinkMessage,
 };
@@ -66,7 +66,11 @@ fn test_parsing_combined_stats() {
         ],
     };
 
-    assert_eq!(expected, StatsMessage::parse(&raw).unwrap());
+    assert_eq!(
+        expected,
+        StatsMessage::parse_with_param(&raw, StatsMessageType::NewStats)
+            .unwrap()
+    );
 
     let mut buf = Vec::new();
     expected.emit(&mut buf).unwrap();
@@ -160,7 +164,9 @@ fn test_parsing_unknown_stats_attribute() {
         v
     };
 
-    let parsed = StatsMessage::parse(&raw).unwrap();
+    let parsed =
+        StatsMessage::parse_with_param(&raw, StatsMessageType::NewStats)
+            .unwrap();
     assert_eq!(parsed.attributes.len(), 1);
     match &parsed.attributes[0] {
         StatsAttribute::Other(nla) => {
