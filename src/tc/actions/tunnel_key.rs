@@ -44,7 +44,7 @@ const TCA_TUNNEL_KEY_ENC_TTL: u16 = 13;
 #[non_exhaustive]
 pub enum TcActionTunnelKeyOption {
     Tm(TcTimestamp),
-    Parms(TcTunnelKey),
+    Params(TcTunnelKey),
     EncIpv4Src(Ipv4Addr),
     EncIpv4Dst(Ipv4Addr),
     EncIpv6Src(Ipv6Addr),
@@ -61,7 +61,7 @@ impl Nla for TcActionTunnelKeyOption {
     fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
             Self::Tm(p) => p.emit_nested(out)?,
-            Self::Parms(p) => p.emit_nested(out)?,
+            Self::Params(p) => p.emit_nested(out)?,
             Self::EncIpv4Src(ip) | Self::EncIpv4Dst(ip) => {
                 append_bytes(out, &ip.octets())
             }
@@ -80,7 +80,7 @@ impl Nla for TcActionTunnelKeyOption {
     fn kind(&self) -> u16 {
         match self {
             Self::Tm(_) => TCA_TUNNEL_KEY_TM,
-            Self::Parms(_) => TCA_TUNNEL_KEY_PARMS,
+            Self::Params(_) => TCA_TUNNEL_KEY_PARMS,
             Self::EncIpv4Src(_) => TCA_TUNNEL_KEY_ENC_IPV4_SRC,
             Self::EncIpv4Dst(_) => TCA_TUNNEL_KEY_ENC_IPV4_DST,
             Self::EncIpv6Src(_) => TCA_TUNNEL_KEY_ENC_IPV6_SRC,
@@ -100,7 +100,7 @@ impl<'a> Parseable<NlaBuffer<'a>> for TcActionTunnelKeyOption {
         let payload = buf.value();
         Ok(match buf.kind_bare() {
             TCA_TUNNEL_KEY_TM => Self::Tm(TcTimestamp::parse(payload)?),
-            TCA_TUNNEL_KEY_PARMS => Self::Parms(TcTunnelKey::parse(payload)?),
+            TCA_TUNNEL_KEY_PARMS => Self::Params(TcTunnelKey::parse(payload)?),
             TCA_TUNNEL_KEY_ENC_IPV4_SRC => Self::EncIpv4Src(
                 parse_ipv4_addr(payload)
                     .context("failed to parse TCA_TUNNEL_KEY_ENC_IPV4_SRC")?,

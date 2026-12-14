@@ -15,7 +15,8 @@ use netlink_packet_route::{
     },
     neighbour::NeighbourCacheInfo,
     neighbour_table::{
-        NeighbourTableConfig, NeighbourTableParameter, NeighbourTableStats,
+        NeighbourTableAttribute, NeighbourTableConfig, NeighbourTableParameter,
+        NeighbourTableStats,
     },
     nsid::NsIdMessage,
     route::{
@@ -25,8 +26,9 @@ use netlink_packet_route::{
     rule::RuleAttribute,
     stats::Bond3AdStats,
     tc::{
-        TcActionMirror, TcActionNat, TcActionTunnelKey, TcFilterBpf,
-        TcFilterFlags, TcFilterFlower, TcFilterFlowerOption, TcFilterMatchAll,
+        TcActionMirror, TcActionMirrorOption, TcActionNat, TcActionNatOption,
+        TcActionTunnelKey, TcActionTunnelKeyOption, TcFilterBpf, TcFilterFlags,
+        TcFilterFlower, TcFilterFlowerOption, TcFilterMatchAll,
         TcFilterMatchAllOption, TcFilterU32, TcFilterU32Option, TcHandle,
         TcHeader, TcQdiscFqCodel, TcQdiscIngress,
     },
@@ -84,6 +86,10 @@ fn corrected_api_names_and_types_are_public() {
     let _ = NeighbourTableParameter::GcStaleTime(0);
     let _ = NeighbourTableParameter::LockTime(0);
     let _ = NeighbourTableParameter::QueueLenBytes(0);
+    let _ = NeighbourTableAttribute::Params(Vec::new());
+    let _ = TcActionMirrorOption::Params(Default::default());
+    let _ = TcActionNatOption::Params(Default::default());
+    let _ = TcActionTunnelKeyOption::Params(Default::default());
     let _ = LinkExtMask::Vf;
     let _: RouteLwEncapType = RouteLwEncapType::Ip;
     let _ = RouteErSpanOpt::Ver(1);

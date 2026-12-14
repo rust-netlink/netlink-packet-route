@@ -143,7 +143,7 @@ fn test_get_filter_matchall() {
                             TcActionAttribute::InHwCount(0),
                             TcActionAttribute::Options(vec![
                                 TcActionOption::Mirror(
-                                    TcActionMirrorOption::Parms(TcMirror {
+                                    TcActionMirrorOption::Params(TcMirror {
                                         generic: TcActionGeneric {
                                             index: 1,
                                             capab: 0,

@@ -52,17 +52,19 @@ fn get_mirred_action(gen_idx: u32) -> TcAction {
                 }),
             ]),
             TcActionAttribute::Options(vec![
-                TcActionOption::Mirror(TcActionMirrorOption::Parms(TcMirror {
-                    generic: TcActionGeneric {
-                        index: gen_idx,
-                        capab: 0,
-                        action: TcActionType::Stolen,
-                        refcnt: 1,
-                        bindcnt: 1,
+                TcActionOption::Mirror(TcActionMirrorOption::Params(
+                    TcMirror {
+                        generic: TcActionGeneric {
+                            index: gen_idx,
+                            capab: 0,
+                            action: TcActionType::Stolen,
+                            refcnt: 1,
+                            bindcnt: 1,
+                        },
+                        eaction: TcMirrorActionType::EgressRedir,
+                        ifindex: 7,
                     },
-                    eaction: TcMirrorActionType::EgressRedir,
-                    ifindex: 7,
-                })),
+                )),
                 TcActionOption::Mirror(TcActionMirrorOption::Tm(TcTimestamp {
                     install: 4123,
                     lastuse: 4123,

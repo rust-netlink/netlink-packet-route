@@ -98,17 +98,19 @@ fn get_mirred_eggress_redirect_action() {
                 }),
             ]),
             TcActionAttribute::Options(vec![
-                TcActionOption::Mirror(TcActionMirrorOption::Parms(TcMirror {
-                    generic: TcActionGeneric {
-                        index: 1,
-                        capab: 0,
-                        action: TcActionType::Ok,
-                        refcnt: 2,
-                        bindcnt: 2,
+                TcActionOption::Mirror(TcActionMirrorOption::Params(
+                    TcMirror {
+                        generic: TcActionGeneric {
+                            index: 1,
+                            capab: 0,
+                            action: TcActionType::Ok,
+                            refcnt: 2,
+                            bindcnt: 2,
+                        },
+                        eaction: TcMirrorActionType::EgressRedir,
+                        ifindex: 3,
                     },
-                    eaction: TcMirrorActionType::EgressRedir,
-                    ifindex: 3,
-                })),
+                )),
                 TcActionOption::Mirror(TcActionMirrorOption::Tm(TcTimestamp {
                     install: 45497704,
                     lastuse: 45497704,

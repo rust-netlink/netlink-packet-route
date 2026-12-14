@@ -12,7 +12,7 @@ use crate::{
         TcAction,
         TcActionAttribute::{InHwCount, Kind, Options, Stats},
         TcActionGeneric, TcActionNatOption,
-        TcActionNatOption::{Parms, Tm},
+        TcActionNatOption::{Params, Tm},
         TcActionOption::Nat,
         TcActionType, TcNat, TcNatFlags,
         TcStats2::{Basic, BasicHw, Queue},
@@ -44,7 +44,7 @@ fn tc_action_message_nat_example1() -> TcActionMessage {
             tab: 1,
             attributes: vec![
                 Kind("nat".into()),
-                Options(vec![Nat(Parms(TcNat {
+                Options(vec![Nat(Params(TcNat {
                     generic: TcActionGeneric {
                         index: 1,
                         capab: 0,
@@ -100,7 +100,7 @@ fn tc_action_message_nat_example2() -> TcActionMessage {
             tab: 1,
             attributes: vec![
                 Kind("nat".into()),
-                Options(vec![Nat(Parms(TcNat {
+                Options(vec![Nat(Params(TcNat {
                     generic: TcActionGeneric {
                         index: 2,
                         capab: 0,
@@ -156,7 +156,7 @@ fn tc_action_message_nat_example3() -> TcActionMessage {
             tab: 1,
             attributes: vec![
                 Kind("nat".into()),
-                Options(vec![Nat(Parms(TcNat {
+                Options(vec![Nat(Params(TcNat {
                     generic: TcActionGeneric {
                         index: 3,
                         capab: 0,
@@ -190,7 +190,7 @@ fn emit_tc_action_nat_example3() {
 }
 
 const TC_ACTION_NAT_OPTION_PARAMS_EXAMPLES: [TcActionNatOption; 2] = [
-    Parms(TcNat {
+    Params(TcNat {
         flags: TcNatFlags::empty(),
         generic: TcActionGeneric {
             action: TcActionType::Reclassify,
@@ -203,7 +203,7 @@ const TC_ACTION_NAT_OPTION_PARAMS_EXAMPLES: [TcActionNatOption; 2] = [
         new_addr: Ipv4Addr::new(1, 2, 3, 4),
         old_addr: Ipv4Addr::new(5, 6, 7, 8),
     }),
-    Parms(TcNat {
+    Params(TcNat {
         flags: TcNatFlags::empty(),
         generic: TcActionGeneric {
             action: TcActionType::Pipe,
@@ -307,7 +307,7 @@ fn test_get_filter_nat() {
                 ]),
                 InHwCount(0),
                 Options(vec![
-                    Nat(Parms(TcNat {
+                    Nat(Params(TcNat {
                         generic: TcActionGeneric {
                             index: 1,
                             capab: 0,

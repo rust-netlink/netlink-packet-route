@@ -41,7 +41,7 @@ fn test_ipv4_neighbour_table() {
         },
         attributes: vec![
             NeighbourTableAttribute::Name("arp_cache".to_string()),
-            NeighbourTableAttribute::Parms(vec![
+            NeighbourTableAttribute::Params(vec![
                 NeighbourTableParameter::IfIndex(16),
                 NeighbourTableParameter::ReferenceCount(1),
                 NeighbourTableParameter::QueueLenBytes(212992),
@@ -143,7 +143,7 @@ fn test_ipv4_neighbour_table_stats_config() {
                 forced_gc_runs: 0,
                 table_fulls: 0,
             }),
-            NeighbourTableAttribute::Parms(vec![
+            NeighbourTableAttribute::Params(vec![
                 NeighbourTableParameter::ReferenceCount(1),
                 NeighbourTableParameter::QueueLenBytes(212992),
                 NeighbourTableParameter::QueueLen(101),
