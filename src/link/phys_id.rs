@@ -24,16 +24,16 @@ impl Parseable<[u8]> for LinkPhysId {
 
 impl Emitable for LinkPhysId {
     fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
-        let value = self.id.get(..self.len).ok_or_else(|| {
-            EncodeError::new(
+        if self.len > MAX_PHYS_ITEM_ID_LEN {
+            return Err(EncodeError::new(
                 EncodeErrorKind::InvalidValue,
                 format!(
                     "physical id length {} exceeds the maximum of {} bytes",
                     self.len, MAX_PHYS_ITEM_ID_LEN
                 ),
-            )
-        })?;
-        append_bytes(out, value);
+            ));
+        }
+        append_bytes(out, &self.id[..self.len]);
         Ok(())
     }
 }
@@ -54,6 +54,17 @@ mod tests {
         let error = phys_id.emit(&mut out).unwrap_err();
         assert_eq!(error.kind(), EncodeErrorKind::InvalidValue);
         assert!(out.is_empty());
+    }
+
+    #[test]
+    fn emit_accepts_maximum_length() {
+        let phys_id = LinkPhysId {
+            id: [0xaa; MAX_PHYS_ITEM_ID_LEN],
+            len: MAX_PHYS_ITEM_ID_LEN,
+        };
+        let mut out = Vec::new();
+        phys_id.emit(&mut out).unwrap();
+        assert_eq!(out, [0xaa; MAX_PHYS_ITEM_ID_LEN]);
     }
 
     #[test]
