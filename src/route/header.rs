@@ -129,6 +129,8 @@ pub enum RouteProtocol {
     Mrouted,
     KeepAlived,
     Babel,
+    Ovn,
+    OpenR,
     Bgp,
     Isis,
     Ospf,
@@ -154,6 +156,8 @@ const RTPROT_DHCP: u8 = 16;
 const RTPROT_MROUTED: u8 = 17;
 const RTPROT_KEEPALIVED: u8 = 18;
 const RTPROT_BABEL: u8 = 42;
+const RTPROT_OVN: u8 = 84;
+const RTPROT_OPENR: u8 = 99;
 const RTPROT_BGP: u8 = 186;
 const RTPROT_ISIS: u8 = 187;
 const RTPROT_OSPF: u8 = 188;
@@ -180,6 +184,8 @@ impl From<RouteProtocol> for u8 {
             RouteProtocol::Mrouted => RTPROT_MROUTED,
             RouteProtocol::KeepAlived => RTPROT_KEEPALIVED,
             RouteProtocol::Babel => RTPROT_BABEL,
+            RouteProtocol::Ovn => RTPROT_OVN,
+            RouteProtocol::OpenR => RTPROT_OPENR,
             RouteProtocol::Bgp => RTPROT_BGP,
             RouteProtocol::Isis => RTPROT_ISIS,
             RouteProtocol::Ospf => RTPROT_OSPF,
@@ -210,6 +216,8 @@ impl From<u8> for RouteProtocol {
             RTPROT_MROUTED => RouteProtocol::Mrouted,
             RTPROT_KEEPALIVED => RouteProtocol::KeepAlived,
             RTPROT_BABEL => RouteProtocol::Babel,
+            RTPROT_OVN => RouteProtocol::Ovn,
+            RTPROT_OPENR => RouteProtocol::OpenR,
             RTPROT_BGP => RouteProtocol::Bgp,
             RTPROT_ISIS => RouteProtocol::Isis,
             RTPROT_OSPF => RouteProtocol::Ospf,
@@ -240,6 +248,8 @@ impl std::fmt::Display for RouteProtocol {
             Self::Mrouted => write!(f, "multicast_daemon"),
             Self::KeepAlived => write!(f, "keepalived_daemon"),
             Self::Babel => write!(f, "babel"),
+            Self::Ovn => write!(f, "ovn"),
+            Self::OpenR => write!(f, "openr"),
             Self::Bgp => write!(f, "bgp"),
             Self::Isis => write!(f, "isis"),
             Self::Ospf => write!(f, "ospf"),

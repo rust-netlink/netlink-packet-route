@@ -27,7 +27,7 @@ use netlink_packet_route::{
     route::{
         RouteAttribute, RouteCacheInfo, RouteErSpanOpt, RouteFlags,
         RouteIp6Tunnel, RouteLwEncapType, RouteLwTunnelOpt, RouteMetric,
-        RouteMetricFeatures, RouteMfcStats, RouteNextHopFlags,
+        RouteMetricFeatures, RouteMfcStats, RouteNextHopFlags, RouteProtocol,
     },
     rule::{RuleAction, RuleAttribute},
     stats::{Bond3AdStats, StatsGetFilter},
@@ -144,6 +144,8 @@ fn corrected_api_names_and_types_are_public() {
     let _ = RuleAttribute::FlowLabelMask(0);
     let _ = RuleAttribute::IpProtocol(IpProtocol::Tcp);
     let _ = RuleAction::BlackHole;
+    let _ = RouteProtocol::Ovn;
+    let _ = RouteProtocol::OpenR;
 
     let _ = TcFilterU32Option::InDev("eth0".to_string());
     let _ = TcFilterU32Option::Pcnt(Default::default());
