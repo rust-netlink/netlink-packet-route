@@ -35,7 +35,7 @@ fn test_ipv4_src_dst_blackhole() {
             src_len: 32,
             tos: 0,
             table: 0,
-            action: RuleAction::Blackhole,
+            action: RuleAction::BlackHole,
             flags: RuleFlags::empty(),
         },
         attributes: vec![
