@@ -211,3 +211,22 @@ fn test_get_ipv6_address_ra_protocol() {
 
     assert_eq!(buf, raw);
 }
+
+#[test]
+fn test_address_mc_users_and_global_flag() {
+    let raw = vec![
+        0x08, 0x00, // length 8
+        0x0c, 0x00, // type 12 = IFA_MC_USERS
+        0x03, 0x00, 0x00, 0x00, // 3 users
+    ];
+    let parsed =
+        AddressAttribute::parse(&NlaBuffer::new(&raw).unwrap()).unwrap();
+    assert_eq!(parsed, AddressAttribute::McUsers(3));
+
+    let mut emitted = Vec::new();
+    parsed.emit(&mut emitted).unwrap();
+    assert_eq!(emitted, raw);
+
+    assert_eq!(AddressFlags::Global.bits(), 0x1000);
+    assert_eq!(AddressFlags::from_bits_retain(0x1000), AddressFlags::Global);
+}

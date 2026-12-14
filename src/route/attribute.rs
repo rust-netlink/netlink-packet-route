@@ -10,9 +10,9 @@ use netlink_packet_core::{
 use super::{
     super::AddressFamily, lwtunnel::tunnel_encap_is_nested, mpls::VecMplsLabel,
     next_hops::parse_multipath_next_hops, MplsLabel, RouteAddress,
-    RouteCacheInfo, RouteLwEncapType, RouteLwTunnelEncap, RouteMetric,
-    RouteMfcStats, RouteMplsTtlPropagation, RouteNextHop, RoutePreference,
-    RouteRealm, RouteType, RouteVia,
+    RouteCacheInfo, RouteDelReason, RouteLwEncapType, RouteLwTunnelEncap,
+    RouteMetric, RouteMfcStats, RouteMplsTtlPropagation, RouteNextHop,
+    RoutePreference, RouteRealm, RouteType, RouteVia,
 };
 use crate::IpProtocol;
 const RTA_DST: u16 = 1;
@@ -45,6 +45,7 @@ const RTA_SPORT: u16 = 28;
 const RTA_DPORT: u16 = 29;
 const RTA_NH_ID: u16 = 30;
 const RTA_FLOWLABEL: u16 = 31;
+const RTA_DEL_REASON: u16 = 32;
 
 /// Netlink attributes for `RTM_NEWROUTE`, `RTM_DELROUTE`,
 /// `RTM_GETROUTE` netlink messages.
@@ -75,6 +76,9 @@ pub enum RouteAttribute {
     Expires(u32),
     /// This is only for multicast route
     MulticastExpires(u64),
+    /// Why the kernel deleted the route. Notification-only; the kernel
+    /// rejects this attribute in requests.
+    DelReason(RouteDelReason),
     Uid(u32),
     TtlPropagate(RouteMplsTtlPropagation),
     Iif(u32),
@@ -110,6 +114,7 @@ impl Nla for RouteAttribute {
             Self::Encap(nlas) => (nlas).emit_nested(out)?,
             Self::TtlPropagate(v) => out.push(u8::from(*v)),
             Self::Preference(p) => out.push((*p).into()),
+            Self::DelReason(v) => append_u32(out, (*v).into()),
             Self::CacheInfo(cache_info) => cache_info.emit_nested(out)?,
             Self::MfcStats(stats) => stats.emit_nested(out)?,
             Self::Metrics(metrics) => (metrics).emit_nested(out)?,
@@ -184,8 +189,8 @@ impl Nla for RouteAttribute {
                     RTA_ENCAP
                 }
             }
-            Self::Expires(_) => RTA_EXPIRES,
-            Self::MulticastExpires(_) => RTA_EXPIRES,
+            Self::Expires(_) | Self::MulticastExpires(_) => RTA_EXPIRES,
+            Self::DelReason(_) => RTA_DEL_REASON,
             Self::Uid(_) => RTA_UID,
             Self::TtlPropagate(_) => RTA_TTL_PROPAGATE,
             Self::IpProto(_) => RTA_IP_PROTO,
@@ -339,6 +344,11 @@ impl<'a>
             ),
             RTA_FLOWLABEL => Self::Flowlabel(
                 parse_u32_be(payload).context("invalid RTA_FLOWLABEL value")?,
+            ),
+            RTA_DEL_REASON => Self::DelReason(
+                parse_u32(payload)
+                    .context("invalid RTA_DEL_REASON value")?
+                    .into(),
             ),
             RTA_NH_ID => Self::NhId(
                 parse_u32(payload).context("invalid RTA_NH_ID value")?,

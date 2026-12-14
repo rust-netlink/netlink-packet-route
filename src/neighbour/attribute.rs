@@ -1,12 +1,15 @@
 // SPDX-License-Identifier: MIT
 use netlink_packet_core::{
     append_bytes, append_i32, append_u16, append_u16_be, append_u32, parse_i32,
-    parse_u16, parse_u16_be, parse_u32, DecodeError, DefaultNla, EmitWriter,
-    Emitable, EncodeError, ErrorContext, Nla, NlaBuffer, Parseable,
-    ParseableParametrized,
+    parse_u16, parse_u16_be, parse_u32, parse_u8, DecodeError, DefaultNla,
+    EmitWriter, Emitable, EncodeError, ErrorContext, Nla, NlaBuffer, Parseable,
+    ParseableParametrized, NLA_F_NESTED,
 };
 
-use super::{NeighbourAddress, NeighbourCacheInfo, NeighbourExtFlags};
+use super::{
+    NeighbourAddress, NeighbourCacheInfo, NeighbourExtFlags, NeighbourFlags,
+    NeighbourState,
+};
 use crate::{route::RouteProtocol, AddressFamily};
 
 const NDA_DST: u16 = 1;
@@ -22,9 +25,14 @@ const NDA_CONTROLLER: u16 = 9;
 const NDA_LINK_NETNSID: u16 = 10;
 const NDA_SRC_VNI: u16 = 11;
 const NDA_PROTOCOL: u16 = 12;
-// const NDA_NH_ID: u16 = 13;
-// const NDA_FDB_EXT_ATTRS: u16 = 14;
+const NDA_NH_ID: u16 = 13;
+const NDA_FDB_EXT_ATTRS: u16 = 14;
 const NDA_FLAGS_EXT: u16 = 15;
+const NDA_NDM_STATE_MASK: u16 = 16;
+const NDA_NDM_FLAGS_MASK: u16 = 17;
+
+const NFEA_ACTIVITY_NOTIFY: u16 = 1;
+const NFEA_DONT_REFRESH: u16 = 2;
 
 #[derive(Debug, PartialEq, Eq, Clone)]
 #[non_exhaustive]
@@ -41,7 +49,11 @@ pub enum NeighbourAttribute {
     LinkNetNsId(i32),
     SourceVni(u32),
     Protocol(RouteProtocol),
+    NhId(u32),
+    FdbExtAttrs(Vec<NeighbourFdbExtAttribute>),
     ExtFlags(NeighbourExtFlags),
+    NdmStateMask(NeighbourState),
+    NdmFlagsMask(NeighbourFlags),
     Other(DefaultNla),
 }
 
@@ -78,6 +90,19 @@ impl Nla for NeighbourAttribute {
                 append_u32(out, v.bits());
                 Ok(())
             }
+            Self::NhId(v) => {
+                append_u32(out, *v);
+                Ok(())
+            }
+            Self::FdbExtAttrs(v) => v.emit_nested(out),
+            Self::NdmStateMask(v) => {
+                append_u16(out, v.bits());
+                Ok(())
+            }
+            Self::NdmFlagsMask(v) => {
+                out.push(v.bits());
+                Ok(())
+            }
             Self::Protocol(v) => v.emit_nested(out),
             Self::Other(attr) => {
                 append_bytes(out, attr.value());
@@ -100,7 +125,11 @@ impl Nla for NeighbourAttribute {
             Self::LinkNetNsId(_) => NDA_LINK_NETNSID,
             Self::SourceVni(_) => NDA_SRC_VNI,
             Self::Protocol(_) => NDA_PROTOCOL,
+            Self::NhId(_) => NDA_NH_ID,
+            Self::FdbExtAttrs(_) => NDA_FDB_EXT_ATTRS | NLA_F_NESTED,
             Self::ExtFlags(_) => NDA_FLAGS_EXT,
+            Self::NdmStateMask(_) => NDA_NDM_STATE_MASK,
+            Self::NdmFlagsMask(_) => NDA_NDM_FLAGS_MASK,
             Self::Other(nla) => nla.kind(),
         }
     }
@@ -156,6 +185,18 @@ impl<'a> ParseableParametrized<NlaBuffer<'a>, AddressFamily>
                     || format!("invalid NDA_PROTOCOL value {payload:?}"),
                 )?)
             }
+            NDA_NH_ID => Self::NhId(parse_u32(payload).with_context(|| {
+                format!("invalid NDA_NH_ID value {payload:?}")
+            })?),
+            NDA_FDB_EXT_ATTRS => {
+                let mut attrs = vec![];
+                for nla in buf.nlas().with_context(|| {
+                    format!("invalid NDA_FDB_EXT_ATTRS value {payload:?}")
+                })? {
+                    attrs.push(NeighbourFdbExtAttribute::parse(&nla)?);
+                }
+                Self::FdbExtAttrs(attrs)
+            }
             NDA_FLAGS_EXT => {
                 Self::ExtFlags(NeighbourExtFlags::from_bits_retain(
                     parse_u32(payload).with_context(|| {
@@ -163,10 +204,68 @@ impl<'a> ParseableParametrized<NlaBuffer<'a>, AddressFamily>
                     })?,
                 ))
             }
+            NDA_NDM_STATE_MASK => Self::NdmStateMask(NeighbourState::from(
+                parse_u16(payload).with_context(|| {
+                    format!("invalid NDA_NDM_STATE_MASK value {payload:?}")
+                })?,
+            )),
+            NDA_NDM_FLAGS_MASK => {
+                Self::NdmFlagsMask(NeighbourFlags::from_bits_retain(
+                    parse_u8(payload).with_context(|| {
+                        format!("invalid NDA_NDM_FLAGS_MASK value {payload:?}")
+                    })?,
+                ))
+            }
             _ => Self::Other(
                 DefaultNla::parse(buf)
                     .context("invalid link NLA value (unknown type)")?,
             ),
+        })
+    }
+}
+
+/// Attribute nested inside `NDA_FDB_EXT_ATTRS`.
+#[derive(Debug, PartialEq, Eq, Clone)]
+#[non_exhaustive]
+pub enum NeighbourFdbExtAttribute {
+    /// `NFEA_ACTIVITY_NOTIFY`: activity notification bits.
+    ActivityNotify(u8),
+    /// `NFEA_DONT_REFRESH`: do not refresh the entry.
+    DontRefresh,
+    /// Other attributes unknown at the time of writing.
+    Other(DefaultNla),
+}
+
+impl Nla for NeighbourFdbExtAttribute {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
+        match self {
+            Self::ActivityNotify(v) => out.push(*v),
+            Self::DontRefresh => (),
+            Self::Other(v) => append_bytes(out, v.value()),
+        }
+        Ok(())
+    }
+
+    fn kind(&self) -> u16 {
+        match self {
+            Self::ActivityNotify(_) => NFEA_ACTIVITY_NOTIFY,
+            Self::DontRefresh => NFEA_DONT_REFRESH,
+            Self::Other(v) => v.kind(),
+        }
+    }
+}
+
+impl<'a> Parseable<NlaBuffer<'a>> for NeighbourFdbExtAttribute {
+    fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
+        let payload = buf.value();
+        Ok(match buf.kind_bare() {
+            NFEA_ACTIVITY_NOTIFY => {
+                Self::ActivityNotify(parse_u8(payload).with_context(|| {
+                    format!("invalid NFEA_ACTIVITY_NOTIFY value {payload:?}")
+                })?)
+            }
+            NFEA_DONT_REFRESH => Self::DontRefresh,
+            _ => Self::Other(DefaultNla::parse(buf)?),
         })
     }
 }
