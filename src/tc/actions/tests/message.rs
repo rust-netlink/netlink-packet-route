@@ -373,6 +373,24 @@ fn tc_action_message_flags_parse_back_example_value() {
 }
 
 #[test]
+fn tc_action_message_flags_preserve_unknown_bits() {
+    let unknown = TcActionMessageFlags::from_bits_retain(0x8000_0000);
+    let orig = TcActionMessageFlagsWithSelector {
+        flags: unknown,
+        selector: unknown,
+    };
+    let mut buffer = Vec::new();
+    orig.emit(&mut buffer).unwrap();
+    let parsed = TcActionMessageFlagsWithSelector::parse(
+        &NlaBuffer::new(buffer.as_slice()).unwrap(),
+    )
+    .unwrap();
+    assert_eq!(orig, parsed);
+    assert_eq!(parsed.flags.bits(), 0x8000_0000);
+    assert_eq!(parsed.selector.bits(), 0x8000_0000);
+}
+
+#[test]
 fn tc_action_message_parse_back_default() {
     let orig = TcActionMessage::default();
     let mut buffer = Vec::new();
