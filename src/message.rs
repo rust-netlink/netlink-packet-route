@@ -25,7 +25,7 @@ use crate::route::{RouteHeader, RouteMessage};
 #[cfg(feature = "rule")]
 use crate::rule::RuleMessage;
 #[cfg(feature = "stats")]
-use crate::stats::StatsMessage;
+use crate::stats::{StatsMessage, StatsMessageType};
 #[cfg(feature = "tc")]
 use crate::tc::{TcActionMessage, TcMessage};
 
@@ -120,6 +120,8 @@ const RTM_GETNSID: u16 = 90;
 const RTM_NEWSTATS: u16 = 92;
 #[cfg(feature = "stats")]
 const RTM_GETSTATS: u16 = 94;
+#[cfg(feature = "stats")]
+const RTM_SETSTATS: u16 = 95;
 // const RTM_NEWCACHEREPORT: u16 = 96;
 #[cfg(feature = "tc")]
 const RTM_NEWCHAIN: u16 = 100;
@@ -336,12 +338,20 @@ impl ParseableParametrized<[u8], u16> for RouteNetlinkMessage {
 
             // Stats messages
             #[cfg(feature = "stats")]
-            RTM_NEWSTATS | RTM_GETSTATS => Ok({
+            RTM_NEWSTATS | RTM_GETSTATS | RTM_SETSTATS => Ok({
                 let err = "invalid stats message";
-                let msg = StatsMessage::parse(buf).context(err)?;
+                let stats_type = match message_type {
+                    RTM_NEWSTATS => StatsMessageType::NewStats,
+                    RTM_GETSTATS => StatsMessageType::GetStats,
+                    RTM_SETSTATS => StatsMessageType::SetStats,
+                    _ => unreachable!(),
+                };
+                let msg = StatsMessage::parse_with_param(buf, stats_type)
+                    .context(err)?;
                 match message_type {
                     RTM_NEWSTATS => RouteNetlinkMessage::NewStats(msg),
                     RTM_GETSTATS => RouteNetlinkMessage::GetStats(msg),
+                    RTM_SETSTATS => RouteNetlinkMessage::SetStats(msg),
                     _ => unreachable!(),
                 }
             }),
@@ -448,6 +458,8 @@ pub enum RouteNetlinkMessage {
     NewStats(StatsMessage),
     #[cfg(feature = "stats")]
     GetStats(StatsMessage),
+    #[cfg(feature = "stats")]
+    SetStats(StatsMessage),
     #[cfg(feature = "nsid")]
     NewNsId(NsIdMessage),
     #[cfg(feature = "nsid")]
@@ -690,6 +702,11 @@ impl RouteNetlinkMessage {
         matches!(self, RouteNetlinkMessage::GetStats(_))
     }
 
+    #[cfg(feature = "stats")]
+    pub fn is_set_stats(&self) -> bool {
+        matches!(self, RouteNetlinkMessage::SetStats(_))
+    }
+
     pub fn message_type(&self) -> u16 {
         match self {
             #[cfg(feature = "link")]
@@ -776,6 +793,8 @@ impl RouteNetlinkMessage {
             Self::NewStats(_) => RTM_NEWSTATS,
             #[cfg(feature = "stats")]
             Self::GetStats(_) => RTM_GETSTATS,
+            #[cfg(feature = "stats")]
+            Self::SetStats(_) => RTM_SETSTATS,
             #[cfg(feature = "rule")]
             Self::GetRule(_) => RTM_GETRULE,
             #[cfg(feature = "rule")]
@@ -846,7 +865,9 @@ impl ::netlink_packet_core::Emitable for RouteNetlinkMessage {
             | Self::GetTrafficAction(msg) => msg.emit_nested(out),
 
             #[cfg(feature = "stats")]
-            Self::NewStats(msg) | Self::GetStats(msg) => msg.emit_nested(out),
+            Self::NewStats(msg) | Self::GetStats(msg) | Self::SetStats(msg) => {
+                msg.emit_nested(out)
+            }
 
             #[cfg(feature = "nsid")]
             Self::NewNsId(msg) | Self::DelNsId(msg) | Self::GetNsId(msg) => {

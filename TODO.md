@@ -2,20 +2,6 @@
 
 ## Before tagging 1.0.0
 
-### Make stats parsing message-type aware and support `RTM_SETSTATS`
-- `RTM_NEWSTATS` responses and `RTM_GETSTATS` requests use different
-  top-level attribute namespaces. In a GET request, attribute type 1 is
-  `IFLA_STATS_GET_FILTERS`, not `IFLA_STATS_LINK_64`.
-- Because `Stats64::parse` zero-fills short payloads, the current parser can
-  silently interpret an `IFLA_STATS_GET_FILTERS` nest as link statistics and
-  then emit a malformed request.
-- Add request-specific `GetFilters` attributes, including nested per-stat
-  masks, and parse them only for `RTM_GETSTATS`.
-- Add `RTM_SETSTATS` (95), a `SetStats` message variant and
-  `IFLA_STATS_SET_OFFLOAD_XSTATS_L3_STATS` (`u8`) support.
-- Add real nlmon request/reply coverage for a filtered `ip stats` request and
-  an L3 offload set request.
-
 ### Release housekeeping
 - Bump `Cargo.toml` from `1.0.0-rc2` to `1.0.0`.
 - Require the final `netlink-packet-core = "1.0.0"` and update the
