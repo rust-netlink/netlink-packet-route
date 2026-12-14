@@ -427,7 +427,7 @@ impl Emitable for CanBitTimingConst {
         append_bytes(out, &name_bytes[..name_len]);
         out.push(0);
         let padding = start + 16 - out.len();
-        out.append_zeroed(padding);
+        out.append_zeroed(padding)?;
         append_u32(out, self.tseg1_min);
         append_u32(out, self.tseg1_max);
         append_u32(out, self.tseg2_min);
