@@ -232,7 +232,7 @@ fn test_get_filter_flower_mac_ipv4() {
                 TcOption::Flower(TcFilterFlowerOption::EthType(
                     EthernetProtocol::Ip,
                 )),
-                TcOption::Flower(TcFilterFlowerOption::IpProto(
+                TcOption::Flower(TcFilterFlowerOption::IpProtocol(
                     IpProtocol::Tcp,
                 )),
                 TcOption::Flower(TcFilterFlowerOption::Ipv4Src(
@@ -330,7 +330,7 @@ fn test_get_filter_flower_ipv6_ports() {
                 TcOption::Flower(TcFilterFlowerOption::EthType(
                     EthernetProtocol::Ipv6,
                 )),
-                TcOption::Flower(TcFilterFlowerOption::IpProto(
+                TcOption::Flower(TcFilterFlowerOption::IpProtocol(
                     IpProtocol::Udp,
                 )),
                 TcOption::Flower(TcFilterFlowerOption::IpTtl(63)),
@@ -412,7 +412,7 @@ fn test_get_filter_flower_ipv4_tcp_portrange() {
                 TcOption::Flower(TcFilterFlowerOption::EthType(
                     EthernetProtocol::Ip,
                 )),
-                TcOption::Flower(TcFilterFlowerOption::IpProto(
+                TcOption::Flower(TcFilterFlowerOption::IpProtocol(
                     IpProtocol::Tcp,
                 )),
                 TcOption::Flower(TcFilterFlowerOption::TcpFlags(0x01)),
@@ -477,7 +477,7 @@ fn test_get_filter_flower_ipv4_icmp() {
                 TcOption::Flower(TcFilterFlowerOption::EthType(
                     EthernetProtocol::Ip,
                 )),
-                TcOption::Flower(TcFilterFlowerOption::IpProto(
+                TcOption::Flower(TcFilterFlowerOption::IpProtocol(
                     IpProtocol::Icmp,
                 )),
                 TcOption::Flower(TcFilterFlowerOption::Icmpv4Type(6)),
@@ -540,7 +540,7 @@ fn test_get_filter_flower_ipv6_icmp() {
                 TcOption::Flower(TcFilterFlowerOption::EthType(
                     EthernetProtocol::Ipv6,
                 )),
-                TcOption::Flower(TcFilterFlowerOption::IpProto(
+                TcOption::Flower(TcFilterFlowerOption::IpProtocol(
                     IpProtocol::Other(58),
                 )),
                 TcOption::Flower(TcFilterFlowerOption::Icmpv6Type(6)),
@@ -608,7 +608,7 @@ fn test_get_filter_flower_ct() {
                 TcOption::Flower(TcFilterFlowerOption::EthType(
                     EthernetProtocol::Ip,
                 )),
-                TcOption::Flower(TcFilterFlowerOption::IpProto(
+                TcOption::Flower(TcFilterFlowerOption::IpProtocol(
                     IpProtocol::Tcp,
                 )),
                 TcOption::Flower(TcFilterFlowerOption::CtState(8)),

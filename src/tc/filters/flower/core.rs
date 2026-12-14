@@ -151,7 +151,7 @@ pub enum TcFilterFlowerOption {
     EthSrc([u8; 6]),
     EthSrcMask([u8; 6]),
     EthType(EthernetProtocol),
-    IpProto(IpProtocol),
+    IpProtocol(IpProtocol),
     IpTtl(u8),
     IpTtlMask(u8),
     IpTos(u8),
@@ -266,7 +266,7 @@ impl Nla for TcFilterFlowerOption {
             | Self::EthSrc(b)
             | Self::EthSrcMask(b) => append_bytes(out, b.as_slice()),
             Self::EthType(i) => append_u16_be(out, u16::from(*i)),
-            Self::IpProto(i) => {
+            Self::IpProtocol(i) => {
                 let value = u8::try_from(*i).map_err(|_| {
                     EncodeError::new(
                         EncodeErrorKind::InvalidValue,
@@ -379,7 +379,7 @@ impl Nla for TcFilterFlowerOption {
             Self::EthSrc(_) => TCA_FLOWER_KEY_ETH_SRC,
             Self::EthSrcMask(_) => TCA_FLOWER_KEY_ETH_SRC_MASK,
             Self::EthType(_) => TCA_FLOWER_KEY_ETH_TYPE,
-            Self::IpProto(_) => TCA_FLOWER_KEY_IP_PROTO,
+            Self::IpProtocol(_) => TCA_FLOWER_KEY_IP_PROTO,
             Self::IpTtl(_) => TCA_FLOWER_KEY_IP_TTL,
             Self::IpTtlMask(_) => TCA_FLOWER_KEY_IP_TTL_MASK,
             Self::IpTos(_) => TCA_FLOWER_KEY_IP_TOS,
@@ -517,7 +517,7 @@ impl<'a> Parseable<NlaBuffer<'a>> for TcFilterFlowerOption {
                 parse_u16_be(payload)
                     .context(nla_err!(TCA_FLOWER_KEY_ETH_TYPE))?,
             )),
-            TCA_FLOWER_KEY_IP_PROTO => Self::IpProto(IpProtocol::from(
+            TCA_FLOWER_KEY_IP_PROTO => Self::IpProtocol(IpProtocol::from(
                 parse_u8(payload).context(nla_err!(TCA_FLOWER_KEY_IP_PROTO))?,
             )),
             TCA_FLOWER_KEY_IP_TTL => Self::IpTtl(
