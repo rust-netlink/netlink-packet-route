@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: MIT
-use netlink_packet_core::{Nla, NlaBuffer, ParseableParametrized};
+use netlink_packet_core::{Nla, NlaBuffer, Parseable, ParseableParametrized};
 
 use crate::{
     neighbour::{
-        NeighbourAttribute, NeighbourFdbExtAttribute, NeighbourFlags,
-        NeighbourState,
+        NeighbourAttribute, NeighbourFdbActivityNotifyFlags,
+        NeighbourFdbExtAttribute, NeighbourFlags, NeighbourState,
     },
     AddressFamily,
 };
@@ -67,7 +67,10 @@ fn test_neighbour_fdb_ext_attrs() {
         0x04, 0x00, 0x02, 0x00, // DONT_REFRESH
     ];
     let expected = NeighbourAttribute::FdbExtAttrs(vec![
-        NeighbourFdbExtAttribute::ActivityNotify(3),
+        NeighbourFdbExtAttribute::ActivityNotify(
+            NeighbourFdbActivityNotifyFlags::Notify
+                | NeighbourFdbActivityNotifyFlags::Inactive,
+        ),
         NeighbourFdbExtAttribute::DontRefresh,
     ]);
 
@@ -78,6 +81,23 @@ fn test_neighbour_fdb_ext_attrs() {
     .unwrap();
     assert_eq!(parsed, expected);
     assert_eq!(parsed.kind(), 14 | 0x8000);
+
+    let mut emitted = Vec::new();
+    parsed.emit(&mut emitted).unwrap();
+    assert_eq!(emitted, raw);
+}
+
+#[test]
+fn test_neighbour_fdb_activity_notify_preserves_unknown_bits() {
+    let raw = [0x05, 0x00, 0x01, 0x00, 0x80, 0x00, 0x00, 0x00];
+    let expected = NeighbourFdbExtAttribute::ActivityNotify(
+        NeighbourFdbActivityNotifyFlags::from_bits_retain(0x80),
+    );
+
+    let parsed =
+        NeighbourFdbExtAttribute::parse(&NlaBuffer::new(&raw).unwrap())
+            .unwrap();
+    assert_eq!(parsed, expected);
 
     let mut emitted = Vec::new();
     parsed.emit(&mut emitted).unwrap();

@@ -17,7 +17,9 @@ use netlink_packet_route::{
         LinkAttribute, LinkExtMask, LinkFlags, LinkPhysId, LinkXdp,
         MctpPhysBinding, NetkitPairing, TunnelEncapFlags, XdpFlags,
     },
-    neighbour::{NeighbourCacheInfo, NeighbourState},
+    neighbour::{
+        NeighbourCacheInfo, NeighbourFdbActivityNotifyFlags, NeighbourState,
+    },
     neighbour_table::{
         NeighbourTableAttribute, NeighbourTableConfig, NeighbourTableParameter,
         NeighbourTableStats,
@@ -101,6 +103,8 @@ fn corrected_api_names_and_types_are_public() {
     let _ = NeighbourTableParameter::LockTime(0);
     let _ = NeighbourTableParameter::QueueLenBytes(0);
     let _ = NeighbourTableAttribute::Params(Vec::new());
+    let _ = NeighbourFdbActivityNotifyFlags::Notify
+        | NeighbourFdbActivityNotifyFlags::Inactive;
     let _ = TcActionMirrorOption::Params(Default::default());
     let _ = TcActionNatOption::Params(Default::default());
     let _ = TcActionTunnelKeyOption::Params(Default::default());
