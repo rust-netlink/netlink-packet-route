@@ -4,7 +4,9 @@ use std::{
     str::FromStr,
 };
 
-use netlink_packet_core::{Emitable, Parseable, ParseableParametrized};
+use netlink_packet_core::{
+    Emitable, EncodeErrorKind, Parseable, ParseableParametrized,
+};
 
 use crate::{
     route::{
@@ -15,6 +17,8 @@ use crate::{
     },
     AddressFamily,
 };
+
+const MPLS_LABEL_LIMIT: u32 = 0x000F_FFFF;
 
 // Setup:
 //      ip link add dummy1 type dummy
@@ -397,4 +401,28 @@ fn test_reject_malformed_mpls_iptunnel_label_stack() {
     ];
     let nla = NlaBuffer::new(&raw).unwrap();
     assert!(crate::route::mpls::RouteMplsIpTunnel::parse(&nla).is_err());
+}
+
+#[test]
+fn test_mpls_label_emit_rejects_out_of_range_fields() {
+    for label in [
+        MplsLabel::new(MPLS_LABEL_LIMIT + 1, 0, true, 0),
+        MplsLabel::new(0, 8, true, 0),
+    ] {
+        let mut out = Vec::new();
+        let error = label.emit(&mut out).unwrap_err();
+        assert_eq!(error.kind(), EncodeErrorKind::InvalidValue);
+        assert!(out.is_empty());
+    }
+}
+
+#[test]
+fn test_mpls_label_wire_conversion_masks_fields() {
+    let label = MplsLabel {
+        label: u32::MAX,
+        traffic_class: u8::MAX,
+        bottom_of_stack: true,
+        ttl: u8::MAX,
+    };
+    assert_eq!(u32::from(label), u32::MAX);
 }

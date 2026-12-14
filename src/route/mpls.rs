@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: MIT
 use netlink_packet_core::{
     append_bytes, append_u32_be, parse_u8, DecodeError, DefaultNla, EmitWriter,
-    Emitable, EncodeError, ErrorContext, Nla, NlaBuffer, Parseable,
+    Emitable, EncodeError, EncodeErrorKind, ErrorContext, Nla, NlaBuffer,
+    Parseable,
 };
 
 const MPLS_IPTUNNEL_DST: u16 = 1;
@@ -63,8 +64,10 @@ impl<'a> Parseable<NlaBuffer<'a>> for RouteMplsIpTunnel {
 }
 
 const MPLS_LS_LABEL_MASK: u32 = 0xFFFFF000;
+const MPLS_LS_LABEL_MAX: u32 = MPLS_LS_LABEL_MASK >> MPLS_LS_LABEL_SHIFT;
 const MPLS_LS_LABEL_SHIFT: u32 = 12;
 const MPLS_LS_TC_MASK: u32 = 0x00000E00;
+const MPLS_LS_TC_MAX: u8 = (MPLS_LS_TC_MASK >> MPLS_LS_TC_SHIFT) as u8;
 const MPLS_LS_TC_SHIFT: u32 = 9;
 const MPLS_LS_S_MASK: u32 = 0x00000100;
 const MPLS_LS_S_SHIFT: u32 = 8;
@@ -118,6 +121,24 @@ impl MplsLabel {
 
 impl Emitable for MplsLabel {
     fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
+        if self.label > MPLS_LS_LABEL_MAX {
+            return Err(EncodeError::new(
+                EncodeErrorKind::InvalidValue,
+                format!(
+                    "MPLS label {} exceeds the 20-bit maximum {}",
+                    self.label, MPLS_LS_LABEL_MAX
+                ),
+            ));
+        }
+        if self.traffic_class > MPLS_LS_TC_MAX {
+            return Err(EncodeError::new(
+                EncodeErrorKind::InvalidValue,
+                format!(
+                    "MPLS traffic class {} exceeds the 3-bit maximum {}",
+                    self.traffic_class, MPLS_LS_TC_MAX
+                ),
+            ));
+        }
         append_u32_be(out, u32::from(*self));
         Ok(())
     }
@@ -140,10 +161,10 @@ impl From<u32> for MplsLabel {
 
 impl From<MplsLabel> for u32 {
     fn from(v: MplsLabel) -> u32 {
-        (v.label << MPLS_LS_LABEL_SHIFT)
-            | ((v.traffic_class as u32) << MPLS_LS_TC_SHIFT)
-            | ((v.bottom_of_stack as u32) << MPLS_LS_S_SHIFT)
-            | ((v.ttl as u32) << MPLS_LS_TTL_SHIFT)
+        ((v.label << MPLS_LS_LABEL_SHIFT) & MPLS_LS_LABEL_MASK)
+            | (((v.traffic_class as u32) << MPLS_LS_TC_SHIFT) & MPLS_LS_TC_MASK)
+            | (((v.bottom_of_stack as u32) << MPLS_LS_S_SHIFT) & MPLS_LS_S_MASK)
+            | (((v.ttl as u32) << MPLS_LS_TTL_SHIFT) & MPLS_LS_TTL_MASK)
     }
 }
 
