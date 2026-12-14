@@ -15,12 +15,12 @@ const GRE_VERSION: u16 = 0x0007;
 bitflags! {
     #[derive(Clone, Eq, PartialEq, Debug, Copy, Default)]
     #[non_exhaustive]
-    pub struct GreIOFlags: u16 {
+    pub struct GreIoFlags: u16 {
         const Checksum = GRE_CSUM;
         const Routing = GRE_ROUTING;
         const Key = GRE_KEY;
         const Seq = GRE_SEQ;
-        const Strict0 = GRE_STRICT;
+        const Strict = GRE_STRICT;
         const Rec = GRE_REC;
         const Ack = GRE_ACK;
         const Flags = GRE_FLAGS;

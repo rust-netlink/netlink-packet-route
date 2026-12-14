@@ -18,7 +18,7 @@ use super::{
         IFLA_GRE_OFLAGS, IFLA_GRE_OKEY, IFLA_GRE_PMTUDISC, IFLA_GRE_REMOTE,
         IFLA_GRE_TOS, IFLA_GRE_TTL,
     },
-    ErSpanDir, GreIOFlags,
+    ErSpanDir, GreIoFlags,
 };
 use crate::{
     ip::parse_ipv4_addr, link::link_info::gre::gre_common::IFLA_GRE_LINK,
@@ -28,15 +28,15 @@ use crate::{
 #[non_exhaustive]
 pub enum InfoGre {
     Link(u32),
-    IFlags(GreIOFlags),
-    OFlags(GreIOFlags),
+    IFlags(GreIoFlags),
+    OFlags(GreIoFlags),
     IKey(u32),
     OKey(u32),
     Local(Ipv4Addr),
     Remote(Ipv4Addr),
     Ttl(u8),
     Tos(u8),
-    PathMTUDiscovery(bool),
+    PathMtuDiscovery(bool),
     EncapType(TunnelEncapType),
     EncapFlags(TunnelEncapFlags),
     SourcePort(u16),
@@ -73,7 +73,7 @@ impl Nla for InfoGre {
                 out.push(*value);
                 Ok(())
             }
-            Self::PathMTUDiscovery(discover) => {
+            Self::PathMtuDiscovery(discover) => {
                 out.push(if *discover { 1 } else { 0 });
                 Ok(())
             }
@@ -128,7 +128,7 @@ impl Nla for InfoGre {
             Self::OKey(_) => IFLA_GRE_OKEY,
             Self::Ttl(_) => IFLA_GRE_TTL,
             Self::Tos(_) => IFLA_GRE_TOS,
-            Self::PathMTUDiscovery(_) => IFLA_GRE_PMTUDISC,
+            Self::PathMtuDiscovery(_) => IFLA_GRE_PMTUDISC,
             Self::EncapType(_) => IFLA_GRE_ENCAP_TYPE,
             Self::EncapFlags(_) => IFLA_GRE_ENCAP_FLAGS,
             Self::SourcePort(_) => IFLA_GRE_ENCAP_SPORT,
@@ -151,11 +151,11 @@ impl<'a> Parseable<NlaBuffer<'a>> for InfoGre {
             IFLA_GRE_LINK => Self::Link(
                 parse_u32(payload).context("invalid IFLA_GRE_LINK value")?,
             ),
-            IFLA_GRE_IFLAGS => Self::IFlags(GreIOFlags::from_bits_retain(
+            IFLA_GRE_IFLAGS => Self::IFlags(GreIoFlags::from_bits_retain(
                 parse_u16_be(payload)
                     .context("invalid IFLA_GRE_IFLAGS value")?,
             )),
-            IFLA_GRE_OFLAGS => Self::OFlags(GreIOFlags::from_bits_retain(
+            IFLA_GRE_OFLAGS => Self::OFlags(GreIoFlags::from_bits_retain(
                 parse_u16_be(payload)
                     .context("invalid IFLA_GRE_OFLAGS value")?,
             )),
@@ -179,7 +179,7 @@ impl<'a> Parseable<NlaBuffer<'a>> for InfoGre {
             IFLA_GRE_TOS => Self::Tos(
                 parse_u8(payload).context("invalid IFLA_GRE_TOS value")?,
             ),
-            IFLA_GRE_PMTUDISC => Self::PathMTUDiscovery(
+            IFLA_GRE_PMTUDISC => Self::PathMtuDiscovery(
                 parse_u8(payload).context("invalid IFLA_GRE_TOS value")? == 1,
             ),
             IFLA_GRE_ENCAP_TYPE => Self::EncapType(TunnelEncapType::from(

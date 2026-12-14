@@ -68,8 +68,8 @@ pub enum InfoBridgePort {
     Learning(bool),
     LearningSync(bool),
     UnicastFlood(bool),
-    ProxyARP(bool),
-    ProxyARPWifi(bool),
+    ProxyArp(bool),
+    ProxyArpWifi(bool),
     RootId(BridgeId),
     BridgeId(BridgeId),
     DesignatedPort(u16),
@@ -94,7 +94,7 @@ pub enum InfoBridgePort {
     MrpRingOpen(bool),
     MrpInOpen(bool),
     MulticastEhtHostsLimit(u32),
-    MulticastEhtHostsCnt(u32),
+    MulticastEhtHostsCount(u32),
     Locked(bool),
     Mab(bool),
     MulticastNGroups(u32),
@@ -116,10 +116,10 @@ impl Nla for InfoBridgePort {
             | InfoBridgePort::Learning(value)
             | InfoBridgePort::LearningSync(value)
             | InfoBridgePort::UnicastFlood(value)
-            | InfoBridgePort::ProxyARP(value)
+            | InfoBridgePort::ProxyArp(value)
             | InfoBridgePort::TopologyChangeAck(value)
             | InfoBridgePort::ConfigPending(value)
-            | InfoBridgePort::ProxyARPWifi(value)
+            | InfoBridgePort::ProxyArpWifi(value)
             | InfoBridgePort::MulticastFlood(value)
             | InfoBridgePort::MulticastToUnicast(value)
             | InfoBridgePort::VlanTunnel(value)
@@ -150,7 +150,7 @@ impl Nla for InfoBridgePort {
             InfoBridgePort::Cost(value)
             | InfoBridgePort::BackupPort(value)
             | InfoBridgePort::MulticastEhtHostsLimit(value)
-            | InfoBridgePort::MulticastEhtHostsCnt(value)
+            | InfoBridgePort::MulticastEhtHostsCount(value)
             | InfoBridgePort::MulticastNGroups(value)
             | InfoBridgePort::MulticastMaxGroups(value)
             | InfoBridgePort::BackupNextHopId(value) => {
@@ -192,8 +192,8 @@ impl Nla for InfoBridgePort {
             InfoBridgePort::Learning(_) => IFLA_BRPORT_LEARNING,
             InfoBridgePort::LearningSync(_) => IFLA_BRPORT_LEARNING_SYNC,
             InfoBridgePort::UnicastFlood(_) => IFLA_BRPORT_UNICAST_FLOOD,
-            InfoBridgePort::ProxyARP(_) => IFLA_BRPORT_PROXYARP,
-            InfoBridgePort::ProxyARPWifi(_) => IFLA_BRPORT_PROXYARP_WIFI,
+            InfoBridgePort::ProxyArp(_) => IFLA_BRPORT_PROXYARP,
+            InfoBridgePort::ProxyArpWifi(_) => IFLA_BRPORT_PROXYARP_WIFI,
             InfoBridgePort::RootId(_) => IFLA_BRPORT_ROOT_ID,
             InfoBridgePort::BridgeId(_) => IFLA_BRPORT_BRIDGE_ID,
             InfoBridgePort::DesignatedPort(_) => IFLA_BRPORT_DESIGNATED_PORT,
@@ -224,7 +224,7 @@ impl Nla for InfoBridgePort {
             InfoBridgePort::MulticastEhtHostsLimit(_) => {
                 IFLA_BRPORT_MCAST_EHT_HOSTS_LIMIT
             }
-            InfoBridgePort::MulticastEhtHostsCnt(_) => {
+            InfoBridgePort::MulticastEhtHostsCount(_) => {
                 IFLA_BRPORT_MCAST_EHT_HOSTS_CNT
             }
             InfoBridgePort::Locked(_) => IFLA_BRPORT_LOCKED,
@@ -302,12 +302,12 @@ impl<'a> Parseable<NlaBuffer<'a>> for InfoBridgePort {
                     format!("invalid IFLA_BRPORT_UNICAST_FLOOD {payload:?}")
                 })? > 0,
             ),
-            IFLA_BRPORT_PROXYARP => InfoBridgePort::ProxyARP(
+            IFLA_BRPORT_PROXYARP => InfoBridgePort::ProxyArp(
                 parse_u8(payload).with_context(|| {
                     format!("invalid IFLA_BRPORT_PROXYARP {payload:?}")
                 })? > 0,
             ),
-            IFLA_BRPORT_PROXYARP_WIFI => InfoBridgePort::ProxyARPWifi(
+            IFLA_BRPORT_PROXYARP_WIFI => InfoBridgePort::ProxyArpWifi(
                 parse_u8(payload).with_context(|| {
                     format!("invalid IFLA_BRPORT_PROXYARP_WIFI {payload:?}")
                 })? > 0,
@@ -452,7 +452,7 @@ impl<'a> Parseable<NlaBuffer<'a>> for InfoBridgePort {
                 )
             }
             IFLA_BRPORT_MCAST_EHT_HOSTS_CNT => {
-                InfoBridgePort::MulticastEhtHostsCnt(
+                InfoBridgePort::MulticastEhtHostsCount(
                     parse_u32(payload).with_context(|| {
                         format!(
                             "invalid IFLA_BRPORT_MCAST_EHT_HOSTS_CNT \

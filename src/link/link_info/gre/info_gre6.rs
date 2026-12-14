@@ -19,7 +19,7 @@ use super::{
         IFLA_GRE_OFLAGS, IFLA_GRE_OKEY, IFLA_GRE_REMOTE, IFLA_GRE_TOS,
         IFLA_GRE_TTL,
     },
-    ErSpanDir, GreIOFlags,
+    ErSpanDir, GreIoFlags,
 };
 use crate::ip::parse_ipv6_addr;
 
@@ -27,8 +27,8 @@ use crate::ip::parse_ipv6_addr;
 #[non_exhaustive]
 pub enum InfoGre6 {
     Link(u32),
-    IFlags(GreIOFlags),
-    OFlags(GreIOFlags),
+    IFlags(GreIoFlags),
+    OFlags(GreIoFlags),
     IKey(u32),
     OKey(u32),
     Local(Ipv6Addr),
@@ -156,11 +156,11 @@ impl<'a> Parseable<NlaBuffer<'a>> for InfoGre6 {
             IFLA_GRE_LINK => Self::Link(
                 parse_u32(payload).context("invalid IFLA_GRE_LINK value")?,
             ),
-            IFLA_GRE_IFLAGS => Self::IFlags(GreIOFlags::from_bits_retain(
+            IFLA_GRE_IFLAGS => Self::IFlags(GreIoFlags::from_bits_retain(
                 parse_u16_be(payload)
                     .context("invalid IFLA_GRE_IFLAGS value")?,
             )),
-            IFLA_GRE_OFLAGS => Self::OFlags(GreIOFlags::from_bits_retain(
+            IFLA_GRE_OFLAGS => Self::OFlags(GreIoFlags::from_bits_retain(
                 parse_u16_be(payload)
                     .context("invalid IFLA_GRE_OFLAGS value")?,
             )),
