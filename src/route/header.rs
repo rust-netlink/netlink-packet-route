@@ -244,7 +244,7 @@ impl std::fmt::Display for RouteProtocol {
             Self::DnRouted => write!(f, "decnet_routing_daemon"),
             Self::Xorp => write!(f, "xorp"),
             Self::Ntk => write!(f, "netsukuku"),
-            Self::Dhcp => write!(f, "Dhcp"),
+            Self::Dhcp => write!(f, "dhcp"),
             Self::Mrouted => write!(f, "multicast_daemon"),
             Self::KeepAlived => write!(f, "keepalived_daemon"),
             Self::Babel => write!(f, "babel"),
