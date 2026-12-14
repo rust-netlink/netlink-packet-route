@@ -39,12 +39,6 @@
 - Add real nlmon request/reply coverage for a filtered `ip stats` request and
   an L3 offload set request.
 
-### Reject IPv4 payloads in `IFAL_ADDRESS`
-- `AddrLabelAttribute::Address` uses `IpAddr`, accepts a 4-byte payload and
-  emits one for `IpAddr::V4`.
-- The kernel requires `AF_INET6` and an exact 16-byte `struct in6_addr` for
-  `IFAL_ADDRESS`. Use `Ipv6Addr`, or reject IPv4 in both parsing and emission.
-
 ### Complete typed coverage for current kernel UAPI
 - Address: add `IFA_MC_USERS` as a `u32` attribute and
   `IFA_F_GLOBAL` (`0x1000`) as an `AddressFlags` constant.

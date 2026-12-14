@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-use std::net::IpAddr;
+use std::net::Ipv6Addr;
 
 use netlink_packet_core::{Emitable, Parseable};
 
@@ -30,9 +30,9 @@ fn test_addrlabel_add_request() {
         },
         attributes: vec![
             AddrLabelAttribute::Label(5),
-            AddrLabelAttribute::Address(IpAddr::V6(
-                "2001:db8::".parse().unwrap(),
-            )),
+            AddrLabelAttribute::Address(
+                "2001:db8::".parse::<Ipv6Addr>().unwrap(),
+            ),
         ],
     };
 
@@ -67,9 +67,9 @@ fn test_addrlabel_add_request_with_dev() {
         },
         attributes: vec![
             AddrLabelAttribute::Label(7),
-            AddrLabelAttribute::Address(IpAddr::V6(
-                "2001:db8:1::".parse().unwrap(),
-            )),
+            AddrLabelAttribute::Address(
+                "2001:db8:1::".parse::<Ipv6Addr>().unwrap(),
+            ),
         ],
     };
 
@@ -104,9 +104,9 @@ fn test_addrlabel_delete_request() {
         },
         attributes: vec![
             AddrLabelAttribute::Label(5),
-            AddrLabelAttribute::Address(IpAddr::V6(
-                "2001:db8::".parse().unwrap(),
-            )),
+            AddrLabelAttribute::Address(
+                "2001:db8::".parse::<Ipv6Addr>().unwrap(),
+            ),
         ],
     };
 
@@ -172,7 +172,7 @@ fn test_addrlabel_dump_reply_loopback() {
             sequence: 12,
         },
         attributes: vec![
-            AddrLabelAttribute::Address(IpAddr::V6("::1".parse().unwrap())),
+            AddrLabelAttribute::Address("::1".parse().unwrap()),
             AddrLabelAttribute::Label(0),
         ],
     };
@@ -207,9 +207,9 @@ fn test_addrlabel_dump_reply_ipv4_mapped() {
             sequence: 12,
         },
         attributes: vec![
-            AddrLabelAttribute::Address(IpAddr::V6(
-                "::ffff:0.0.0.0".parse().unwrap(),
-            )),
+            AddrLabelAttribute::Address(
+                "::ffff:0.0.0.0".parse::<Ipv6Addr>().unwrap(),
+            ),
             AddrLabelAttribute::Label(4),
         ],
     };
@@ -244,9 +244,9 @@ fn test_addrlabel_dump_reply_with_dev() {
             sequence: 12,
         },
         attributes: vec![
-            AddrLabelAttribute::Address(IpAddr::V6(
-                "2001:db8:1::".parse().unwrap(),
-            )),
+            AddrLabelAttribute::Address(
+                "2001:db8:1::".parse::<Ipv6Addr>().unwrap(),
+            ),
             AddrLabelAttribute::Label(7),
         ],
     };
@@ -281,9 +281,9 @@ fn test_addrlabel_dump_reply_added() {
             sequence: 12,
         },
         attributes: vec![
-            AddrLabelAttribute::Address(IpAddr::V6(
-                "2001:db8::".parse().unwrap(),
-            )),
+            AddrLabelAttribute::Address(
+                "2001:db8::".parse::<Ipv6Addr>().unwrap(),
+            ),
             AddrLabelAttribute::Label(5),
         ],
     };
@@ -318,7 +318,7 @@ fn test_addrlabel_dump_reply_default() {
             sequence: 12,
         },
         attributes: vec![
-            AddrLabelAttribute::Address(IpAddr::V6("::".parse().unwrap())),
+            AddrLabelAttribute::Address("::".parse().unwrap()),
             AddrLabelAttribute::Label(1),
         ],
     };
@@ -330,4 +330,18 @@ fn test_addrlabel_dump_reply_default() {
     expected.emit(&mut buf).unwrap();
 
     assert_eq!(buf, raw);
+}
+
+#[test]
+fn test_addrlabel_rejects_ipv4_address() {
+    use netlink_packet_core::{NlaBuffer, Parseable};
+
+    // IFAL_ADDRESS requires an exact 16-byte struct in6_addr. A 4-byte IPv4
+    // payload must not be accepted.
+    let raw = [
+        0x08, 0x00, // length 8
+        0x01, 0x00, // type 1 = IFAL_ADDRESS
+        0xc0, 0x00, 0x02, 0x01, // 192.0.2.1
+    ];
+    assert!(AddrLabelAttribute::parse(&NlaBuffer::new(&raw).unwrap()).is_err());
 }
