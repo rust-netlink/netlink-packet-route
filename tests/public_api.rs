@@ -16,13 +16,13 @@ use netlink_packet_route::{
         BridgeMrpInStateType, BridgeMrpPortRoleType, BridgeMrpPortStateType,
         BridgeMrpRingRoleType, BridgeMrpRingStateType, BridgeMstEntry,
         BridgePortState, BridgeVlanInfoFlags, ErSpanDir, ErSpanVersion,
-        GreIoFlags, In6AddrGenMode, Inet6CacheInfo, Inet6IfaceFlags,
-        InetDevConfRequest, InfoBareUdp, InfoBridge, InfoBridgePort, InfoGre,
-        InfoGre6, InfoGtp, InfoIpTunnel, InfoIpoib, InfoMacVlan, InfoNetkit,
-        InfoVxlan, Ip6TunnelFlags, IpTunnelFlags, LacpState, LinkAttribute,
-        LinkExtMask, LinkFlags, LinkPhysId, LinkXdp, MacVlanMacAddr,
-        MctpPhysBinding, NetkitPairing, TunnelEncapFlags, XdpAttached,
-        XdpFlags,
+        GreIoFlags, Icmp6Stats, In6AddrGenMode, Inet6CacheInfo,
+        Inet6IfaceFlags, Inet6Stats, InetDevConfRequest, InfoBareUdp,
+        InfoBridge, InfoBridgePort, InfoGre, InfoGre6, InfoGtp, InfoIpTunnel,
+        InfoIpoib, InfoMacVlan, InfoNetkit, InfoVxlan, Ip6TunnelFlags,
+        IpTunnelFlags, LacpState, LinkAttribute, LinkExtMask, LinkFlags,
+        LinkPhysId, LinkXdp, MacVlanMacAddr, MctpPhysBinding, NetkitPairing,
+        TunnelEncapFlags, XdpAttached, XdpFlags,
     },
     neighbour::{
         NeighbourCacheInfo, NeighbourFdbActivityNotifyFlags, NeighbourState,
@@ -67,6 +67,10 @@ fn public_values_are_constructible() {
     let _: NeighbourTableStats = Default::default();
     let cache_info: Inet6CacheInfo = Default::default();
     let _: u32 = cache_info.max_reasm_len;
+    let ipv6_stats: Inet6Stats = Default::default();
+    let _: u64 = ipv6_stats.num;
+    let icmp6_stats: Icmp6Stats = Default::default();
+    let _: u64 = icmp6_stats.in_msgs;
     let phys_id: LinkPhysId = Default::default();
     assert_eq!(phys_id.len(), 0);
     assert!(phys_id.is_empty());
