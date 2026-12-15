@@ -17,7 +17,7 @@ use netlink_packet_core::{EmitWriter, EncodeErrorKind, ErrorContext};
 use zerocopy::{FromBytes, Immutable, IntoBytes, KnownLayout, Unaligned};
 
 use super::filter_flags::{TcFilterFlags, TcU32SelectorFlags};
-use crate::tc::{TcAction, TcActionType, TcHandle, TcTimestamp};
+use crate::tc::{TcAction, TcActionList, TcActionType, TcHandle, TcTimestamp};
 
 const TCA_U32_CLASSID: u16 = 1;
 const TCA_U32_HASH: u16 = 2;
@@ -72,7 +72,9 @@ impl Nla for TcFilterU32Option {
             Self::Flags(f) => append_u32(out, f.bits()),
             Self::ClassId(i) => append_u32(out, (*i).into()),
             Self::Selector(s) => s.emit_nested(out)?,
-            Self::Action(acts) => (acts).emit_nested(out)?,
+            Self::Action(acts) => {
+                TcActionList::from(acts.as_slice()).emit_nested(out)?
+            }
             Self::Other(attr) => append_bytes(out, attr.value()),
         }
         Ok(())

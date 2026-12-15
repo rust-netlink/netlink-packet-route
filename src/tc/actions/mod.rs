@@ -2,7 +2,7 @@
 
 pub use nat_flag::TcNatFlags;
 
-pub(crate) use self::action::TcActionGenericBuffer;
+pub(crate) use self::action::{TcActionGenericBuffer, TcActionList};
 pub use self::{
     action::{
         TcAction, TcActionAttribute, TcActionGeneric, TcActionOption,

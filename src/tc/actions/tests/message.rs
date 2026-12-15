@@ -128,7 +128,6 @@ mod mirror {
                 family: AddressFamily::Unspec,
             },
             attributes: vec![Actions(vec![TcAction {
-                tab: 1,
                 attributes: vec![
                     Kind("mirred".into()),
                     Options(vec![Mirror(Params(TcMirror {
@@ -157,7 +156,6 @@ mod mirror {
                 family: AddressFamily::Unspec,
             },
             attributes: vec![Actions(vec![TcAction {
-                tab: 1,
                 attributes: vec![
                     Kind("mirred".into()),
                     Options(vec![Mirror(Params(TcMirror {
@@ -191,7 +189,6 @@ mod mirror {
                 RootCount(2),
                 Actions(vec![
                     TcAction {
-                        tab: 0,
                         attributes: vec![
                             Kind("mirred".into()),
                             Stats(vec![
@@ -238,7 +235,6 @@ mod mirror {
                         ],
                     },
                     TcAction {
-                        tab: 1,
                         attributes: vec![
                             Kind("mirred".into()),
                             Stats(vec![
@@ -307,7 +303,6 @@ fn tc_action_message_attribute_parse_back_blank_actions() {
 #[test]
 fn tc_action_message_attribute_parse_back_example_action() {
     let orig = Actions(vec![TcAction {
-        tab: 9999,
         attributes: vec![Kind("example".into())],
     }]);
     let mut buffer = Vec::new();
@@ -323,11 +318,9 @@ fn tc_action_message_attribute_parse_back_example_action() {
 fn tc_action_message_attribute_parse_back_multiple_example_action() {
     let orig = Actions(vec![
         TcAction {
-            tab: 1111,
             attributes: vec![Kind("example1".into())],
         },
         TcAction {
-            tab: 2222,
             attributes: vec![
                 Kind("example2".into()),
                 Index(42),
@@ -337,10 +330,14 @@ fn tc_action_message_attribute_parse_back_multiple_example_action() {
     ]);
     let mut buffer = Vec::new();
     orig.emit(&mut buffer).unwrap();
-    let parsed = TcActionMessageAttribute::parse(
-        &NlaBuffer::new(buffer.as_slice()).unwrap(),
-    )
-    .unwrap();
+    let outer = NlaBuffer::new(buffer.as_slice()).unwrap();
+    let slot_kinds = outer
+        .nlas()
+        .unwrap()
+        .map(|nla| nla.kind_bare())
+        .collect::<Vec<_>>();
+    assert_eq!(slot_kinds, vec![1, 2]);
+    let parsed = TcActionMessageAttribute::parse(&outer).unwrap();
     assert_eq!(orig, parsed);
 }
 

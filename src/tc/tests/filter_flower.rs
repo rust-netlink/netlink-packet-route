@@ -34,7 +34,6 @@ TCA_OPTIONS (container with ALL other options)
 
 fn get_mirred_action(gen_idx: u32) -> TcAction {
     TcAction {
-        tab: 1,
         attributes: vec![
             TcActionAttribute::Kind("mirred".to_string()),
             TcActionAttribute::Stats(vec![

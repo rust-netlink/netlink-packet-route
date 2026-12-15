@@ -41,7 +41,6 @@ fn tc_action_message_nat_example1() -> TcActionMessage {
             family: AddressFamily::Unspec,
         },
         attributes: vec![Actions(vec![TcAction {
-            tab: 1,
             attributes: vec![
                 Kind("nat".into()),
                 Options(vec![Nat(Params(TcNat {
@@ -97,7 +96,6 @@ fn tc_action_message_nat_example2() -> TcActionMessage {
             family: AddressFamily::Unspec,
         },
         attributes: vec![Actions(vec![TcAction {
-            tab: 1,
             attributes: vec![
                 Kind("nat".into()),
                 Options(vec![Nat(Params(TcNat {
@@ -153,7 +151,6 @@ fn tc_action_message_nat_example3() -> TcActionMessage {
             family: AddressFamily::Unspec,
         },
         attributes: vec![Actions(vec![TcAction {
-            tab: 1,
             attributes: vec![
                 Kind("nat".into()),
                 Options(vec![Nat(Params(TcNat {
@@ -285,7 +282,6 @@ fn test_get_filter_nat() {
             family: AddressFamily::Unspec,
         },
         attributes: vec![Actions(vec![TcAction {
-            tab: 1,
             attributes: vec![
                 Kind("nat".into()),
                 Stats(vec![

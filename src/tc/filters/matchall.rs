@@ -8,7 +8,7 @@ use netlink_packet_core::{
 };
 use netlink_packet_core::{EmitWriter, Emitable, ErrorContext};
 
-use crate::tc::{TcAction, TcFilterFlags, TcHandle};
+use crate::tc::{TcAction, TcActionList, TcFilterFlags, TcHandle};
 
 const TCA_MATCHALL_CLASSID: u16 = 1;
 const TCA_MATCHALL_ACT: u16 = 2;
@@ -38,7 +38,9 @@ impl Nla for TcFilterMatchAllOption {
             Self::Pcnt(v) => v.emit_nested(out)?,
             Self::ClassId(i) => append_u32(out, (*i).into()),
             Self::Flags(flags) => append_u32(out, flags.bits()),
-            Self::Action(acts) => (acts).emit_nested(out)?,
+            Self::Action(acts) => {
+                TcActionList::from(acts.as_slice()).emit_nested(out)?
+            }
             Self::Other(attr) => append_bytes(out, attr.value()),
         }
         Ok(())

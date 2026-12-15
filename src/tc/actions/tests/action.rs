@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: MIT
-use netlink_packet_core::{Emitable, Nla, NlaBuffer, Parseable};
+use netlink_packet_core::{Emitable, NlaBuffer, Parseable};
 
 use crate::tc::{
-    TcAction, TcActionAttribute, TcActionGeneric, TcActionType, TcStats2,
-    TcStatsBasic,
+    TcAction, TcActionAttribute, TcActionGeneric, TcActionList, TcActionType,
+    TcStats2, TcStatsBasic,
 };
 
 #[test]
@@ -24,11 +24,12 @@ fn tc_action_generic_parse_back() {
 #[test]
 fn tc_action_parse_back_minimal() {
     let orig = TcAction {
-        tab: 1,
         attributes: vec![TcActionAttribute::Kind("example".into())],
     };
     let mut buffer = Vec::new();
-    orig.emit(&mut buffer).unwrap();
+    TcActionList::from(std::slice::from_ref(&orig))
+        .emit(&mut buffer)
+        .unwrap();
     let parsed =
         TcAction::parse(&NlaBuffer::new(buffer.as_slice()).unwrap()).unwrap();
     assert_eq!(orig, parsed);
@@ -37,7 +38,6 @@ fn tc_action_parse_back_minimal() {
 #[test]
 fn tc_action_parse_back_example() {
     let orig = TcAction {
-        tab: 1,
         attributes: vec![
             TcActionAttribute::Kind("example".into()),
             TcActionAttribute::Index(1),
@@ -57,7 +57,9 @@ fn tc_action_parse_back_example() {
         ],
     };
     let mut buffer = Vec::new();
-    orig.emit(&mut buffer).unwrap();
+    TcActionList::from(std::slice::from_ref(&orig))
+        .emit(&mut buffer)
+        .unwrap();
     let parsed =
         TcAction::parse(&NlaBuffer::new(buffer.as_slice()).unwrap()).unwrap();
     assert_eq!(orig, parsed);

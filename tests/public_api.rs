@@ -44,14 +44,14 @@ use netlink_packet_route::{
     rule::{RuleAction, RuleAttribute},
     stats::{Bond3AdStats, StatsGetFilter},
     tc::{
-        TcActionMirror, TcActionMirrorOption, TcActionNat, TcActionNatOption,
-        TcActionTunnelKey, TcActionTunnelKeyOption, TcActionType, TcFilterBpf,
-        TcFilterFlags, TcFilterFlower, TcFilterFlowerCtState,
-        TcFilterFlowerKeyFlags, TcFilterFlowerMplsLseOption,
-        TcFilterFlowerOption, TcFilterFlowerTcpFlags, TcFilterMatchAll,
-        TcFilterMatchAllOption, TcFilterU32, TcFilterU32Option, TcHandle,
-        TcHeader, TcNatFlags, TcPoliceOption, TcQdiscFqCodel,
-        TcQdiscFqCodelOption, TcQdiscIngress,
+        TcAction, TcActionMirror, TcActionMirrorOption, TcActionNat,
+        TcActionNatOption, TcActionTunnelKey, TcActionTunnelKeyOption,
+        TcActionType, TcFilterBpf, TcFilterFlags, TcFilterFlower,
+        TcFilterFlowerCtState, TcFilterFlowerKeyFlags,
+        TcFilterFlowerMplsLseOption, TcFilterFlowerOption,
+        TcFilterFlowerTcpFlags, TcFilterMatchAll, TcFilterMatchAllOption,
+        TcFilterU32, TcFilterU32Option, TcHandle, TcHeader, TcNatFlags,
+        TcPoliceOption, TcQdiscFqCodel, TcQdiscFqCodelOption, TcQdiscIngress,
     },
     ErSpanDir as RootErSpanDir, EthernetProtocol, IpProtocol,
     RouteNetlinkMessage,
@@ -113,6 +113,7 @@ fn public_values_are_constructible() {
     let _ = BridgeMrpInRoleType::Mim;
 
     let _: TcActionMirror = Default::default();
+    let _: TcAction = Default::default();
     let _: TcActionNat = Default::default();
     let _: TcActionTunnelKey = Default::default();
     let _: TcFilterBpf = Default::default();

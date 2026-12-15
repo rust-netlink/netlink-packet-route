@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: MIT
-use netlink_packet_core::{Emitable, Nla, NlaBuffer, Parseable};
+use netlink_packet_core::{Emitable, NlaBuffer, Parseable};
 
 use crate::tc::{
-    TcAction, TcActionAttribute, TcActionGeneric, TcActionMirrorOption,
-    TcActionOption, TcActionType, TcMirror, TcMirrorActionType, TcStats2,
-    TcStatsBasic, TcStatsQueue, TcTimestamp,
+    TcAction, TcActionAttribute, TcActionGeneric, TcActionList,
+    TcActionMirrorOption, TcActionOption, TcActionType, TcMirror,
+    TcMirrorActionType, TcStats2, TcStatsBasic, TcStatsQueue, TcTimestamp,
 };
 
 #[test]
@@ -77,7 +77,6 @@ fn get_mirred_eggress_redirect_action() {
     ];
 
     let expected = TcAction {
-        tab: 0,
         attributes: vec![
             TcActionAttribute::Kind("mirred".to_string()),
             TcActionAttribute::Stats(vec![
@@ -126,9 +125,15 @@ fn get_mirred_eggress_redirect_action() {
         TcAction::parse(&NlaBuffer::new(&raw).unwrap()).unwrap()
     );
 
+    // The action dump uses a 0-based slot; requests use 1-based slots.
+    let mut normalized = raw.clone();
+    normalized[2..4].copy_from_slice(&1u16.to_ne_bytes());
+
     let mut buf = Vec::new();
 
-    expected.emit(&mut buf).unwrap();
+    TcActionList::from(std::slice::from_ref(&expected))
+        .emit(&mut buf)
+        .unwrap();
 
-    assert_eq!(buf, raw);
+    assert_eq!(buf, normalized);
 }
