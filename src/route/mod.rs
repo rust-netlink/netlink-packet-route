@@ -48,7 +48,9 @@ pub use self::{
     realm::RouteRealm,
     rpl::{RouteRplIpTunnel, RplSrh},
     seg6::{RouteSeg6IpTunnel, Seg6Header, Seg6Mode},
-    seg6local::{RouteSeg6LocalTunnel, Seg6LocalAction, Seg6LocalSrh},
+    seg6local::{
+        RouteSeg6LocalTunnel, Seg6LocalAction, Seg6LocalSrh, Seg6LocalSrhFlags,
+    },
     tunnel_opts::{
         RouteErSpanOpt, RouteGeneveOpt, RouteLwTunnelOpt, RouteVxlanOpt,
     },
