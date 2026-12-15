@@ -40,7 +40,7 @@ pub use self::{
         RouteLwTunnelEncap, RouteXfrmTunnel,
     },
     message::RouteMessage,
-    metrics::{RouteMetric, RouteMetricFeatures},
+    metrics::{RouteMetric, RouteMetricFeatures, RouteMetricLock},
     mfc_stats::RouteMfcStats,
     mpls::{MplsLabel, RouteMplsIpTunnel, RouteMplsTtlPropagation},
     next_hops::{RouteNextHop, RouteNextHopAttribute, RouteNextHopFlags},

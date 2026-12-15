@@ -32,7 +32,8 @@ use netlink_packet_route::{
     route::{
         RouteAttribute, RouteCacheInfo, RouteErSpanOpt, RouteFlags,
         RouteIp6Tunnel, RouteLwEncapType, RouteLwTunnelOpt, RouteMetric,
-        RouteMetricFeatures, RouteMfcStats, RouteNextHopFlags, RouteProtocol,
+        RouteMetricFeatures, RouteMetricLock, RouteMfcStats, RouteNextHopFlags,
+        RouteProtocol,
     },
     rule::{RuleAction, RuleAttribute},
     stats::{Bond3AdStats, StatsGetFilter},
@@ -137,6 +138,8 @@ fn corrected_api_names_and_types_are_public() {
     let _ = RouteAttribute::FlowLabel(0);
     let _ = LinkXdp::Flags(XdpFlags::SkbMode);
     let _ = RouteMetric::Features(RouteMetricFeatures::Ecn);
+    let _ = RouteMetric::Lock(RouteMetricLock::RtoMin);
+    let _ = RouteMetricLock::Mtu | RouteMetricLock::Cwnd;
     let _ = InfoIpTunnel::Ipv4Flags(IpTunnelFlags::Key);
     let _ = InfoIpTunnel::PmtuDisc(true);
     let _ = InfoBridge::TopologyChange(true);

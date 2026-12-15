@@ -29,6 +29,33 @@ const RTAX_FEATURE_ALLFRAG: u32 = 1 << 3;
 const RTAX_FEATURE_TCP_USEC_TS: u32 = 1 << 4;
 
 bitflags! {
+    /// Bitmask carried by `RTAX_LOCK` indicating which metrics are locked.
+    ///
+    /// Bit `1 << RTAX_<metric>` locks the corresponding metric.
+    #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+    #[non_exhaustive]
+    pub struct RouteMetricLock: u32 {
+        const Mtu = 1 << RTAX_MTU;
+        const Window = 1 << RTAX_WINDOW;
+        const Rtt = 1 << RTAX_RTT;
+        const RttVar = 1 << RTAX_RTTVAR;
+        const SsThresh = 1 << RTAX_SSTHRESH;
+        const Cwnd = 1 << RTAX_CWND;
+        const AdvMss = 1 << RTAX_ADVMSS;
+        const Reordering = 1 << RTAX_REORDERING;
+        const HopLimit = 1 << RTAX_HOPLIMIT;
+        const InitCwnd = 1 << RTAX_INITCWND;
+        const Features = 1 << RTAX_FEATURES;
+        const RtoMin = 1 << RTAX_RTO_MIN;
+        const InitRwnd = 1 << RTAX_INITRWND;
+        const QuickAck = 1 << RTAX_QUICKACK;
+        const CcAlgo = 1 << RTAX_CC_ALGO;
+        const FastOpenNoCookie = 1 << RTAX_FASTOPEN_NO_COOKIE;
+        const _ = !0;
+    }
+}
+
+bitflags! {
     /// `RTAX_FEATURE_*` flags carried by `RTAX_FEATURES`.
     #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
     #[non_exhaustive]
@@ -45,7 +72,7 @@ bitflags! {
 #[derive(Debug, PartialEq, Eq, Clone)]
 #[non_exhaustive]
 pub enum RouteMetric {
-    Lock(u32),
+    Lock(RouteMetricLock),
     Mtu(u32),
     Window(u32),
     Rtt(u32),
@@ -69,8 +96,7 @@ pub enum RouteMetric {
 impl Nla for RouteMetric {
     fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
-            Self::Lock(value)
-            | Self::Mtu(value)
+            Self::Mtu(value)
             | Self::Window(value)
             | Self::Rtt(value)
             | Self::RttVar(value)
@@ -85,6 +111,7 @@ impl Nla for RouteMetric {
             | Self::QuickAck(value)
             | Self::FastOpenNoCookie(value) => append_u32(out, *value),
 
+            Self::Lock(flags) => append_u32(out, flags.bits()),
             Self::Features(flags) => append_u32(out, flags.bits()),
             Self::CcAlgo(value) => {
                 append_bytes(out, value.as_bytes());
@@ -124,9 +151,9 @@ impl<'a> Parseable<NlaBuffer<'a>> for RouteMetric {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
         Ok(match buf.kind_bare() {
-            RTAX_LOCK => Self::Lock(
+            RTAX_LOCK => Self::Lock(RouteMetricLock::from_bits_retain(
                 parse_u32(payload).context("invalid RTAX_LOCK value")?,
-            ),
+            )),
             RTAX_MTU => {
                 Self::Mtu(parse_u32(payload).context("invalid RTAX_MTU value")?)
             }
