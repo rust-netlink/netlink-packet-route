@@ -13,7 +13,7 @@ const IFLA_IPOIB_UMCAST: u16 = 3;
 pub enum InfoIpoib {
     Pkey(u16),
     Mode(IpoibMode),
-    UmCast(u16),
+    UmCast(bool),
     Other(DefaultNla),
 }
 
@@ -22,7 +22,7 @@ impl Nla for InfoIpoib {
         match self {
             Self::Pkey(value) => append_u16(out, *value),
             Self::Mode(value) => append_u16(out, (*value).into()),
-            Self::UmCast(value) => append_u16(out, *value),
+            Self::UmCast(value) => append_u16(out, u16::from(*value)),
             Self::Other(nla) => append_bytes(out, nla.value()),
         }
         Ok(())
@@ -52,7 +52,8 @@ impl<'a> Parseable<NlaBuffer<'a>> for InfoIpoib {
             ),
             IFLA_IPOIB_UMCAST => Self::UmCast(
                 parse_u16(payload)
-                    .context("invalid IFLA_IPOIB_UMCAST value")?,
+                    .context("invalid IFLA_IPOIB_UMCAST value")?
+                    != 0,
             ),
             kind => Self::Other(DefaultNla::parse(buf).with_context(|| {
                 format!("unknown NLA type {kind} for IFLA_INFO_DATA(ipoib)")
