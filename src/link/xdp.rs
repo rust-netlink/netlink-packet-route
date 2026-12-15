@@ -63,7 +63,7 @@ impl Nla for LinkXdp {
     fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
             Self::Fd(ref value) => append_i32(out, *value),
-            Self::Attached(ref value) => out.push(value.as_u8()),
+            Self::Attached(ref value) => out.push(value.into()),
             Self::Flags(flags) => append_u32(out, flags.bits()),
             Self::ProgId(ref value) => append_u32(out, *value),
             Self::DrvProgId(ref value) => append_u32(out, *value),
@@ -100,7 +100,7 @@ impl<'a> Parseable<NlaBuffer<'a>> for LinkXdp {
             IFLA_XDP_ATTACHED => {
                 let err = "invalid IFLA_XDP_ATTACHED value";
                 let value = parse_u8(payload).context(err)?;
-                Self::Attached(XdpAttached::try_from(value).context(err)?)
+                Self::Attached(XdpAttached::from(value))
             }
             IFLA_XDP_FLAGS => Self::Flags(XdpFlags::from_bits_retain(
                 parse_u32(payload).context("invalid IFLA_XDP_FLAGS value")?,
@@ -151,30 +151,34 @@ pub enum XdpAttached {
     Other(u8),
 }
 
-impl TryFrom<u8> for XdpAttached {
-    type Error = DecodeError;
-
-    fn try_from(value: u8) -> Result<Self, Self::Error> {
+impl From<u8> for XdpAttached {
+    fn from(value: u8) -> Self {
         match value {
-            XDP_ATTACHED_NONE => Ok(XdpAttached::None),
-            XDP_ATTACHED_DRV => Ok(XdpAttached::Driver),
-            XDP_ATTACHED_SKB => Ok(XdpAttached::SocketBuffer),
-            XDP_ATTACHED_HW => Ok(XdpAttached::Hardware),
-            XDP_ATTACHED_MULTI => Ok(XdpAttached::Multiple),
-            _ => Ok(XdpAttached::Other(value)),
+            XDP_ATTACHED_NONE => XdpAttached::None,
+            XDP_ATTACHED_DRV => XdpAttached::Driver,
+            XDP_ATTACHED_SKB => XdpAttached::SocketBuffer,
+            XDP_ATTACHED_HW => XdpAttached::Hardware,
+            XDP_ATTACHED_MULTI => XdpAttached::Multiple,
+            _ => XdpAttached::Other(value),
         }
     }
 }
 
-impl XdpAttached {
-    fn as_u8(&self) -> u8 {
-        match self {
+impl From<XdpAttached> for u8 {
+    fn from(value: XdpAttached) -> Self {
+        match value {
             XdpAttached::None => XDP_ATTACHED_NONE,
             XdpAttached::Driver => XDP_ATTACHED_DRV,
             XdpAttached::SocketBuffer => XDP_ATTACHED_SKB,
             XdpAttached::Hardware => XDP_ATTACHED_HW,
             XdpAttached::Multiple => XDP_ATTACHED_MULTI,
-            XdpAttached::Other(other) => *other,
+            XdpAttached::Other(other) => other,
         }
+    }
+}
+
+impl From<&XdpAttached> for u8 {
+    fn from(value: &XdpAttached) -> Self {
+        (*value).into()
     }
 }
