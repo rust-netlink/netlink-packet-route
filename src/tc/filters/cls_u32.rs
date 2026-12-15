@@ -611,8 +611,10 @@ const TCA_POLICE_PKTBURST64: u16 = 11;
 #[non_exhaustive]
 pub enum TcPoliceOption {
     Tbf(TcPolice),
-    Rate(Vec<u8>),
-    PeakRate(Vec<u8>),
+    /// Rate table (`TC_RTAB_SIZE` bytes, 256 `u32` in native endian).
+    Rate(Vec<u32>),
+    /// Peak rate table (`TC_RTAB_SIZE` bytes, 256 `u32` in native endian).
+    PeakRate(Vec<u32>),
     AvRate(u32),
     Result(TcActionType),
     Tm(TcTimestamp),
@@ -627,7 +629,11 @@ impl Nla for TcPoliceOption {
     fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
             Self::Tbf(v) => v.emit_nested(out)?,
-            Self::Rate(v) | Self::PeakRate(v) => append_bytes(out, v),
+            Self::Rate(v) | Self::PeakRate(v) => {
+                for value in v {
+                    append_u32(out, *value);
+                }
+            }
             Self::AvRate(v) => append_u32(out, *v),
             Self::Result(v) => append_u32(out, i32::from(*v) as u32),
             Self::Tm(v) => v.emit_nested(out)?,
@@ -657,6 +663,20 @@ impl Nla for TcPoliceOption {
     }
 }
 
+fn parse_rate_table(payload: &[u8]) -> Result<Vec<u32>, DecodeError> {
+    if payload.len() % size_of::<u32>() != 0 {
+        return Err(DecodeError::from(format!(
+            "expecting a multiple of {} bytes, but got {}",
+            size_of::<u32>(),
+            payload.len()
+        )));
+    }
+    payload
+        .chunks_exact(size_of::<u32>())
+        .map(parse_u32)
+        .collect()
+}
+
 impl<'a> Parseable<NlaBuffer<'a>> for TcPoliceOption {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
@@ -665,8 +685,14 @@ impl<'a> Parseable<NlaBuffer<'a>> for TcPoliceOption {
                 TcPolice::parse(payload)
                     .context("invalid TCA_POLICE_TBF value")?,
             ),
-            TCA_POLICE_RATE => Self::Rate(payload.to_vec()),
-            TCA_POLICE_PEAKRATE => Self::PeakRate(payload.to_vec()),
+            TCA_POLICE_RATE => Self::Rate(
+                parse_rate_table(payload)
+                    .context("invalid TCA_POLICE_RATE value")?,
+            ),
+            TCA_POLICE_PEAKRATE => Self::PeakRate(
+                parse_rate_table(payload)
+                    .context("invalid TCA_POLICE_PEAKRATE value")?,
+            ),
             TCA_POLICE_AVRATE => Self::AvRate(
                 parse_u32(payload)
                     .context("invalid TCA_POLICE_AVRATE value")?,
