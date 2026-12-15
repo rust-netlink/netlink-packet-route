@@ -79,6 +79,7 @@ fn test_parsing_bridge_xstats() {
                 BridgeXstat::Mcast(BridgeMcastStats::default()),
             ]),
         ])],
+        message_type: StatsMessageType::NewStats,
     };
 
     assert_eq!(
@@ -189,6 +190,7 @@ fn test_parsing_bridge_port_xstats() {
             )]),
             StatsAttribute::AfSpec(AfSpecStats(vec![])),
         ],
+        message_type: StatsMessageType::NewStats,
     };
 
     assert_eq!(

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 use netlink_packet_core::{
-    EmitWriter, Emitable, NetlinkHeader, NetlinkMessage, NetlinkPayload, Nla,
-    ParseableParametrized,
+    DefaultNla, EmitWriter, Emitable, EncodeErrorKind, NetlinkHeader,
+    NetlinkMessage, NetlinkPayload, Nla, ParseableParametrized,
 };
 
 use crate::{
@@ -64,6 +64,7 @@ fn test_parsing_combined_stats() {
             )]),
             StatsAttribute::AfSpec(AfSpecStats(vec![])),
         ],
+        message_type: StatsMessageType::NewStats,
     };
 
     assert_eq!(
@@ -88,6 +89,7 @@ fn test_parsing_rtm_newstats_message() {
             filter_mask: StatsFilterMask::AfSpec,
         },
         attributes: vec![StatsAttribute::AfSpec(AfSpecStats(vec![]))],
+        message_type: StatsMessageType::NewStats,
     };
 
     let mut header = NetlinkHeader::default();
@@ -123,6 +125,7 @@ fn test_parsing_rtm_getstats_message() {
             filter_mask: StatsFilterMask::Link64,
         },
         attributes: vec![],
+        message_type: StatsMessageType::GetStats,
     };
 
     let mut header = NetlinkHeader::default();
@@ -183,4 +186,62 @@ fn test_parsing_unknown_stats_attribute() {
     let mut buf = Vec::new();
     parsed.emit(&mut buf).unwrap();
     assert_eq!(buf, raw);
+}
+
+#[test]
+fn test_stats_message_default_uses_new_stats_namespace() {
+    assert_eq!(
+        StatsMessage::default().message_type,
+        StatsMessageType::NewStats
+    );
+}
+
+#[test]
+fn test_rejects_attribute_from_other_namespace() {
+    let cases = [
+        (
+            StatsMessageType::GetStats,
+            StatsAttribute::Link64(Default::default()),
+        ),
+        (
+            StatsMessageType::NewStats,
+            StatsAttribute::GetFilters(vec![]),
+        ),
+        (
+            StatsMessageType::GetStats,
+            StatsAttribute::SetOffloadXstatsL3Stats(true),
+        ),
+    ];
+
+    for (message_type, attribute) in cases {
+        let message = StatsMessage {
+            header: StatsHeader::default(),
+            attributes: vec![attribute],
+            message_type,
+        };
+        let mut buffer = Vec::new();
+        let error = message.emit(&mut buffer).unwrap_err();
+        assert_eq!(error.kind(), EncodeErrorKind::InvalidValue);
+        assert!(buffer.is_empty());
+    }
+}
+
+#[test]
+fn test_other_attribute_is_allowed_in_any_namespace() {
+    for message_type in [
+        StatsMessageType::NewStats,
+        StatsMessageType::GetStats,
+        StatsMessageType::SetStats,
+    ] {
+        let message = StatsMessage {
+            header: StatsHeader::default(),
+            attributes: vec![StatsAttribute::Other(DefaultNla::new(
+                99,
+                vec![1, 2, 3, 4],
+            ))],
+            message_type,
+        };
+        let mut buffer = Vec::new();
+        message.emit(&mut buffer).unwrap();
+    }
 }
