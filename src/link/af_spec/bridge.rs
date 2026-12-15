@@ -257,8 +257,6 @@ pub struct BridgeVlanInfo {
 }
 
 impl BridgeVlanInfo {
-    pub const LENGTH: usize = 4;
-
     pub const fn new(flags: BridgeVlanInfoFlags, vid: u16) -> Self {
         Self { flags, vid }
     }
@@ -329,10 +327,6 @@ bitflags! {
     }
 }
 
-impl BridgeFlags {
-    pub const LENGTH: usize = 2;
-}
-
 const BRIDGE_MODE_VEB: u16 = 0;
 const BRIDGE_MODE_VEPA: u16 = 1;
 
@@ -388,10 +382,6 @@ impl std::str::FromStr for BridgeMode {
             }),
         }
     }
-}
-
-impl BridgeMode {
-    pub const LENGTH: usize = 2;
 }
 
 const IFLA_BRIDGE_VLAN_TUNNEL_ID: u16 = 1;

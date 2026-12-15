@@ -29,7 +29,3 @@ bitflags! {
         const _ = !0;
     }
 }
-
-impl BridgeVlanInfoFlags {
-    pub const LENGTH: usize = 2;
-}

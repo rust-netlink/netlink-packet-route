@@ -15,7 +15,7 @@ pub struct TcRateEstimator {
 }
 
 impl TcRateEstimator {
-    pub const LENGTH: usize = 2;
+    pub(crate) const LENGTH: usize = 2;
 
     #[must_use]
     pub const fn new(interval: i8, ewma_log: u8) -> Self {
@@ -55,7 +55,7 @@ pub struct TcStatsRateEst {
 }
 
 impl TcStatsRateEst {
-    pub const LENGTH: usize = 8;
+    pub(crate) const LENGTH: usize = 8;
 
     #[must_use]
     pub const fn new(bps: u32, pps: u32) -> Self {
@@ -95,7 +95,7 @@ pub struct TcStatsRateEst64 {
 }
 
 impl TcStatsRateEst64 {
-    pub const LENGTH: usize = 16;
+    pub(crate) const LENGTH: usize = 16;
 
     #[must_use]
     pub const fn new(bps: u64, pps: u64) -> Self {
