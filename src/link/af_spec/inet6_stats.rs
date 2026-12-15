@@ -6,58 +6,118 @@ use netlink_packet_core::{
 };
 use zerocopy::{FromBytes, Immutable, IntoBytes, KnownLayout, Unaligned};
 
-#[derive(
-    Debug,
-    PartialEq,
-    Eq,
-    Clone,
-    FromBytes,
-    IntoBytes,
-    KnownLayout,
-    Immutable,
-    Unaligned,
-)]
-#[repr(C, packed)]
-pub(crate) struct Inet6StatsBuffer {
-    num: u64,
-    in_pkts: u64,
-    in_octets: u64,
-    in_delivers: u64,
-    out_forw_datagrams: u64,
-    out_requests: u64,
-    out_octets: u64,
-    in_hdr_errors: u64,
-    in_too_big_errors: u64,
-    in_no_routes: u64,
-    in_addr_errors: u64,
-    in_unknown_protos: u64,
-    in_truncated_pkts: u64,
-    in_discards: u64,
-    out_discards: u64,
-    out_no_routes: u64,
-    reasm_timeout: u64,
-    reasm_reqds: u64,
-    reasm_oks: u64,
-    reasm_fails: u64,
-    frag_oks: u64,
-    frag_fails: u64,
-    frag_creates: u64,
-    in_mcast_pkts: u64,
-    out_mcast_pkts: u64,
-    in_bcast_pkts: u64,
-    out_bcast_pkts: u64,
-    in_mcast_octets: u64,
-    out_mcast_octets: u64,
-    in_bcast_octets: u64,
-    out_bcast_octets: u64,
-    in_csum_errors: u64,
-    in_no_ect_pkts: u64,
-    in_ect1_pkts: u64,
-    in_ect0_pkts: u64,
-    in_ce_pkts: u64,
-    reasm_overlaps: u64,
-    out_pkts: u64,
+macro_rules! define_inet6_stats_buffer {
+    ($($field:ident),+ $(,)?) => {
+        #[derive(
+            Debug,
+            PartialEq,
+            Eq,
+            Clone,
+            FromBytes,
+            IntoBytes,
+            KnownLayout,
+            Immutable,
+            Unaligned,
+        )]
+        #[repr(C, packed)]
+        pub(crate) struct Inet6StatsBuffer {
+            $( $field: u64, )+
+        }
+
+        impl From<&Inet6Stats> for Inet6StatsBuffer {
+            fn from(stats: &Inet6Stats) -> Self {
+                Self { $( $field: stats.$field, )+ }
+            }
+        }
+    };
 }
+
+// Linux 6.15 reordered the `IPSTATS_MIB_*` fields in
+// `include/uapi/linux/snmp.h` (commit 652e2c777862). The payload size did not
+// change, so select the wire layout at compile time.
+#[cfg(not(feature = "pre-6.15"))]
+define_inet6_stats_buffer!(
+    num,
+    in_pkts,
+    in_octets,
+    in_delivers,
+    in_no_ect_pkts,
+    in_ect1_pkts,
+    in_ect0_pkts,
+    in_ce_pkts,
+    out_requests,
+    out_pkts,
+    out_octets,
+    out_forw_datagrams,
+    in_hdr_errors,
+    in_too_big_errors,
+    in_no_routes,
+    in_addr_errors,
+    in_unknown_protos,
+    in_truncated_pkts,
+    in_discards,
+    out_discards,
+    out_no_routes,
+    reasm_timeout,
+    reasm_reqds,
+    reasm_oks,
+    reasm_fails,
+    frag_oks,
+    frag_fails,
+    frag_creates,
+    in_mcast_pkts,
+    out_mcast_pkts,
+    in_bcast_pkts,
+    out_bcast_pkts,
+    in_mcast_octets,
+    out_mcast_octets,
+    in_bcast_octets,
+    out_bcast_octets,
+    in_csum_errors,
+    reasm_overlaps,
+);
+
+#[cfg(feature = "pre-6.15")]
+define_inet6_stats_buffer!(
+    num,
+    in_pkts,
+    in_octets,
+    in_delivers,
+    out_forw_datagrams,
+    out_requests,
+    out_octets,
+    in_hdr_errors,
+    in_too_big_errors,
+    in_no_routes,
+    in_addr_errors,
+    in_unknown_protos,
+    in_truncated_pkts,
+    in_discards,
+    out_discards,
+    out_no_routes,
+    reasm_timeout,
+    reasm_reqds,
+    reasm_oks,
+    reasm_fails,
+    frag_oks,
+    frag_fails,
+    frag_creates,
+    in_mcast_pkts,
+    out_mcast_pkts,
+    in_bcast_pkts,
+    out_bcast_pkts,
+    in_mcast_octets,
+    out_mcast_octets,
+    in_bcast_octets,
+    out_bcast_octets,
+    in_csum_errors,
+    in_no_ect_pkts,
+    in_ect1_pkts,
+    in_ect0_pkts,
+    in_ce_pkts,
+    reasm_overlaps,
+    out_pkts,
+);
 
 #[derive(Clone, Copy, Eq, PartialEq, Debug, Default)]
 #[non_exhaustive]
@@ -151,51 +211,6 @@ impl Inet6Stats {
             reasm_overlaps: raw.reasm_overlaps,
             out_pkts: raw.out_pkts,
         })
-    }
-}
-
-impl From<&Inet6Stats> for Inet6StatsBuffer {
-    fn from(stats: &Inet6Stats) -> Self {
-        Self {
-            num: stats.num,
-            in_pkts: stats.in_pkts,
-            in_octets: stats.in_octets,
-            in_delivers: stats.in_delivers,
-            out_forw_datagrams: stats.out_forw_datagrams,
-            out_requests: stats.out_requests,
-            out_octets: stats.out_octets,
-            in_hdr_errors: stats.in_hdr_errors,
-            in_too_big_errors: stats.in_too_big_errors,
-            in_no_routes: stats.in_no_routes,
-            in_addr_errors: stats.in_addr_errors,
-            in_unknown_protos: stats.in_unknown_protos,
-            in_truncated_pkts: stats.in_truncated_pkts,
-            in_discards: stats.in_discards,
-            out_discards: stats.out_discards,
-            out_no_routes: stats.out_no_routes,
-            reasm_timeout: stats.reasm_timeout,
-            reasm_reqds: stats.reasm_reqds,
-            reasm_oks: stats.reasm_oks,
-            reasm_fails: stats.reasm_fails,
-            frag_oks: stats.frag_oks,
-            frag_fails: stats.frag_fails,
-            frag_creates: stats.frag_creates,
-            in_mcast_pkts: stats.in_mcast_pkts,
-            out_mcast_pkts: stats.out_mcast_pkts,
-            in_bcast_pkts: stats.in_bcast_pkts,
-            out_bcast_pkts: stats.out_bcast_pkts,
-            in_mcast_octets: stats.in_mcast_octets,
-            out_mcast_octets: stats.out_mcast_octets,
-            in_bcast_octets: stats.in_bcast_octets,
-            out_bcast_octets: stats.out_bcast_octets,
-            in_csum_errors: stats.in_csum_errors,
-            in_no_ect_pkts: stats.in_no_ect_pkts,
-            in_ect1_pkts: stats.in_ect1_pkts,
-            in_ect0_pkts: stats.in_ect0_pkts,
-            in_ce_pkts: stats.in_ce_pkts,
-            reasm_overlaps: stats.reasm_overlaps,
-            out_pkts: stats.out_pkts,
-        }
     }
 }
 
