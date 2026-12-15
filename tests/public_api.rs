@@ -14,11 +14,12 @@ use netlink_packet_route::{
         BridgeMrpInRoleType, BridgeMrpInStateType, BridgeMrpPortRoleType,
         BridgeMrpPortStateType, BridgeMrpRingRoleType, BridgeMrpRingStateType,
         BridgeMstEntry, BridgePortState, BridgeVlanInfoFlags, ErSpanDir,
-        GreIoFlags, In6AddrGenMode, Inet6CacheInfo, Inet6IfaceFlags,
-        InfoBareUdp, InfoBridge, InfoBridgePort, InfoGre, InfoGre6, InfoGtp,
-        InfoIpTunnel, InfoNetkit, InfoVxlan, Ip6TunnelFlags, IpTunnelFlags,
-        LacpState, LinkAttribute, LinkExtMask, LinkFlags, LinkPhysId, LinkXdp,
-        MctpPhysBinding, NetkitPairing, TunnelEncapFlags, XdpFlags,
+        ErSpanVersion, GreIoFlags, In6AddrGenMode, Inet6CacheInfo,
+        Inet6IfaceFlags, InfoBareUdp, InfoBridge, InfoBridgePort, InfoGre,
+        InfoGre6, InfoGtp, InfoIpTunnel, InfoNetkit, InfoVxlan, Ip6TunnelFlags,
+        IpTunnelFlags, LacpState, LinkAttribute, LinkExtMask, LinkFlags,
+        LinkPhysId, LinkXdp, MctpPhysBinding, NetkitPairing, TunnelEncapFlags,
+        XdpFlags,
     },
     neighbour::{
         NeighbourCacheInfo, NeighbourFdbActivityNotifyFlags, NeighbourState,
@@ -132,7 +133,7 @@ fn corrected_api_names_and_types_are_public() {
     let _ = TcActionTunnelKeyOption::Params(Default::default());
     let _ = LinkExtMask::Vf;
     let _: RouteLwEncapType = RouteLwEncapType::Ip;
-    let _ = RouteErSpanOpt::Ver(1);
+    let _ = RouteErSpanOpt::Ver(ErSpanVersion::V1);
     let _ = RouteErSpanOpt::Dir(ErSpanDir::Other(3));
     let _ = RouteErSpanOpt::HwId(4);
     let _ = RouteLwTunnelOpt::ErSpan(vec![]);

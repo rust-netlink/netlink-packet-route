@@ -107,7 +107,9 @@ pub use netlink_packet_core::{DefaultMessage, EthernetProtocol};
 )))]
 pub use self::address_family_fallback::AddressFamily;
 pub use self::{
-    er_span::ErSpanDir, ip::IpProtocol, message::RouteNetlinkMessage,
+    er_span::{ErSpanDir, ErSpanVersion},
+    ip::IpProtocol,
+    message::RouteNetlinkMessage,
     scope::AddressScope,
 };
 

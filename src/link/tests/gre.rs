@@ -5,9 +5,9 @@ use netlink_packet_core::{DefaultNla, Emitable, Parseable};
 
 use crate::{
     link::{
-        ErSpanDir, GreIoFlags, InfoData, InfoGre, InfoGre6, InfoKind,
-        LinkAttribute, LinkFlags, LinkHeader, LinkInfo, LinkLayerType,
-        LinkMessage, TunnelEncapFlags, TunnelEncapType,
+        ErSpanDir, ErSpanVersion, GreIoFlags, InfoData, InfoGre, InfoGre6,
+        InfoKind, LinkAttribute, LinkFlags, LinkHeader, LinkInfo,
+        LinkLayerType, LinkMessage, TunnelEncapFlags, TunnelEncapType,
     },
     AddressFamily,
 };
@@ -217,7 +217,7 @@ fn test_create_gre6() {
                     InfoGre6::FlowLabel(0x42),
                     InfoGre6::Other(DefaultNla::new(13, vec![0; 4])),
                     InfoGre6::FwMark(0x1234),
-                    InfoGre6::ErSpanVer(1),
+                    InfoGre6::ErSpanVer(ErSpanVersion::V1),
                     InfoGre6::EncapType(TunnelEncapType::default()),
                     // enabled by default for IPv6
                     InfoGre6::EncapFlags(TunnelEncapFlags::Csum6),
@@ -343,7 +343,7 @@ fn test_create_gre6_with_link() {
                     InfoGre6::FlowLabel(0),
                     InfoGre6::Other(DefaultNla::new(13, vec![0; 4])),
                     InfoGre6::FwMark(0),
-                    InfoGre6::ErSpanVer(1),
+                    InfoGre6::ErSpanVer(ErSpanVersion::V1),
                     InfoGre6::EncapType(TunnelEncapType::default()),
                     // enabled by default for IPv6
                     InfoGre6::EncapFlags(TunnelEncapFlags::Csum6),
@@ -472,7 +472,7 @@ fn test_create_gre6tap() {
                     InfoGre6::FlowLabel(0x42),
                     InfoGre6::Other(DefaultNla::new(13, vec![0; 4])),
                     InfoGre6::FwMark(0),
-                    InfoGre6::ErSpanVer(1),
+                    InfoGre6::ErSpanVer(ErSpanVersion::V1),
                     InfoGre6::EncapType(TunnelEncapType::default()),
                     // enabled by default for IPv6
                     InfoGre6::EncapFlags(TunnelEncapFlags::Csum6),
@@ -1007,7 +1007,7 @@ fn test_create_erspan_v1() {
                     InfoGre::Tos(0),
                     InfoGre::Ttl(0),
                     InfoGre::FwMark(0),
-                    InfoGre::ErSpanVer(1),
+                    InfoGre::ErSpanVer(ErSpanVersion::V1),
                     InfoGre::ErSpanIndex(123),
                     InfoGre::EncapType(TunnelEncapType::default()),
                     InfoGre::EncapFlags(TunnelEncapFlags::default()),
@@ -1129,7 +1129,7 @@ fn test_create_erspan_v2() {
                     InfoGre::Tos(0),
                     InfoGre::Ttl(0),
                     InfoGre::FwMark(0),
-                    InfoGre::ErSpanVer(2),
+                    InfoGre::ErSpanVer(ErSpanVersion::V2),
                     InfoGre::ErSpanDir(ErSpanDir::Egress),
                     InfoGre::ErSpanHwId(17),
                     InfoGre::EncapType(TunnelEncapType::default()),
@@ -1256,7 +1256,7 @@ fn test_create_ip6erspan_v1() {
                     InfoGre6::FlowLabel(0),
                     InfoGre6::Other(DefaultNla::new(13, vec![0; 4])),
                     InfoGre6::FwMark(0),
-                    InfoGre6::ErSpanVer(1),
+                    InfoGre6::ErSpanVer(ErSpanVersion::V1),
                     InfoGre6::ErSpanIndex(123),
                     InfoGre6::EncapType(TunnelEncapType::default()),
                     // enabled by default for IPv6
@@ -1388,7 +1388,7 @@ fn test_create_ip6erspan_v2() {
                     InfoGre6::FlowLabel(0),
                     InfoGre6::Other(DefaultNla::new(13, vec![0; 4])),
                     InfoGre6::FwMark(0),
-                    InfoGre6::ErSpanVer(2),
+                    InfoGre6::ErSpanVer(ErSpanVersion::V2),
                     InfoGre6::ErSpanDir(ErSpanDir::Ingress),
                     InfoGre6::ErSpanHwId(17),
                     InfoGre6::EncapType(TunnelEncapType::default()),

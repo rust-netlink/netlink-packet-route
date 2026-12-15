@@ -50,3 +50,51 @@ impl fmt::Display for ErSpanDir {
         }
     }
 }
+
+const ERSPAN_VER_1: u8 = 1;
+const ERSPAN_VER_2: u8 = 2;
+
+/// ERSPAN version of an ERSPAN tunnel.
+#[derive(Debug, PartialEq, Eq, Clone, Copy)]
+#[non_exhaustive]
+pub enum ErSpanVersion {
+    V1,
+    V2,
+    Other(u8),
+}
+
+impl From<u8> for ErSpanVersion {
+    fn from(d: u8) -> Self {
+        match d {
+            ERSPAN_VER_1 => Self::V1,
+            ERSPAN_VER_2 => Self::V2,
+            _ => Self::Other(d),
+        }
+    }
+}
+
+impl From<ErSpanVersion> for u8 {
+    fn from(v: ErSpanVersion) -> Self {
+        match v {
+            ErSpanVersion::V1 => ERSPAN_VER_1,
+            ErSpanVersion::V2 => ERSPAN_VER_2,
+            ErSpanVersion::Other(d) => d,
+        }
+    }
+}
+
+impl From<&ErSpanVersion> for u8 {
+    fn from(v: &ErSpanVersion) -> Self {
+        (*v).into()
+    }
+}
+
+impl fmt::Display for ErSpanVersion {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::V1 => write!(f, "1"),
+            Self::V2 => write!(f, "2"),
+            Self::Other(d) => write!(f, "{d}"),
+        }
+    }
+}
