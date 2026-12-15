@@ -6,7 +6,8 @@ use netlink_packet_core::{Emitable, Nla, NlaBuffer, Parseable};
 use crate::{
     route::{
         flags::RouteFlags, RouteAttribute, RouteHeader, RouteMessage,
-        RouteMetric, RouteMetricFeatures, RouteProtocol, RouteScope, RouteType,
+        RouteMetric, RouteMetricFeatures, RouteMetricLock, RouteProtocol,
+        RouteScope, RouteType,
     },
     AddressFamily,
 };
@@ -172,7 +173,7 @@ fn test_route_metrics_reordering_rto_min_quickack_fastopen() {
             RouteAttribute::Table(254),
             RouteAttribute::Destination(Ipv4Addr::new(10, 107, 0, 0).into()),
             RouteAttribute::Metrics(vec![
-                RouteMetric::Lock(0x2000),
+                RouteMetric::Lock(RouteMetricLock::RtoMin),
                 RouteMetric::Reordering(5),
                 RouteMetric::RtoMin(200),
                 RouteMetric::QuickAck(1),
@@ -308,4 +309,45 @@ fn test_route_metrics_cc_algo() {
     let mut buf = Vec::new();
     expected.emit(&mut buf).unwrap();
     assert_eq!(buf, raw);
+}
+
+#[test]
+fn test_route_metric_lock_flags() {
+    assert_eq!(RouteMetricLock::Mtu.bits(), 1 << 2);
+    assert_eq!(RouteMetricLock::Window.bits(), 1 << 3);
+    assert_eq!(RouteMetricLock::Rtt.bits(), 1 << 4);
+    assert_eq!(RouteMetricLock::RttVar.bits(), 1 << 5);
+    assert_eq!(RouteMetricLock::SsThresh.bits(), 1 << 6);
+    assert_eq!(RouteMetricLock::Cwnd.bits(), 1 << 7);
+    assert_eq!(RouteMetricLock::AdvMss.bits(), 1 << 8);
+    assert_eq!(RouteMetricLock::Reordering.bits(), 1 << 9);
+    assert_eq!(RouteMetricLock::HopLimit.bits(), 1 << 10);
+    assert_eq!(RouteMetricLock::InitCwnd.bits(), 1 << 11);
+    assert_eq!(RouteMetricLock::Features.bits(), 1 << 12);
+    assert_eq!(RouteMetricLock::RtoMin.bits(), 0x2000);
+    assert_eq!(RouteMetricLock::InitRwnd.bits(), 1 << 14);
+    assert_eq!(RouteMetricLock::QuickAck.bits(), 1 << 15);
+    assert_eq!(RouteMetricLock::CcAlgo.bits(), 1 << 16);
+    assert_eq!(RouteMetricLock::FastOpenNoCookie.bits(), 1 << 17);
+
+    let combined = RouteMetricLock::Mtu | RouteMetricLock::RtoMin;
+    assert_eq!(combined.bits(), 0x2004);
+    assert!(combined.contains(RouteMetricLock::Mtu));
+    assert!(combined.contains(RouteMetricLock::RtoMin));
+}
+
+#[test]
+fn test_route_metric_lock_preserves_unknown_bits() {
+    let raw = [0x08, 0x00, 0x01, 0x00, 0x00, 0x20, 0x00, 0x80];
+    let expected = RouteMetric::Lock(
+        RouteMetricLock::RtoMin | RouteMetricLock::from_bits_retain(1 << 31),
+    );
+
+    let buffer = NlaBuffer::new(&raw).unwrap();
+    let parsed = RouteMetric::parse(&buffer).unwrap();
+    assert_eq!(parsed, expected);
+
+    let mut emitted = Vec::new();
+    parsed.emit(&mut emitted).unwrap();
+    assert_eq!(emitted, raw);
 }
