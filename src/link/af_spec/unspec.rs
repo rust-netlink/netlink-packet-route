@@ -4,7 +4,11 @@ use netlink_packet_core::{
     ErrorContext, Nla, NlaBuffer, Parseable,
 };
 
-#[allow(unused)]
+#[cfg(any(
+    target_os = "linux",
+    target_os = "fuchsia",
+    target_os = "android"
+))]
 use crate::link::AfSpecMctp;
 use crate::{
     link::{AfSpecInet, AfSpecInet6},
@@ -38,6 +42,11 @@ use crate::{
 pub enum AfSpecUnspec {
     Inet(Vec<AfSpecInet>),
     Inet6(Vec<AfSpecInet6>),
+    #[cfg(any(
+        target_os = "linux",
+        target_os = "fuchsia",
+        target_os = "android"
+    ))]
     Mctp(Vec<AfSpecMctp>),
     Other(DefaultNla),
 }
@@ -79,6 +88,11 @@ impl Nla for AfSpecUnspec {
         match *self {
             Self::Inet(ref nlas) => (nlas).emit_nested(out),
             Self::Inet6(ref nlas) => (nlas).emit_nested(out),
+            #[cfg(any(
+                target_os = "linux",
+                target_os = "fuchsia",
+                target_os = "android"
+            ))]
             Self::Mctp(ref nlas) => (nlas).emit_nested(out),
             Self::Other(ref nla) => {
                 append_bytes(out, nla.value());
@@ -91,21 +105,12 @@ impl Nla for AfSpecUnspec {
         match *self {
             Self::Inet(_) => u8::from(AddressFamily::Inet) as u16,
             Self::Inet6(_) => u8::from(AddressFamily::Inet6) as u16,
-            Self::Mctp(_) => {
-                #[cfg(any(
-                    target_os = "linux",
-                    target_os = "fuchsia",
-                    target_os = "android"
-                ))]
-                let af = AddressFamily::Mctp;
-                #[cfg(not(any(
-                    target_os = "linux",
-                    target_os = "fuchsia",
-                    target_os = "android"
-                )))]
-                let af = AddressFamily::Unspec;
-                u8::from(af) as u16
-            }
+            #[cfg(any(
+                target_os = "linux",
+                target_os = "fuchsia",
+                target_os = "android"
+            ))]
+            Self::Mctp(_) => u8::from(AddressFamily::Mctp) as u16,
             Self::Other(ref nla) => nla.kind(),
         }
     }
