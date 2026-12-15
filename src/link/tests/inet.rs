@@ -1,20 +1,20 @@
 // SPDX-License-Identifier: MIT
 use std::mem::size_of;
 
-use netlink_packet_core::{EmitWriter, Nla, NLA_F_NESTED};
+use netlink_packet_core::{
+    DefaultNla, EmitWriter, Emitable, Nla, NlaBuffer, Parseable, NLA_F_NESTED,
+};
 
-use crate::link::{af_spec::InetDevConfBuffer, AfSpecInet, InetDevConf};
+use crate::link::{
+    af_spec::InetDevConfBuffer, AfSpecInet, InetDevConf, InetDevConfRequest,
+};
 
 const IFLA_INET_CONF: u16 = 1;
 
 #[test]
 fn test_devconf_request_emit_forwarding_on() {
-    let conf = InetDevConf {
-        forwarding: 1,
-        ..Default::default()
-    };
-
-    let req = AfSpecInet::DevConfRequest(conf);
+    let req =
+        AfSpecInet::DevConfRequest(vec![InetDevConfRequest::Forwarding(1)]);
     let mut buf = Vec::new();
     let mut writer = EmitWriter::new(&mut buf);
     req.emit_value(&mut writer).unwrap();
@@ -28,13 +28,23 @@ fn test_devconf_request_emit_forwarding_on() {
 }
 
 #[test]
-fn test_devconf_request_emit_rp_filter() {
-    let conf = InetDevConf {
-        rp_filter: 2,
-        ..Default::default()
-    };
+fn test_devconf_request_emit_forwarding_off() {
+    let req =
+        AfSpecInet::DevConfRequest(vec![InetDevConfRequest::Forwarding(0)]);
+    let mut buf = Vec::new();
+    let mut writer = EmitWriter::new(&mut buf);
+    req.emit_value(&mut writer).unwrap();
 
-    let req = AfSpecInet::DevConfRequest(conf);
+    let mut expected = Vec::new();
+    DefaultNla::new(IFLA_INET_CONF, 0i32.to_ne_bytes().to_vec())
+        .emit(&mut expected)
+        .unwrap();
+    assert_eq!(buf, expected);
+}
+
+#[test]
+fn test_devconf_request_emit_rp_filter() {
+    let req = AfSpecInet::DevConfRequest(vec![InetDevConfRequest::RpFilter(2)]);
     let mut buf = Vec::new();
     let mut writer = EmitWriter::new(&mut buf);
     req.emit_value(&mut writer).unwrap();
@@ -48,10 +58,58 @@ fn test_devconf_request_emit_rp_filter() {
 
 #[test]
 fn test_devconf_request_kind_has_nested_flag() {
-    let conf = InetDevConf::default();
-    let req = AfSpecInet::DevConfRequest(conf);
+    let req =
+        AfSpecInet::DevConfRequest(vec![InetDevConfRequest::Forwarding(0)]);
     assert!(Nla::is_nested(&req));
     assert_eq!(req.kind(), IFLA_INET_CONF | NLA_F_NESTED);
+}
+
+#[test]
+fn test_devconf_request_parse_round_trip() {
+    let settings = vec![
+        InetDevConfRequest::Forwarding(0),
+        InetDevConfRequest::RpFilter(2),
+    ];
+    let request = AfSpecInet::DevConfRequest(settings.clone());
+    let mut payload = Vec::new();
+    request
+        .emit_value(&mut EmitWriter::new(&mut payload))
+        .unwrap();
+
+    let mut raw = Vec::new();
+    DefaultNla::new(IFLA_INET_CONF | NLA_F_NESTED, payload)
+        .emit(&mut raw)
+        .unwrap();
+
+    let parsed = AfSpecInet::parse(&NlaBuffer::new(&raw).unwrap()).unwrap();
+    assert_eq!(parsed, AfSpecInet::DevConfRequest(settings));
+
+    let mut emitted = Vec::new();
+    parsed.emit(&mut emitted).unwrap();
+    assert_eq!(emitted, raw);
+}
+
+#[test]
+fn test_devconf_flat_dump_parse() {
+    let conf = InetDevConf {
+        forwarding: 1,
+        mc_forwarding: 1,
+        ..Default::default()
+    };
+    let mut payload = Vec::new();
+    conf.emit(&mut payload).unwrap();
+
+    let mut raw = Vec::new();
+    DefaultNla::new(IFLA_INET_CONF, payload)
+        .emit(&mut raw)
+        .unwrap();
+
+    let parsed = AfSpecInet::parse(&NlaBuffer::new(&raw).unwrap()).unwrap();
+    assert_eq!(parsed, AfSpecInet::DevConf(conf));
+
+    let mut emitted = Vec::new();
+    parsed.emit(&mut emitted).unwrap();
+    assert_eq!(emitted, raw);
 }
 
 #[test]
