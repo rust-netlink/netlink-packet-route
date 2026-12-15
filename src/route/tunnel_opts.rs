@@ -7,7 +7,7 @@ use netlink_packet_core::{
     EncodeError, ErrorContext, Nla, NlaBuffer, Parseable, NLA_F_NESTED,
 };
 
-use crate::ErSpanDir;
+use crate::{ErSpanDir, ErSpanVersion};
 
 // `LWTUNNEL_IP_OPTS` and its `LWTUNNEL_IP6_OPTS` twin share the same
 // attribute number.
@@ -51,7 +51,7 @@ pub struct RouteGeneveOpt {
 #[non_exhaustive]
 pub enum RouteErSpanOpt {
     /// `LWTUNNEL_IP_OPT_ERSPAN_VER`, the ERSPAN version.
-    Ver(u8),
+    Ver(ErSpanVersion),
     /// `LWTUNNEL_IP_OPT_ERSPAN_INDEX`, the ERSPAN v1 session ID.
     Index(u32),
     /// `LWTUNNEL_IP_OPT_ERSPAN_DIR`, the ERSPAN v2 direction.
@@ -122,7 +122,8 @@ impl<'a> Parseable<NlaBuffer<'a>> for RouteVxlanOpt {
 impl Nla for RouteErSpanOpt {
     fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
-            Self::Ver(value) | Self::HwId(value) => out.push(*value),
+            Self::Ver(value) => out.push((*value).into()),
+            Self::HwId(value) => out.push(*value),
             Self::Dir(value) => out.push((*value).into()),
             Self::Index(index) => append_u32_be(out, *index),
             Self::Other(other) => append_bytes(out, other.value()),
@@ -145,10 +146,10 @@ impl<'a> Parseable<NlaBuffer<'a>> for RouteErSpanOpt {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
         Ok(match buf.kind_bare() {
-            LWTUNNEL_IP_OPT_ERSPAN_VER => Self::Ver(
+            LWTUNNEL_IP_OPT_ERSPAN_VER => Self::Ver(ErSpanVersion::from(
                 parse_u8(payload)
                     .context("Invalid LWTUNNEL_IP_OPT_ERSPAN_VER value")?,
-            ),
+            )),
             LWTUNNEL_IP_OPT_ERSPAN_INDEX => Self::Index(
                 parse_u32_be(payload)
                     .context("Invalid LWTUNNEL_IP_OPT_ERSPAN_INDEX value")?,
@@ -199,7 +200,7 @@ impl std::fmt::Display for RouteLwTunnelOpt {
                 Ok(())
             }
             Self::ErSpan(opts) => {
-                let mut ver = 0u8;
+                let mut ver = ErSpanVersion::Other(0);
                 let mut index = 0u32;
                 let mut dir = ErSpanDir::default();
                 let mut hwid = 0u8;
@@ -214,7 +215,7 @@ impl std::fmt::Display for RouteLwTunnelOpt {
                 }
                 // `iproute2` only shows the ERSPAN v1 session ID or the
                 // ERSPAN v2 direction and hardware ID.
-                if ver == 1 {
+                if ver == ErSpanVersion::V1 {
                     write!(f, "erspan_opts {ver}:{index}:0:0")
                 } else {
                     write!(f, "erspan_opts {ver}:0:{}:{hwid}", u8::from(dir))

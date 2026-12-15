@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 use std::{net::Ipv4Addr, str::FromStr};
 
-use netlink_packet_core::{Emitable, Parseable};
+use netlink_packet_core::{Emitable, Nla, NlaBuffer, Parseable};
 
 use crate::{
     route::{
@@ -10,7 +10,7 @@ use crate::{
         RouteLwTunnelEncap, RouteLwTunnelOpt, RouteMessage, RouteProtocol,
         RouteScope, RouteType, RouteVxlanOpt,
     },
-    AddressFamily, ErSpanDir,
+    AddressFamily, ErSpanDir, ErSpanVersion,
 };
 
 // strace capture(netlink message header removed) against command:
@@ -109,7 +109,7 @@ fn test_ip_tunnel_erspan_opts_request() {
 
 fn erspan_opt() -> RouteLwTunnelOpt {
     RouteLwTunnelOpt::ErSpan(vec![
-        RouteErSpanOpt::Ver(1),
+        RouteErSpanOpt::Ver(ErSpanVersion::V1),
         RouteErSpanOpt::Index(2),
         RouteErSpanOpt::Dir(ErSpanDir::Other(3)),
         RouteErSpanOpt::HwId(4),
@@ -307,7 +307,27 @@ fn test_ip_tunnel_erspan_opts_dump() {
 
 fn erspan_dump_opt() -> RouteLwTunnelOpt {
     RouteLwTunnelOpt::ErSpan(vec![
-        RouteErSpanOpt::Ver(1),
+        RouteErSpanOpt::Ver(ErSpanVersion::V1),
         RouteErSpanOpt::Index(2),
     ])
+}
+
+#[test]
+fn test_erspan_version() {
+    assert_eq!(ErSpanVersion::V1.to_string(), "1");
+    assert_eq!(ErSpanVersion::V2.to_string(), "2");
+    assert_eq!(ErSpanVersion::Other(3).to_string(), "3");
+    assert_eq!(u8::from(ErSpanVersion::V1), 1);
+    assert_eq!(u8::from(ErSpanVersion::V2), 2);
+    assert_eq!(u8::from(ErSpanVersion::Other(3)), 3);
+    assert_eq!(ErSpanVersion::from(1), ErSpanVersion::V1);
+    assert_eq!(ErSpanVersion::from(2), ErSpanVersion::V2);
+    assert_eq!(ErSpanVersion::from(3), ErSpanVersion::Other(3));
+
+    let opt = RouteErSpanOpt::Ver(ErSpanVersion::Other(3));
+    let mut raw = Vec::new();
+    opt.emit(&mut raw).unwrap();
+    assert_eq!(raw, [0x05, 0x00, 0x01, 0x00, 0x03, 0x00, 0x00, 0x00]);
+    let parsed = RouteErSpanOpt::parse(&NlaBuffer::new(&raw).unwrap()).unwrap();
+    assert_eq!(parsed, opt);
 }

@@ -18,7 +18,7 @@ use super::{
         IFLA_GRE_OFLAGS, IFLA_GRE_OKEY, IFLA_GRE_PMTUDISC, IFLA_GRE_REMOTE,
         IFLA_GRE_TOS, IFLA_GRE_TTL,
     },
-    ErSpanDir, GreIoFlags,
+    ErSpanDir, ErSpanVersion, GreIoFlags,
 };
 use crate::{
     ip::parse_ipv4_addr, link::link_info::gre::gre_common::IFLA_GRE_LINK,
@@ -44,7 +44,7 @@ pub enum InfoGre {
     CollectMetadata,
     FwMark(u32),
     ErSpanIndex(u32),
-    ErSpanVer(u8),
+    ErSpanVer(ErSpanVersion),
     ErSpanDir(ErSpanDir),
     ErSpanHwId(u16),
     Other(DefaultNla),
@@ -99,7 +99,7 @@ impl Nla for InfoGre {
                 Ok(())
             }
             Self::ErSpanVer(v) => {
-                out.push(*v);
+                out.push((*v).into());
                 Ok(())
             }
             Self::ErSpanDir(v) => {
@@ -208,10 +208,10 @@ impl<'a> Parseable<NlaBuffer<'a>> for InfoGre {
                 parse_u32(payload)
                     .context("invalid IFLA_GRE_ERSPAN_INDEX value")?,
             ),
-            IFLA_GRE_ERSPAN_VER => Self::ErSpanVer(
+            IFLA_GRE_ERSPAN_VER => Self::ErSpanVer(ErSpanVersion::from(
                 parse_u8(payload)
                     .context("invalid IFLA_GRE_ERSPAN_VER value")?,
-            ),
+            )),
             IFLA_GRE_ERSPAN_DIR => Self::ErSpanDir(ErSpanDir::from(
                 parse_u8(payload)
                     .context("invalid IFLA_GRE_ERSPAN_DIR value")?,
