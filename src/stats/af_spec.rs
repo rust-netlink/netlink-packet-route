@@ -142,7 +142,10 @@ impl AfSpecStats {
         for nla in buf.nlas().context("invalid NLA in AF_SPEC stats")? {
             let family = nla.kind_bare();
             if family == AF_MPLS {
-                entries.push(AfSpecStat::Mpls(parse_mpls_stats(&nla)?));
+                entries.push(match parse_mpls_stats(&nla)? {
+                    Some(stats) => AfSpecStat::Mpls(stats),
+                    None => AfSpecStat::Other(DefaultNla::parse(&nla)?),
+                });
             } else {
                 entries.push(AfSpecStat::Other(DefaultNla::parse(&nla)?));
             }
@@ -151,13 +154,17 @@ impl AfSpecStats {
     }
 }
 
-fn parse_mpls_stats(buf: &NlaBuffer<'_>) -> Result<MplsLinkStats, DecodeError> {
-    for nla in buf.nlas().context("invalid NLA in MPLS stats")? {
-        let kind = nla.kind_bare();
-        if kind == MPLS_STATS_LINK {
-            return MplsLinkStats::parse(nla.value())
-                .context("invalid MPLS link stats");
-        }
+fn parse_mpls_stats(
+    buf: &NlaBuffer<'_>,
+) -> Result<Option<MplsLinkStats>, DecodeError> {
+    let mut children = buf.nlas().context("invalid NLA in MPLS stats")?;
+    let Some(nla) = children.next() else {
+        return Ok(None);
+    };
+    if nla.kind_bare() != MPLS_STATS_LINK || children.next().is_some() {
+        return Ok(None);
     }
-    Ok(MplsLinkStats::default())
+    MplsLinkStats::parse(nla.value())
+        .map(Some)
+        .context("invalid MPLS link stats")
 }
