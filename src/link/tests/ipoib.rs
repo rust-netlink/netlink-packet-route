@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-use netlink_packet_core::{Emitable, Parseable};
+use netlink_packet_core::{Emitable, Nla, NlaBuffer, Parseable};
 
 use crate::{
     link::{
@@ -54,4 +54,39 @@ fn test_create_ipoib_with_pkey_and_mode() {
     expected.emit(&mut buf).unwrap();
 
     assert_eq!(buf, raw);
+}
+
+// The test kernel has no InfiniBand/IPOIB support, so this attribute is
+// tested with synthetic IFLA_INFO_DATA(ipoib) data.
+#[test]
+fn test_parsing_ipoib_umcast_bool() {
+    let raw_true = vec![
+        0x06, 0x00, // length 6
+        0x03, 0x00, // type 3 = IFLA_IPOIB_UMCAST
+        0x01, 0x00, 0x00, 0x00, // u16 = 1 (native endian)
+    ];
+    let nla = NlaBuffer::new(&raw_true).unwrap();
+    let parsed = InfoIpoib::parse(&nla).unwrap();
+    assert_eq!(parsed, InfoIpoib::UmCast(true));
+    let mut emitted = Vec::new();
+    parsed.emit(&mut emitted).unwrap();
+    assert_eq!(emitted, raw_true);
+
+    let mut raw_false = raw_true.clone();
+    raw_false[4] = 0;
+    let nla = NlaBuffer::new(&raw_false).unwrap();
+    let parsed = InfoIpoib::parse(&nla).unwrap();
+    assert_eq!(parsed, InfoIpoib::UmCast(false));
+    let mut emitted = Vec::new();
+    parsed.emit(&mut emitted).unwrap();
+    assert_eq!(emitted, raw_false);
+
+    // Any non-zero u16 behaves as true, matching the kernel bool assignment.
+    let raw_nonzero = [0x06, 0x00, 0x03, 0x00, 0x34, 0x12, 0x00, 0x00];
+    let nla = NlaBuffer::new(&raw_nonzero).unwrap();
+    assert_eq!(InfoIpoib::parse(&nla).unwrap(), InfoIpoib::UmCast(true));
+
+    // A short payload must error instead of panicking.
+    let raw_short = [0x05, 0x00, 0x03, 0x00, 0x01, 0x00, 0x00, 0x00];
+    assert!(InfoIpoib::parse(&NlaBuffer::new(&raw_short).unwrap()).is_err());
 }

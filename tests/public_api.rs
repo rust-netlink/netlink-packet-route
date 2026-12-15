@@ -16,10 +16,10 @@ use netlink_packet_route::{
         BridgeMstEntry, BridgePortState, BridgeVlanInfoFlags, ErSpanDir,
         ErSpanVersion, GreIoFlags, In6AddrGenMode, Inet6CacheInfo,
         Inet6IfaceFlags, InfoBareUdp, InfoBridge, InfoBridgePort, InfoGre,
-        InfoGre6, InfoGtp, InfoIpTunnel, InfoNetkit, InfoVxlan, Ip6TunnelFlags,
-        IpTunnelFlags, LacpState, LinkAttribute, LinkExtMask, LinkFlags,
-        LinkPhysId, LinkXdp, MctpPhysBinding, NetkitPairing, TunnelEncapFlags,
-        XdpFlags,
+        InfoGre6, InfoGtp, InfoIpTunnel, InfoIpoib, InfoNetkit, InfoVxlan,
+        Ip6TunnelFlags, IpTunnelFlags, LacpState, LinkAttribute, LinkExtMask,
+        LinkFlags, LinkPhysId, LinkXdp, MctpPhysBinding, NetkitPairing,
+        TunnelEncapFlags, XdpFlags,
     },
     neighbour::{
         NeighbourCacheInfo, NeighbourFdbActivityNotifyFlags, NeighbourState,
@@ -148,6 +148,7 @@ fn corrected_api_names_and_types_are_public() {
     let _ = InfoIpTunnel::Ipv4Flags(IpTunnelFlags::Key);
     let _ = InfoIpTunnel::PmtuDisc(true);
     let _ = InfoBridge::TopologyChange(true);
+    let _ = InfoIpoib::UmCast(true);
 
     let _ = GreIoFlags::Strict;
     let _ = TunnelEncapFlags::Csum
