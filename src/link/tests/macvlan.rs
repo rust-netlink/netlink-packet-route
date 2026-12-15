@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: MIT
-use netlink_packet_core::{Emitable, NlaBuffer, Parseable};
+use netlink_packet_core::{DefaultNla, Emitable, Nla, NlaBuffer, Parseable};
 
 use crate::{
     link::{
         link_flag::LinkFlags, InfoData, InfoKind, InfoMacVlan, LinkAttribute,
         LinkHeader, LinkInfo, LinkLayerType, LinkMessage, MacVlanBcCutoff,
-        MacVlanFlags, MacVlanMacAddressMode, MacVlanMode,
+        MacVlanFlags, MacVlanMacAddr, MacVlanMacAddressMode, MacVlanMode,
     },
     AddressFamily,
 };
@@ -43,8 +43,8 @@ fn test_macvlan_link_info() {
                 InfoMacVlan::Flags(MacVlanFlags::empty()),
                 InfoMacVlan::MacAddrCount(2),
                 InfoMacVlan::MacAddrData(vec![
-                    InfoMacVlan::MacAddr([0, 35, 69, 103, 137, 29]),
-                    InfoMacVlan::MacAddr([0, 35, 69, 103, 137, 28]),
+                    MacVlanMacAddr::MacAddr([0, 35, 69, 103, 137, 29]),
+                    MacVlanMacAddr::MacAddr([0, 35, 69, 103, 137, 28]),
                 ]),
                 InfoMacVlan::BcQueueLen(1000),
                 InfoMacVlan::BcQueueLenUsed(1000),
@@ -119,4 +119,32 @@ fn test_parsing_macvlan_bc_cutoff() {
         InfoMacVlan::parse(&NlaBuffer::new(&disabled).unwrap()).unwrap(),
         InfoMacVlan::BcCutoff(MacVlanBcCutoff::Disabled)
     );
+}
+
+#[test]
+fn test_macvlan_mac_addr_data_preserves_unknown_child() {
+    let mut payload = Vec::new();
+    DefaultNla::new(0x04, vec![0x00, 0x23, 0x45, 0x67, 0x89, 0x01])
+        .emit(&mut payload)
+        .unwrap();
+    DefaultNla::new(0x0a, vec![0xde, 0xad, 0xbe, 0xef])
+        .emit(&mut payload)
+        .unwrap();
+
+    let mut raw = Vec::new();
+    DefaultNla::new(0x05, payload).emit(&mut raw).unwrap();
+
+    let expected = InfoMacVlan::MacAddrData(vec![
+        MacVlanMacAddr::MacAddr([0x00, 0x23, 0x45, 0x67, 0x89, 0x01]),
+        MacVlanMacAddr::Other(DefaultNla::new(
+            0x0a,
+            vec![0xde, 0xad, 0xbe, 0xef],
+        )),
+    ]);
+    let parsed = InfoMacVlan::parse(&NlaBuffer::new(&raw).unwrap()).unwrap();
+    assert_eq!(parsed, expected);
+
+    let mut emitted = Vec::new();
+    parsed.emit(&mut emitted).unwrap();
+    assert_eq!(emitted, raw);
 }

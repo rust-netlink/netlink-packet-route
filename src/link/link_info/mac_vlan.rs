@@ -54,6 +54,48 @@ impl std::fmt::Display for MacVlanBcCutoff {
     }
 }
 
+/// One child of `IFLA_MACVLAN_MACADDR_DATA`.
+///
+/// The kernel accepts only `IFLA_MACVLAN_MACADDR` children here. Unknown
+/// children are retained verbatim so parsing and emission remain lossless.
+#[derive(Debug, PartialEq, Eq, Clone)]
+#[non_exhaustive]
+pub enum MacVlanMacAddr {
+    MacAddr([u8; 6]),
+    Other(DefaultNla),
+}
+
+impl Nla for MacVlanMacAddr {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
+        match self {
+            Self::MacAddr(bytes) => append_bytes(out, bytes),
+            Self::Other(nla) => append_bytes(out, nla.value()),
+        }
+        Ok(())
+    }
+
+    fn kind(&self) -> u16 {
+        match self {
+            Self::MacAddr(_) => IFLA_MACVLAN_MACADDR,
+            Self::Other(nla) => nla.kind(),
+        }
+    }
+}
+
+impl<'a> Parseable<NlaBuffer<'a>> for MacVlanMacAddr {
+    fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
+        Ok(match buf.kind_bare() {
+            IFLA_MACVLAN_MACADDR => Self::MacAddr(
+                parse_mac(buf.value())
+                    .context("invalid IFLA_MACVLAN_MACADDR value")?,
+            ),
+            kind => Self::Other(DefaultNla::parse(buf).with_context(|| {
+                format!("unknown MAC address data child type {kind}")
+            })?),
+        })
+    }
+}
+
 #[derive(Debug, PartialEq, Eq, Clone)]
 #[non_exhaustive]
 pub enum InfoMacVlan {
@@ -61,8 +103,7 @@ pub enum InfoMacVlan {
     Flags(MacVlanFlags),
     MacAddrMode(MacVlanMacAddressMode),
     MacAddr([u8; 6]),
-    /// A list of InfoMacVlan::MacAddr
-    MacAddrData(Vec<InfoMacVlan>),
+    MacAddrData(Vec<MacVlanMacAddr>),
     MacAddrCount(u32),
     BcQueueLen(u32),
     BcQueueLenUsed(u32),
@@ -129,7 +170,7 @@ impl<'a> Parseable<NlaBuffer<'a>> for InfoMacVlan {
                 let mut mac_data = Vec::new();
                 let err = "failed to parse IFLA_MACVLAN_MACADDR_DATA";
                 for nla in buf.nlas().context(err)? {
-                    let parsed = InfoMacVlan::parse(&nla).context(err)?;
+                    let parsed = MacVlanMacAddr::parse(&nla).context(err)?;
                     mac_data.push(parsed);
                 }
                 Self::MacAddrData(mac_data)
@@ -165,7 +206,7 @@ pub enum InfoMacVtap {
     Flags(MacVtapFlags),
     MacAddrMode(MacVtapMacAddressMode),
     MacAddr([u8; 6]),
-    MacAddrData(Vec<InfoMacVtap>),
+    MacAddrData(Vec<MacVlanMacAddr>),
     MacAddrCount(u32),
     BcQueueLen(u32),
     BcQueueLenUsed(u32),
@@ -232,7 +273,7 @@ impl<'a> Parseable<NlaBuffer<'a>> for InfoMacVtap {
                 let mut mac_data = Vec::new();
                 let err = "failed to parse IFLA_MACVLAN_MACADDR_DATA";
                 for nla in buf.nlas().context(err)? {
-                    let parsed = InfoMacVtap::parse(&nla).context(err)?;
+                    let parsed = MacVlanMacAddr::parse(&nla).context(err)?;
                     mac_data.push(parsed);
                 }
                 Self::MacAddrData(mac_data)
