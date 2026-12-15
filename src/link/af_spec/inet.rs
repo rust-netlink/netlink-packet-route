@@ -2,8 +2,9 @@
 use std::mem::size_of;
 
 use netlink_packet_core::{
-    append_bytes, DecodeError, DefaultNla, EmitWriter, Emitable, EncodeError,
-    ErrorContext, Nla, NlaBuffer, Parseable, NLA_F_NESTED,
+    append_bytes, append_i32, parse_i32, DecodeError, DefaultNla, EmitWriter,
+    Emitable, EncodeError, ErrorContext, Nla, NlaBuffer, Parseable,
+    NLA_F_NESTED,
 };
 use zerocopy::{FromBytes, Immutable, IntoBytes, KnownLayout, Unaligned};
 
@@ -11,13 +12,8 @@ use super::super::buffer_tool::expand_buffer_if_small;
 
 pub(crate) const IFLA_INET_CONF: u16 = 1;
 
-// This number might change when kernel add more IPV4_DEV_CONF
-const __IPV4_DEVCONF_MAX: usize = 34;
-const IPV4_DEVCONF_MAX: usize = __IPV4_DEVCONF_MAX - 1;
-
 // IPV4_DEVCONF_* enum values from linux/ip.h (1-based)
 const IPV4_DEVCONF_FORWARDING: u16 = 1;
-const IPV4_DEVCONF_MC_FORWARDING: u16 = 2;
 const IPV4_DEVCONF_PROXY_ARP: u16 = 3;
 const IPV4_DEVCONF_ACCEPT_REDIRECTS: u16 = 4;
 const IPV4_DEVCONF_SECURE_REDIRECTS: u16 = 5;
@@ -58,7 +54,7 @@ pub enum AfSpecInet {
     /// This is used for parsing kernel dump
     DevConf(InetDevConf),
     /// This is used for sending request to kernel for making changes.
-    DevConfRequest(InetDevConf),
+    DevConfRequest(Vec<InetDevConfRequest>),
     Other(DefaultNla),
 }
 
@@ -66,7 +62,7 @@ impl Nla for AfSpecInet {
     fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match *self {
             Self::DevConf(ref c) => c.emit_nested(out),
-            Self::DevConfRequest(ref c) => emit_devconf_nested(out, c),
+            Self::DevConfRequest(ref requests) => (requests).emit_nested(out),
             Self::Other(ref nla) => {
                 append_bytes(out, nla.value());
                 Ok(())
@@ -87,6 +83,10 @@ impl<'a> Parseable<NlaBuffer<'a>> for AfSpecInet {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
         Ok(match buf.kind_bare() {
+            IFLA_INET_CONF if buf.is_nested() => Self::DevConfRequest(
+                Vec::<InetDevConfRequest>::parse(buf)
+                    .context("invalid IFLA_INET_CONF request")?,
+            ),
             IFLA_INET_CONF => Self::DevConf(InetDevConf::parse(
                 expand_buffer_if_small(
                     payload,
@@ -102,69 +102,212 @@ impl<'a> Parseable<NlaBuffer<'a>> for AfSpecInet {
     }
 }
 
-fn emit_devconf_nested(
-    out: &mut EmitWriter<'_>,
-    conf: &InetDevConf,
-) -> Result<(), EncodeError> {
-    let entries = devconf_entries(conf);
-    for &(kind, val) in &entries {
-        if val == 0 {
-            continue;
-        }
-        let nla = DefaultNla::new(kind, (val as u32).to_ne_bytes().to_vec());
-        nla.emit_nested(out)?;
-    }
-    Ok(())
+/// One sparse setting in an `IFLA_INET_CONF` request.
+///
+/// Kernel requests contain only the settings being changed. `mc_forwarding`
+/// is intentionally absent because request policy rejects that read-only
+/// dump field.
+#[derive(Clone, Eq, PartialEq, Debug)]
+#[non_exhaustive]
+pub enum InetDevConfRequest {
+    Forwarding(i32),
+    ProxyArp(i32),
+    AcceptRedirects(i32),
+    SecureRedirects(i32),
+    SendRedirects(i32),
+    SharedMedia(i32),
+    RpFilter(i32),
+    AcceptSourceRoute(i32),
+    BootpRelay(i32),
+    LogMartians(i32),
+    Tag(i32),
+    Arpfilter(i32),
+    MediumId(i32),
+    Noxfrm(i32),
+    Nopolicy(i32),
+    ForceIgmpVersion(i32),
+    ArpAnnounce(i32),
+    ArpIgnore(i32),
+    PromoteSecondaries(i32),
+    ArpAccept(i32),
+    ArpNotify(i32),
+    AcceptLocal(i32),
+    SrcVmark(i32),
+    ProxyArpPvlan(i32),
+    RouteLocalnet(i32),
+    Igmpv2UnsolicitedReportInterval(i32),
+    Igmpv3UnsolicitedReportInterval(i32),
+    IgnoreRoutesWithLinkdown(i32),
+    DropUnicastInL2Multicast(i32),
+    DropGratuitousArp(i32),
+    BcForwarding(i32),
+    ArpEvictNocarrier(i32),
+    Other(DefaultNla),
 }
 
-fn devconf_entries(conf: &InetDevConf) -> [(u16, i32); IPV4_DEVCONF_MAX] {
-    [
-        (IPV4_DEVCONF_FORWARDING, conf.forwarding),
-        (IPV4_DEVCONF_MC_FORWARDING, conf.mc_forwarding),
-        (IPV4_DEVCONF_PROXY_ARP, conf.proxy_arp),
-        (IPV4_DEVCONF_ACCEPT_REDIRECTS, conf.accept_redirects),
-        (IPV4_DEVCONF_SECURE_REDIRECTS, conf.secure_redirects),
-        (IPV4_DEVCONF_SEND_REDIRECTS, conf.send_redirects),
-        (IPV4_DEVCONF_SHARED_MEDIA, conf.shared_media),
-        (IPV4_DEVCONF_RP_FILTER, conf.rp_filter),
-        (IPV4_DEVCONF_ACCEPT_SOURCE_ROUTE, conf.accept_source_route),
-        (IPV4_DEVCONF_BOOTP_RELAY, conf.bootp_relay),
-        (IPV4_DEVCONF_LOG_MARTIANS, conf.log_martians),
-        (IPV4_DEVCONF_TAG, conf.tag),
-        (IPV4_DEVCONF_ARPFILTER, conf.arpfilter),
-        (IPV4_DEVCONF_MEDIUM_ID, conf.medium_id),
-        (IPV4_DEVCONF_NOXFRM, conf.noxfrm),
-        (IPV4_DEVCONF_NOPOLICY, conf.nopolicy),
-        (IPV4_DEVCONF_FORCE_IGMP_VERSION, conf.force_igmp_version),
-        (IPV4_DEVCONF_ARP_ANNOUNCE, conf.arp_announce),
-        (IPV4_DEVCONF_ARP_IGNORE, conf.arp_ignore),
-        (IPV4_DEVCONF_PROMOTE_SECONDARIES, conf.promote_secondaries),
-        (IPV4_DEVCONF_ARP_ACCEPT, conf.arp_accept),
-        (IPV4_DEVCONF_ARP_NOTIFY, conf.arp_notify),
-        (IPV4_DEVCONF_ACCEPT_LOCAL, conf.accept_local),
-        (IPV4_DEVCONF_SRC_VMARK, conf.src_vmark),
-        (IPV4_DEVCONF_PROXY_ARP_PVLAN, conf.proxy_arp_pvlan),
-        (IPV4_DEVCONF_ROUTE_LOCALNET, conf.route_localnet),
-        (
-            IPV4_DEVCONF_IGMPV2_UNSOLICITED_REPORT_INTERVAL,
-            conf.igmpv2_unsolicited_report_interval,
-        ),
-        (
-            IPV4_DEVCONF_IGMPV3_UNSOLICITED_REPORT_INTERVAL,
-            conf.igmpv3_unsolicited_report_interval,
-        ),
-        (
-            IPV4_DEVCONF_IGNORE_ROUTES_WITH_LINKDOWN,
-            conf.ignore_routes_with_linkdown,
-        ),
-        (
-            IPV4_DEVCONF_DROP_UNICAST_IN_L2_MULTICAST,
-            conf.drop_unicast_in_l2_multicast,
-        ),
-        (IPV4_DEVCONF_DROP_GRATUITOUS_ARP, conf.drop_gratuitous_arp),
-        (IPV4_DEVCONF_BC_FORWARDING, conf.bc_forwarding),
-        (IPV4_DEVCONF_ARP_EVICT_NOCARRIER, conf.arp_evict_nocarrier),
-    ]
+impl Nla for InetDevConfRequest {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
+        match *self {
+            Self::Other(ref nla) => append_bytes(out, nla.value()),
+            Self::Forwarding(v)
+            | Self::ProxyArp(v)
+            | Self::AcceptRedirects(v)
+            | Self::SecureRedirects(v)
+            | Self::SendRedirects(v)
+            | Self::SharedMedia(v)
+            | Self::RpFilter(v)
+            | Self::AcceptSourceRoute(v)
+            | Self::BootpRelay(v)
+            | Self::LogMartians(v)
+            | Self::Tag(v)
+            | Self::Arpfilter(v)
+            | Self::MediumId(v)
+            | Self::Noxfrm(v)
+            | Self::Nopolicy(v)
+            | Self::ForceIgmpVersion(v)
+            | Self::ArpAnnounce(v)
+            | Self::ArpIgnore(v)
+            | Self::PromoteSecondaries(v)
+            | Self::ArpAccept(v)
+            | Self::ArpNotify(v)
+            | Self::AcceptLocal(v)
+            | Self::SrcVmark(v)
+            | Self::ProxyArpPvlan(v)
+            | Self::RouteLocalnet(v)
+            | Self::Igmpv2UnsolicitedReportInterval(v)
+            | Self::Igmpv3UnsolicitedReportInterval(v)
+            | Self::IgnoreRoutesWithLinkdown(v)
+            | Self::DropUnicastInL2Multicast(v)
+            | Self::DropGratuitousArp(v)
+            | Self::BcForwarding(v)
+            | Self::ArpEvictNocarrier(v) => append_i32(out, v),
+        }
+        Ok(())
+    }
+
+    fn kind(&self) -> u16 {
+        match *self {
+            Self::Forwarding(_) => IPV4_DEVCONF_FORWARDING,
+            Self::ProxyArp(_) => IPV4_DEVCONF_PROXY_ARP,
+            Self::AcceptRedirects(_) => IPV4_DEVCONF_ACCEPT_REDIRECTS,
+            Self::SecureRedirects(_) => IPV4_DEVCONF_SECURE_REDIRECTS,
+            Self::SendRedirects(_) => IPV4_DEVCONF_SEND_REDIRECTS,
+            Self::SharedMedia(_) => IPV4_DEVCONF_SHARED_MEDIA,
+            Self::RpFilter(_) => IPV4_DEVCONF_RP_FILTER,
+            Self::AcceptSourceRoute(_) => IPV4_DEVCONF_ACCEPT_SOURCE_ROUTE,
+            Self::BootpRelay(_) => IPV4_DEVCONF_BOOTP_RELAY,
+            Self::LogMartians(_) => IPV4_DEVCONF_LOG_MARTIANS,
+            Self::Tag(_) => IPV4_DEVCONF_TAG,
+            Self::Arpfilter(_) => IPV4_DEVCONF_ARPFILTER,
+            Self::MediumId(_) => IPV4_DEVCONF_MEDIUM_ID,
+            Self::Noxfrm(_) => IPV4_DEVCONF_NOXFRM,
+            Self::Nopolicy(_) => IPV4_DEVCONF_NOPOLICY,
+            Self::ForceIgmpVersion(_) => IPV4_DEVCONF_FORCE_IGMP_VERSION,
+            Self::ArpAnnounce(_) => IPV4_DEVCONF_ARP_ANNOUNCE,
+            Self::ArpIgnore(_) => IPV4_DEVCONF_ARP_IGNORE,
+            Self::PromoteSecondaries(_) => IPV4_DEVCONF_PROMOTE_SECONDARIES,
+            Self::ArpAccept(_) => IPV4_DEVCONF_ARP_ACCEPT,
+            Self::ArpNotify(_) => IPV4_DEVCONF_ARP_NOTIFY,
+            Self::AcceptLocal(_) => IPV4_DEVCONF_ACCEPT_LOCAL,
+            Self::SrcVmark(_) => IPV4_DEVCONF_SRC_VMARK,
+            Self::ProxyArpPvlan(_) => IPV4_DEVCONF_PROXY_ARP_PVLAN,
+            Self::RouteLocalnet(_) => IPV4_DEVCONF_ROUTE_LOCALNET,
+            Self::Igmpv2UnsolicitedReportInterval(_) => {
+                IPV4_DEVCONF_IGMPV2_UNSOLICITED_REPORT_INTERVAL
+            }
+            Self::Igmpv3UnsolicitedReportInterval(_) => {
+                IPV4_DEVCONF_IGMPV3_UNSOLICITED_REPORT_INTERVAL
+            }
+            Self::IgnoreRoutesWithLinkdown(_) => {
+                IPV4_DEVCONF_IGNORE_ROUTES_WITH_LINKDOWN
+            }
+            Self::DropUnicastInL2Multicast(_) => {
+                IPV4_DEVCONF_DROP_UNICAST_IN_L2_MULTICAST
+            }
+            Self::DropGratuitousArp(_) => IPV4_DEVCONF_DROP_GRATUITOUS_ARP,
+            Self::BcForwarding(_) => IPV4_DEVCONF_BC_FORWARDING,
+            Self::ArpEvictNocarrier(_) => IPV4_DEVCONF_ARP_EVICT_NOCARRIER,
+            Self::Other(ref nla) => nla.kind(),
+        }
+    }
+}
+
+impl<'a> Parseable<NlaBuffer<'a>> for InetDevConfRequest {
+    fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
+        let value = |payload| {
+            parse_i32(payload).with_context(|| {
+                format!("invalid IFLA_INET_CONF setting {}", buf.kind_bare())
+            })
+        };
+        Ok(match buf.kind_bare() {
+            IPV4_DEVCONF_FORWARDING => Self::Forwarding(value(buf.value())?),
+            IPV4_DEVCONF_PROXY_ARP => Self::ProxyArp(value(buf.value())?),
+            IPV4_DEVCONF_ACCEPT_REDIRECTS => {
+                Self::AcceptRedirects(value(buf.value())?)
+            }
+            IPV4_DEVCONF_SECURE_REDIRECTS => {
+                Self::SecureRedirects(value(buf.value())?)
+            }
+            IPV4_DEVCONF_SEND_REDIRECTS => {
+                Self::SendRedirects(value(buf.value())?)
+            }
+            IPV4_DEVCONF_SHARED_MEDIA => Self::SharedMedia(value(buf.value())?),
+            IPV4_DEVCONF_RP_FILTER => Self::RpFilter(value(buf.value())?),
+            IPV4_DEVCONF_ACCEPT_SOURCE_ROUTE => {
+                Self::AcceptSourceRoute(value(buf.value())?)
+            }
+            IPV4_DEVCONF_BOOTP_RELAY => Self::BootpRelay(value(buf.value())?),
+            IPV4_DEVCONF_LOG_MARTIANS => Self::LogMartians(value(buf.value())?),
+            IPV4_DEVCONF_TAG => Self::Tag(value(buf.value())?),
+            IPV4_DEVCONF_ARPFILTER => Self::Arpfilter(value(buf.value())?),
+            IPV4_DEVCONF_MEDIUM_ID => Self::MediumId(value(buf.value())?),
+            IPV4_DEVCONF_NOXFRM => Self::Noxfrm(value(buf.value())?),
+            IPV4_DEVCONF_NOPOLICY => Self::Nopolicy(value(buf.value())?),
+            IPV4_DEVCONF_FORCE_IGMP_VERSION => {
+                Self::ForceIgmpVersion(value(buf.value())?)
+            }
+            IPV4_DEVCONF_ARP_ANNOUNCE => Self::ArpAnnounce(value(buf.value())?),
+            IPV4_DEVCONF_ARP_IGNORE => Self::ArpIgnore(value(buf.value())?),
+            IPV4_DEVCONF_PROMOTE_SECONDARIES => {
+                Self::PromoteSecondaries(value(buf.value())?)
+            }
+            IPV4_DEVCONF_ARP_ACCEPT => Self::ArpAccept(value(buf.value())?),
+            IPV4_DEVCONF_ARP_NOTIFY => Self::ArpNotify(value(buf.value())?),
+            IPV4_DEVCONF_ACCEPT_LOCAL => Self::AcceptLocal(value(buf.value())?),
+            IPV4_DEVCONF_SRC_VMARK => Self::SrcVmark(value(buf.value())?),
+            IPV4_DEVCONF_PROXY_ARP_PVLAN => {
+                Self::ProxyArpPvlan(value(buf.value())?)
+            }
+            IPV4_DEVCONF_ROUTE_LOCALNET => {
+                Self::RouteLocalnet(value(buf.value())?)
+            }
+            IPV4_DEVCONF_IGMPV2_UNSOLICITED_REPORT_INTERVAL => {
+                Self::Igmpv2UnsolicitedReportInterval(value(buf.value())?)
+            }
+            IPV4_DEVCONF_IGMPV3_UNSOLICITED_REPORT_INTERVAL => {
+                Self::Igmpv3UnsolicitedReportInterval(value(buf.value())?)
+            }
+            IPV4_DEVCONF_IGNORE_ROUTES_WITH_LINKDOWN => {
+                Self::IgnoreRoutesWithLinkdown(value(buf.value())?)
+            }
+            IPV4_DEVCONF_DROP_UNICAST_IN_L2_MULTICAST => {
+                Self::DropUnicastInL2Multicast(value(buf.value())?)
+            }
+            IPV4_DEVCONF_DROP_GRATUITOUS_ARP => {
+                Self::DropGratuitousArp(value(buf.value())?)
+            }
+            IPV4_DEVCONF_BC_FORWARDING => {
+                Self::BcForwarding(value(buf.value())?)
+            }
+            IPV4_DEVCONF_ARP_EVICT_NOCARRIER => {
+                Self::ArpEvictNocarrier(value(buf.value())?)
+            }
+            _ => Self::Other(
+                DefaultNla::parse(buf)
+                    .context("invalid unknown IFLA_INET_CONF setting")?,
+            ),
+        })
+    }
 }
 
 // ---- InetDevConf (flat buffer, matches kernel dump format) ----

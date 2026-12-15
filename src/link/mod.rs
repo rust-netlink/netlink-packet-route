@@ -48,7 +48,8 @@ pub use self::af_spec::{
     BridgeMrpRingRoleType, BridgeMrpRingState, BridgeMrpRingStateType,
     BridgeMrpStartInTest, BridgeMrpStartTest, BridgeMstEntry, BridgeVlanInfo,
     BridgeVlanTunnelInfo, Icmp6Stats, In6AddrGenMode, Inet6CacheInfo,
-    Inet6DevConf, Inet6IfaceFlags, Inet6Stats, InetDevConf, MctpPhysBinding,
+    Inet6DevConf, Inet6IfaceFlags, Inet6Stats, InetDevConf, InetDevConfRequest,
+    MctpPhysBinding,
 };
 #[cfg(feature = "link-af-spec")]
 pub(crate) use self::af_spec::{

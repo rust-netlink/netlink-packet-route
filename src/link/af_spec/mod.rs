@@ -37,7 +37,7 @@ pub use self::{
         BridgeMrpStartTest,
     },
     in6_addr_gen_mode::In6AddrGenMode,
-    inet::{AfSpecInet, InetDevConf},
+    inet::{AfSpecInet, InetDevConf, InetDevConfRequest},
     inet6::AfSpecInet6,
     inet6_cache::Inet6CacheInfo,
     inet6_devconf::Inet6DevConf,
