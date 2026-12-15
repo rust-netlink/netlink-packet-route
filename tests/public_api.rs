@@ -40,7 +40,8 @@ use netlink_packet_route::{
     tc::{
         TcActionMirror, TcActionMirrorOption, TcActionNat, TcActionNatOption,
         TcActionTunnelKey, TcActionTunnelKeyOption, TcFilterBpf, TcFilterFlags,
-        TcFilterFlower, TcFilterFlowerOption, TcFilterMatchAll,
+        TcFilterFlower, TcFilterFlowerCtState, TcFilterFlowerKeyFlags,
+        TcFilterFlowerOption, TcFilterFlowerTcpFlags, TcFilterMatchAll,
         TcFilterMatchAllOption, TcFilterU32, TcFilterU32Option, TcHandle,
         TcHeader, TcQdiscFqCodel, TcQdiscIngress,
     },
@@ -82,6 +83,8 @@ fn public_values_are_constructible() {
     let mut cc = BridgeCfmCcConfig::default();
     cc.enable = true;
     cc.exp_interval = BridgeCfmCcmInterval::Sec1;
+    assert!(mep.domain == BridgeCfmDomain::Port);
+    assert!(cc.enable);
     let _ = BridgeMrpPortStateType::NotConnected;
     let _ = BridgeMrpPortRoleType::Inter;
     let _ = BridgeMrpRingStateType::Closed;
@@ -179,6 +182,13 @@ fn corrected_api_names_and_types_are_public() {
     let _ = TcFilterMatchAllOption::Pcnt(Default::default());
     let _ = TcFilterFlowerOption::ClassId(TcHandle::new(1, 2));
     let _ = TcFilterFlowerOption::IpProtocol(IpProtocol::Tcp);
+    let _ = TcFilterFlowerOption::KeyFlags(TcFilterFlowerKeyFlags::IsFragment);
+    let _ = TcFilterFlowerOption::TcpFlags(TcFilterFlowerTcpFlags::Syn);
+    let _ = TcFilterFlowerOption::CtState(TcFilterFlowerCtState::Tracked);
+    let _ =
+        TcFilterFlowerKeyFlags::TunnelOam | TcFilterFlowerKeyFlags::TunnelCsum;
+    let _ = TcFilterFlowerTcpFlags::Fin | TcFilterFlowerTcpFlags::Ack;
+    let _ = TcFilterFlowerCtState::New | TcFilterFlowerCtState::Established;
     let _ = TcFilterFlags::NotInHw;
 }
 

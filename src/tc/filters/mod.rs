@@ -17,8 +17,9 @@ pub use self::{
         TcU32Key, TcU32Mark, TcU32Pcnt, TcU32Selector,
     },
     flower::{
-        TcFilterFlower, TcFilterFlowerMplsLseOption, TcFilterFlowerMplsOption,
-        TcFilterFlowerOption,
+        TcFilterFlower, TcFilterFlowerCtState, TcFilterFlowerKeyFlags,
+        TcFilterFlowerMplsLseOption, TcFilterFlowerMplsOption,
+        TcFilterFlowerOption, TcFilterFlowerTcpFlags,
     },
     matchall::{TcFilterMatchAll, TcFilterMatchAllOption, TcMatchAllPcnt},
 };

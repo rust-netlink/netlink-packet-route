@@ -118,6 +118,81 @@ const TCA_FLOWER_KEY_MPLS_OPTS: u16 = 99;
 const TCA_FLOWER_KEY_HASH: u16 = 100;
 const TCA_FLOWER_KEY_HASH_MASK: u16 = 101;
 
+const TCA_FLOWER_KEY_FLAGS_IS_FRAGMENT: u32 = 1 << 0;
+const TCA_FLOWER_KEY_FLAGS_FRAG_IS_FIRST: u32 = 1 << 1;
+const TCA_FLOWER_KEY_FLAGS_TUNNEL_CSUM: u32 = 1 << 2;
+const TCA_FLOWER_KEY_FLAGS_TUNNEL_DONT_FRAGMENT: u32 = 1 << 3;
+const TCA_FLOWER_KEY_FLAGS_TUNNEL_OAM: u32 = 1 << 4;
+const TCA_FLOWER_KEY_FLAGS_TUNNEL_CRIT_OPT: u32 = 1 << 5;
+
+const TCP_FLAG_FIN: u16 = 1 << 0;
+const TCP_FLAG_SYN: u16 = 1 << 1;
+const TCP_FLAG_RST: u16 = 1 << 2;
+const TCP_FLAG_PSH: u16 = 1 << 3;
+const TCP_FLAG_ACK: u16 = 1 << 4;
+const TCP_FLAG_URG: u16 = 1 << 5;
+const TCP_FLAG_ECE: u16 = 1 << 6;
+const TCP_FLAG_CWR: u16 = 1 << 7;
+const TCP_FLAG_AE: u16 = 1 << 8;
+
+const TCA_FLOWER_KEY_CT_FLAGS_NEW: u16 = 1 << 0;
+const TCA_FLOWER_KEY_CT_FLAGS_ESTABLISHED: u16 = 1 << 1;
+const TCA_FLOWER_KEY_CT_FLAGS_RELATED: u16 = 1 << 2;
+const TCA_FLOWER_KEY_CT_FLAGS_TRACKED: u16 = 1 << 3;
+const TCA_FLOWER_KEY_CT_FLAGS_INVALID: u16 = 1 << 4;
+const TCA_FLOWER_KEY_CT_FLAGS_REPLY: u16 = 1 << 5;
+
+bitflags! {
+    /// `TCA_FLOWER_KEY_FLAGS_*` flags carried by `TCA_FLOWER_KEY_FLAGS`
+    /// and `TCA_FLOWER_KEY_FLAGS_MASK`.
+    #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+    #[non_exhaustive]
+    pub struct TcFilterFlowerKeyFlags: u32 {
+        const IsFragment = TCA_FLOWER_KEY_FLAGS_IS_FRAGMENT;
+        const FragIsFirst = TCA_FLOWER_KEY_FLAGS_FRAG_IS_FIRST;
+        const TunnelCsum = TCA_FLOWER_KEY_FLAGS_TUNNEL_CSUM;
+        const TunnelDontFragment = TCA_FLOWER_KEY_FLAGS_TUNNEL_DONT_FRAGMENT;
+        const TunnelOam = TCA_FLOWER_KEY_FLAGS_TUNNEL_OAM;
+        const TunnelCritOpt = TCA_FLOWER_KEY_FLAGS_TUNNEL_CRIT_OPT;
+        const _ = !0;
+    }
+}
+
+bitflags! {
+    /// TCP flags carried by `TCA_FLOWER_KEY_TCP_FLAGS` and
+    /// `TCA_FLOWER_KEY_TCP_FLAGS_MASK`.
+    #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+    #[non_exhaustive]
+    pub struct TcFilterFlowerTcpFlags: u16 {
+        const Fin = TCP_FLAG_FIN;
+        const Syn = TCP_FLAG_SYN;
+        const Rst = TCP_FLAG_RST;
+        const Psh = TCP_FLAG_PSH;
+        const Ack = TCP_FLAG_ACK;
+        const Urg = TCP_FLAG_URG;
+        const Ece = TCP_FLAG_ECE;
+        const Cwr = TCP_FLAG_CWR;
+        const Ae = TCP_FLAG_AE;
+        const _ = !0;
+    }
+}
+
+bitflags! {
+    /// `TCA_FLOWER_KEY_CT_FLAGS_*` connection tracking states carried by
+    /// `TCA_FLOWER_KEY_CT_STATE` and `TCA_FLOWER_KEY_CT_STATE_MASK`.
+    #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+    #[non_exhaustive]
+    pub struct TcFilterFlowerCtState: u16 {
+        const New = TCA_FLOWER_KEY_CT_FLAGS_NEW;
+        const Established = TCA_FLOWER_KEY_CT_FLAGS_ESTABLISHED;
+        const Related = TCA_FLOWER_KEY_CT_FLAGS_RELATED;
+        const Tracked = TCA_FLOWER_KEY_CT_FLAGS_TRACKED;
+        const Invalid = TCA_FLOWER_KEY_CT_FLAGS_INVALID;
+        const Reply = TCA_FLOWER_KEY_CT_FLAGS_REPLY;
+        const _ = !0;
+    }
+}
+
 fn parse_bytes_16(payload: &[u8]) -> Result<[u8; 16], DecodeError> {
     if payload.len() != 16 {
         return Err(format!("invalid payload size: {payload:?}").into());
@@ -198,10 +273,10 @@ pub enum TcFilterFlowerOption {
     MplsBos(u8),
     MplsTc(u8),
     MplsLabel(u32),
-    TcpFlags(u16),
-    TcpFlagsMask(u16),
-    KeyFlags(u32),
-    KeyFlagsMask(u32),
+    TcpFlags(TcFilterFlowerTcpFlags),
+    TcpFlagsMask(TcFilterFlowerTcpFlags),
+    KeyFlags(TcFilterFlowerKeyFlags),
+    KeyFlagsMask(TcFilterFlowerKeyFlags),
 
     Flags(TcFilterFlags),
     VlanId(u16),
@@ -233,8 +308,8 @@ pub enum TcFilterFlowerOption {
     PortSrcMax(u16),
     PortDstMin(u16),
     PortDstMax(u16),
-    CtState(u16),
-    CtStateMask(u16),
+    CtState(TcFilterFlowerCtState),
+    CtStateMask(TcFilterFlowerCtState),
     CtZone(u16),
     CtZoneMask(u16),
     CtMark(u32),
@@ -323,8 +398,12 @@ impl Nla for TcFilterFlowerOption {
             Self::MplsBos(i) => out.push(*i & 0x01),
             Self::MplsTc(i) => out.push(*i & 0x07),
             Self::MplsLabel(i) => append_u32(out, *i & 0xFFFFF),
-            Self::TcpFlags(i) | Self::TcpFlagsMask(i) => append_u16_be(out, *i),
-            Self::KeyFlags(i) | Self::KeyFlagsMask(i) => append_u32_be(out, *i),
+            Self::TcpFlags(i) | Self::TcpFlagsMask(i) => {
+                append_u16_be(out, i.bits())
+            }
+            Self::KeyFlags(i) | Self::KeyFlagsMask(i) => {
+                append_u32_be(out, i.bits())
+            }
             Self::Flags(flags) => append_u32(out, flags.bits()),
             Self::VlanId(i) => append_u16(out, *i),
             Self::VlanPrio(i) => out.push(*i),
@@ -354,10 +433,10 @@ impl Nla for TcFilterFlowerOption {
             | Self::PortSrcMax(i)
             | Self::PortDstMin(i)
             | Self::PortDstMax(i) => append_u16_be(out, *i),
-            Self::CtState(i)
-            | Self::CtStateMask(i)
-            | Self::CtZone(i)
-            | Self::CtZoneMask(i) => append_u16(out, *i),
+            Self::CtState(i) | Self::CtStateMask(i) => {
+                append_u16(out, i.bits())
+            }
+            Self::CtZone(i) | Self::CtZoneMask(i) => append_u16(out, *i),
             Self::CtMark(i) | Self::CtMarkMask(i) => append_u32(out, *i),
             Self::CtLabels(b) | Self::CtLabelsMask(b) => {
                 append_bytes(out, b.as_slice())
@@ -748,22 +827,30 @@ impl<'a> Parseable<NlaBuffer<'a>> for TcFilterFlowerOption {
                 parse_u32(payload)
                     .context(nla_err!(TCA_FLOWER_KEY_MPLS_LABEL))?,
             ),
-            TCA_FLOWER_KEY_TCP_FLAGS => Self::TcpFlags(
-                parse_u16_be(payload)
-                    .context(nla_err!(TCA_FLOWER_KEY_TCP_FLAGS))?,
-            ),
-            TCA_FLOWER_KEY_TCP_FLAGS_MASK => Self::TcpFlagsMask(
-                parse_u16_be(payload)
-                    .context(nla_err!(TCA_FLOWER_KEY_TCP_FLAGS_MASK))?,
-            ),
-            TCA_FLOWER_KEY_FLAGS => Self::KeyFlags(
-                parse_u32_be(payload)
-                    .context(nla_err!(TCA_FLOWER_KEY_FLAGS))?,
-            ),
-            TCA_FLOWER_KEY_FLAGS_MASK => Self::KeyFlagsMask(
-                parse_u32_be(payload)
-                    .context(nla_err!(TCA_FLOWER_KEY_FLAGS_MASK))?,
-            ),
+            TCA_FLOWER_KEY_TCP_FLAGS => {
+                Self::TcpFlags(TcFilterFlowerTcpFlags::from_bits_retain(
+                    parse_u16_be(payload)
+                        .context(nla_err!(TCA_FLOWER_KEY_TCP_FLAGS))?,
+                ))
+            }
+            TCA_FLOWER_KEY_TCP_FLAGS_MASK => {
+                Self::TcpFlagsMask(TcFilterFlowerTcpFlags::from_bits_retain(
+                    parse_u16_be(payload)
+                        .context(nla_err!(TCA_FLOWER_KEY_TCP_FLAGS_MASK))?,
+                ))
+            }
+            TCA_FLOWER_KEY_FLAGS => {
+                Self::KeyFlags(TcFilterFlowerKeyFlags::from_bits_retain(
+                    parse_u32_be(payload)
+                        .context(nla_err!(TCA_FLOWER_KEY_FLAGS))?,
+                ))
+            }
+            TCA_FLOWER_KEY_FLAGS_MASK => {
+                Self::KeyFlagsMask(TcFilterFlowerKeyFlags::from_bits_retain(
+                    parse_u32_be(payload)
+                        .context(nla_err!(TCA_FLOWER_KEY_FLAGS_MASK))?,
+                ))
+            }
 
             TCA_FLOWER_KEY_ENC_IP_TTL => Self::EncKeyIpTtl(
                 parse_u8(payload)
@@ -832,14 +919,18 @@ impl<'a> Parseable<NlaBuffer<'a>> for TcFilterFlowerOption {
                 parse_u16_be(payload)
                     .context(nla_err!(TCA_FLOWER_KEY_PORT_DST_MAX))?,
             ),
-            TCA_FLOWER_KEY_CT_STATE => Self::CtState(
-                parse_u16(payload)
-                    .context(nla_err!(TCA_FLOWER_KEY_CT_STATE))?,
-            ),
-            TCA_FLOWER_KEY_CT_STATE_MASK => Self::CtStateMask(
-                parse_u16(payload)
-                    .context(nla_err!(TCA_FLOWER_KEY_CT_STATE_MASK))?,
-            ),
+            TCA_FLOWER_KEY_CT_STATE => {
+                Self::CtState(TcFilterFlowerCtState::from_bits_retain(
+                    parse_u16(payload)
+                        .context(nla_err!(TCA_FLOWER_KEY_CT_STATE))?,
+                ))
+            }
+            TCA_FLOWER_KEY_CT_STATE_MASK => {
+                Self::CtStateMask(TcFilterFlowerCtState::from_bits_retain(
+                    parse_u16(payload)
+                        .context(nla_err!(TCA_FLOWER_KEY_CT_STATE_MASK))?,
+                ))
+            }
             TCA_FLOWER_KEY_CT_ZONE => Self::CtZone(
                 parse_u16(payload).context(nla_err!(TCA_FLOWER_KEY_CT_ZONE))?,
             ),

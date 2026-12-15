@@ -7,10 +7,11 @@ use crate::{
     tc::{
         TcAction, TcActionAttribute, TcActionGeneric, TcActionMirrorOption,
         TcActionOption, TcActionType, TcAttribute, TcFilterFlags,
+        TcFilterFlowerCtState, TcFilterFlowerKeyFlags,
         TcFilterFlowerMplsLseOption, TcFilterFlowerMplsOption,
-        TcFilterFlowerOption, TcHandle, TcHeader, TcMessage, TcMirror,
-        TcMirrorActionType, TcOption, TcStats2, TcStatsBasic, TcStatsQueue,
-        TcTimestamp,
+        TcFilterFlowerOption, TcFilterFlowerTcpFlags, TcHandle, TcHeader,
+        TcMessage, TcMirror, TcMirrorActionType, TcOption, TcStats2,
+        TcStatsBasic, TcStatsQueue, TcTimestamp,
     },
     AddressFamily, EthernetProtocol, IpProtocol,
 };
@@ -417,8 +418,15 @@ fn test_get_filter_flower_ipv4_tcp_portrange() {
                 TcOption::Flower(TcFilterFlowerOption::IpProtocol(
                     IpProtocol::Tcp,
                 )),
-                TcOption::Flower(TcFilterFlowerOption::TcpFlags(0x01)),
-                TcOption::Flower(TcFilterFlowerOption::TcpFlagsMask(0x0F)),
+                TcOption::Flower(TcFilterFlowerOption::TcpFlags(
+                    TcFilterFlowerTcpFlags::Fin,
+                )),
+                TcOption::Flower(TcFilterFlowerOption::TcpFlagsMask(
+                    TcFilterFlowerTcpFlags::Fin
+                        | TcFilterFlowerTcpFlags::Syn
+                        | TcFilterFlowerTcpFlags::Rst
+                        | TcFilterFlowerTcpFlags::Psh,
+                )),
                 TcOption::Flower(TcFilterFlowerOption::PortDstMin(22)),
                 TcOption::Flower(TcFilterFlowerOption::PortDstMax(3333)),
                 TcOption::Flower(TcFilterFlowerOption::PortSrcMin(11)),
@@ -613,8 +621,12 @@ fn test_get_filter_flower_ct() {
                 TcOption::Flower(TcFilterFlowerOption::IpProtocol(
                     IpProtocol::Tcp,
                 )),
-                TcOption::Flower(TcFilterFlowerOption::CtState(8)),
-                TcOption::Flower(TcFilterFlowerOption::CtStateMask(8)),
+                TcOption::Flower(TcFilterFlowerOption::CtState(
+                    TcFilterFlowerCtState::Tracked,
+                )),
+                TcOption::Flower(TcFilterFlowerOption::CtStateMask(
+                    TcFilterFlowerCtState::Tracked,
+                )),
                 TcOption::Flower(TcFilterFlowerOption::CtZone(11)),
                 TcOption::Flower(TcFilterFlowerOption::CtZoneMask(0xFFFF)),
                 TcOption::Flower(TcFilterFlowerOption::CtMark(3456)),
@@ -1172,4 +1184,138 @@ fn test_parse_flower_classid() {
     let mut emitted = Vec::new();
     parsed.emit(&mut emitted).unwrap();
     assert_eq!(emitted, raw);
+}
+
+// nlmon capture of the `tc filter add` request (netlink header removed)
+// on Linux 7.3.8-arch1-1:
+//
+//      tc filter add dev tcfl0 ingress protocol ip flower ip_flags frag
+//
+#[test]
+fn test_parsing_flower_key_flags() {
+    let raw = vec![
+        0x00, 0x00, 0x00, 0x00, // tcm_family (AF_UNSPEC)
+        0x0c, 0x00, 0x00, 0x00, // tcm_ifindex: 12
+        0x00, 0x00, 0x00, 0x00, // tcm_handle: 0
+        0xf2, 0xff, 0xff, 0xff, // tcm_parent: 0xfffffff2
+        0x08, 0x00, 0x00, 0x00, // tcm_info: 8
+        0x0b, 0x00, 0x01, 0x00, // TCA_KIND, len 11
+        0x66, 0x6c, 0x6f, 0x77, 0x65, 0x72, 0x00, 0x00, // "flower"
+        0x24, 0x00, 0x02, 0x00, // TCA_OPTIONS, len 36
+        0x08, 0x00, 0x16, 0x00, // TCA_FLOWER_FLAGS = 0
+        0x00, 0x00, 0x00, 0x00, // flags = 0
+        0x08, 0x00, 0x2f, 0x00, // TCA_FLOWER_KEY_FLAGS = 1
+        0x00, 0x00, 0x00, 0x01, // IS_FRAGMENT (be32)
+        0x08, 0x00, 0x30, 0x00, // TCA_FLOWER_KEY_FLAGS_MASK = 1
+        0x00, 0x00, 0x00, 0x01, // IS_FRAGMENT (be32)
+        0x06, 0x00, 0x08, 0x00, // TCA_FLOWER_KEY_ETH_TYPE = 0x0800
+        0x08, 0x00, 0x00, 0x00, // ETH_P_IP (be16)
+    ];
+
+    let expected = TcMessage {
+        header: TcHeader {
+            family: AddressFamily::Unspec,
+            index: 12,
+            handle: TcHandle { major: 0, minor: 0 },
+            parent: TcHandle {
+                major: 65535,
+                minor: 65522,
+            },
+            info: 8,
+        },
+        attributes: vec![
+            TcAttribute::Kind("flower".to_string()),
+            TcAttribute::Options(vec![
+                TcOption::Flower(TcFilterFlowerOption::Flags(
+                    TcFilterFlags::empty(),
+                )),
+                TcOption::Flower(TcFilterFlowerOption::KeyFlags(
+                    TcFilterFlowerKeyFlags::IsFragment,
+                )),
+                TcOption::Flower(TcFilterFlowerOption::KeyFlagsMask(
+                    TcFilterFlowerKeyFlags::IsFragment,
+                )),
+                TcOption::Flower(TcFilterFlowerOption::EthType(
+                    EthernetProtocol::Ip,
+                )),
+            ]),
+        ],
+    };
+
+    assert_eq!(expected, TcMessage::parse(&raw).unwrap());
+
+    let mut buf = Vec::new();
+    expected.emit(&mut buf).unwrap();
+    assert_eq!(buf, raw);
+}
+
+#[test]
+fn test_flower_option_bitflags() {
+    assert_eq!(TcFilterFlowerKeyFlags::IsFragment.bits(), 1 << 0);
+    assert_eq!(TcFilterFlowerKeyFlags::FragIsFirst.bits(), 1 << 1);
+    assert_eq!(TcFilterFlowerKeyFlags::TunnelCsum.bits(), 1 << 2);
+    assert_eq!(TcFilterFlowerKeyFlags::TunnelDontFragment.bits(), 1 << 3);
+    assert_eq!(TcFilterFlowerKeyFlags::TunnelOam.bits(), 1 << 4);
+    assert_eq!(TcFilterFlowerKeyFlags::TunnelCritOpt.bits(), 1 << 5);
+
+    assert_eq!(TcFilterFlowerTcpFlags::Fin.bits(), 0x001);
+    assert_eq!(TcFilterFlowerTcpFlags::Syn.bits(), 0x002);
+    assert_eq!(TcFilterFlowerTcpFlags::Rst.bits(), 0x004);
+    assert_eq!(TcFilterFlowerTcpFlags::Psh.bits(), 0x008);
+    assert_eq!(TcFilterFlowerTcpFlags::Ack.bits(), 0x010);
+    assert_eq!(TcFilterFlowerTcpFlags::Urg.bits(), 0x020);
+    assert_eq!(TcFilterFlowerTcpFlags::Ece.bits(), 0x040);
+    assert_eq!(TcFilterFlowerTcpFlags::Cwr.bits(), 0x080);
+    assert_eq!(TcFilterFlowerTcpFlags::Ae.bits(), 0x100);
+
+    assert_eq!(TcFilterFlowerCtState::New.bits(), 1 << 0);
+    assert_eq!(TcFilterFlowerCtState::Established.bits(), 1 << 1);
+    assert_eq!(TcFilterFlowerCtState::Related.bits(), 1 << 2);
+    assert_eq!(TcFilterFlowerCtState::Tracked.bits(), 1 << 3);
+    assert_eq!(TcFilterFlowerCtState::Invalid.bits(), 1 << 4);
+    assert_eq!(TcFilterFlowerCtState::Reply.bits(), 1 << 5);
+}
+
+#[test]
+fn test_flower_option_bitflags_round_trip_preserves_unknown_bits() {
+    let values = vec![
+        TcFilterFlowerOption::KeyFlags(
+            TcFilterFlowerKeyFlags::IsFragment
+                | TcFilterFlowerKeyFlags::TunnelCritOpt
+                | TcFilterFlowerKeyFlags::from_bits_retain(1 << 31),
+        ),
+        TcFilterFlowerOption::KeyFlagsMask(
+            TcFilterFlowerKeyFlags::IsFragment
+                | TcFilterFlowerKeyFlags::TunnelCritOpt
+                | TcFilterFlowerKeyFlags::from_bits_retain(1 << 30),
+        ),
+        TcFilterFlowerOption::TcpFlags(
+            TcFilterFlowerTcpFlags::Fin
+                | TcFilterFlowerTcpFlags::Ae
+                | TcFilterFlowerTcpFlags::from_bits_retain(1 << 11),
+        ),
+        TcFilterFlowerOption::TcpFlagsMask(
+            TcFilterFlowerTcpFlags::Fin
+                | TcFilterFlowerTcpFlags::Ae
+                | TcFilterFlowerTcpFlags::from_bits_retain(1 << 10),
+        ),
+        TcFilterFlowerOption::CtState(
+            TcFilterFlowerCtState::New
+                | TcFilterFlowerCtState::Reply
+                | TcFilterFlowerCtState::from_bits_retain(1 << 15),
+        ),
+        TcFilterFlowerOption::CtStateMask(
+            TcFilterFlowerCtState::New
+                | TcFilterFlowerCtState::Reply
+                | TcFilterFlowerCtState::from_bits_retain(1 << 14),
+        ),
+    ];
+    for value in values {
+        let mut raw = Vec::new();
+        value.emit(&mut raw).unwrap();
+        let parsed =
+            TcFilterFlowerOption::parse(&NlaBuffer::new(&raw).unwrap())
+                .unwrap();
+        assert_eq!(parsed, value);
+    }
 }
