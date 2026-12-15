@@ -90,6 +90,28 @@ fn test_devconf_request_parse_round_trip() {
 }
 
 #[test]
+fn test_devconf_request_unsigned_and_signed_round_trip() {
+    let settings = vec![
+        InetDevConfRequest::Tag(u32::MAX),
+        InetDevConfRequest::Igmpv2UnsolicitedReportInterval(u32::MAX - 1),
+        InetDevConfRequest::MediumId(-1),
+    ];
+    let request = AfSpecInet::DevConfRequest(settings.clone());
+    let mut payload = Vec::new();
+    request
+        .emit_value(&mut EmitWriter::new(&mut payload))
+        .unwrap();
+
+    let mut raw = Vec::new();
+    DefaultNla::new(IFLA_INET_CONF | NLA_F_NESTED, payload)
+        .emit(&mut raw)
+        .unwrap();
+
+    let parsed = AfSpecInet::parse(&NlaBuffer::new(&raw).unwrap()).unwrap();
+    assert_eq!(parsed, AfSpecInet::DevConfRequest(settings));
+}
+
+#[test]
 fn test_devconf_flat_dump_parse() {
     let conf = InetDevConf {
         forwarding: 1,

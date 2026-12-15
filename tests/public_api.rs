@@ -219,6 +219,8 @@ fn corrected_api_names_and_types_are_public() {
     let _ = TcPoliceOption::Result(TcActionType::Ok);
 
     let _ = InetDevConfRequest::Forwarding(0);
+    let _ = InetDevConfRequest::Tag(u32::MAX);
+    let _ = InetDevConfRequest::MediumId(-1);
     let _ = InfoMacVlan::MacAddrData(vec![MacVlanMacAddr::MacAddr([0; 6])]);
     let _ = InfoVxlan::TtlInheritRequest;
     let _ = InfoVxlan::TtlInheritInfo(false);
