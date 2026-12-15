@@ -65,7 +65,8 @@ fn public_values_are_constructible() {
     let _: NeighbourCacheInfo = Default::default();
     let _: NeighbourTableConfig = Default::default();
     let _: NeighbourTableStats = Default::default();
-    let _: Inet6CacheInfo = Default::default();
+    let cache_info: Inet6CacheInfo = Default::default();
+    let _: u32 = cache_info.max_reasm_len;
     let phys_id: LinkPhysId = Default::default();
     assert_eq!(phys_id.len(), 0);
     assert!(phys_id.is_empty());

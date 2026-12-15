@@ -7,10 +7,10 @@ use zerocopy::{FromBytes, Immutable, IntoBytes, KnownLayout, Unaligned};
 #[derive(Clone, Copy, Eq, PartialEq, Debug, Default)]
 #[non_exhaustive]
 pub struct Inet6CacheInfo {
-    pub max_reasm_len: i32,
-    pub tstamp: i32,
-    pub reachable_time: i32,
-    pub retrans_time: i32,
+    pub max_reasm_len: u32,
+    pub tstamp: u32,
+    pub reachable_time: u32,
+    pub retrans_time: u32,
 }
 
 const LINK_INET6_CACHE_INFO_LEN: usize = 16;
@@ -28,10 +28,10 @@ const LINK_INET6_CACHE_INFO_LEN: usize = 16;
 )]
 #[repr(C, packed)]
 pub(crate) struct Inet6CacheInfoBuffer {
-    max_reasm_len: i32,
-    tstamp: i32,
-    reachable_time: i32,
-    retrans_time: i32,
+    max_reasm_len: u32,
+    tstamp: u32,
+    reachable_time: u32,
+    retrans_time: u32,
 }
 
 impl Inet6CacheInfo {
@@ -68,5 +68,26 @@ impl Emitable for Inet6CacheInfo {
         let raw = Inet6CacheInfoBuffer::from(self);
         append_bytes(out, raw.as_bytes());
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use netlink_packet_core::Emitable;
+
+    use super::Inet6CacheInfo;
+
+    #[test]
+    fn unsigned_fields_round_trip() {
+        let cache_info = Inet6CacheInfo {
+            max_reasm_len: u32::MAX,
+            tstamp: u32::MAX - 1,
+            reachable_time: 0x8000_0000,
+            retrans_time: 0x8000_0001,
+        };
+        let mut payload = Vec::new();
+        cache_info.emit(&mut payload).unwrap();
+
+        assert_eq!(Inet6CacheInfo::parse(&payload).unwrap(), cache_info);
     }
 }
