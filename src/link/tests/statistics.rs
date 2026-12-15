@@ -303,7 +303,7 @@ fn test_parsing_link_statistics_on_kernel_4_18() {
                 rx_nohandler: 0,
             }),
             LinkAttribute::Xdp(vec![LinkXdp::Attached(XdpAttached::None)]),
-            LinkAttribute::PermAddress(vec![82, 84, 0, 243, 197, 207]),
+            LinkAttribute::PermHwaddr(vec![82, 84, 0, 243, 197, 207]),
             LinkAttribute::AfSpecUnspec(vec![
                 AfSpecUnspec::Inet(vec![AfSpecInet::DevConf(InetDevConf {
                     forwarding: 0,
@@ -673,7 +673,7 @@ fn test_parsing_link_statistics() {
             }),
             LinkAttribute::NumVf(0),
             LinkAttribute::Xdp(vec![LinkXdp::Attached(XdpAttached::None)]),
-            LinkAttribute::PermAddress(vec![16, 165, 29, 111, 210, 24]),
+            LinkAttribute::PermHwaddr(vec![16, 165, 29, 111, 210, 24]),
             LinkAttribute::AfSpecUnspec(vec![
                 AfSpecUnspec::Inet(vec![AfSpecInet::DevConf(InetDevConf {
                     forwarding: 1,
