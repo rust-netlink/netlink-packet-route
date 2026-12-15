@@ -1,4 +1,21 @@
 // SPDX-License-Identifier: MIT
+use std::net::Ipv6Addr;
+
+use netlink_packet_core::{EncodeError, EncodeErrorKind};
+
+pub(super) fn srh_segment_count(
+    segments: &[Ipv6Addr],
+) -> Result<u8, EncodeError> {
+    // Without compression or TLVs, each address takes two 8-byte units
+    // in the 8-bit Hdr Ext Len field, which excludes the fixed header.
+    match u8::try_from(segments.len()) {
+        Ok(count @ 1..=127) => Ok(count),
+        _ => Err(EncodeError::new(
+            EncodeErrorKind::InvalidValue,
+            format!("Expected 1 to 127 SRH segments, got {}", segments.len()),
+        )),
+    }
+}
 
 const IPV6_SRCRT_TYPE_0: u8 = 0;
 const IPV6_SRCRT_TYPE_2: u8 = 2;

@@ -63,7 +63,6 @@ fn test_rpl_tunnel() {
                 RouteRplIpTunnel::Srh(RplSrh {
                     next_header: 0,
                     routing_type: Ipv6RoutingType::Rpl,
-                    segments_left: 2,
                     pad: 0,
                     segments: vec![
                         Ipv6Addr::from_str("2001:db8::2").unwrap(),
@@ -134,7 +133,6 @@ fn test_rpl_tunnel_request() {
                 RouteRplIpTunnel::Srh(RplSrh {
                     next_header: 0,
                     routing_type: Ipv6RoutingType::Rpl,
-                    segments_left: 2,
                     pad: 0,
                     segments: vec![
                         Ipv6Addr::from_str("2001:db8::2").unwrap(),
@@ -205,7 +203,6 @@ fn test_rpl_tunnel_pad() {
                 RouteRplIpTunnel::Srh(RplSrh {
                     next_header: 0,
                     routing_type: Ipv6RoutingType::Rpl,
-                    segments_left: 2,
                     pad: 5,
                     segments: vec![
                         Ipv6Addr::from_str("2001:db8::2").unwrap(),
@@ -242,7 +239,6 @@ fn test_rpl_srh_default_display_and_invalid_pad() {
     let mut srh = RplSrh::default();
     assert_eq!(srh.routing_type, Ipv6RoutingType::Rpl);
 
-    srh.segments_left = 2;
     srh.segments = vec![
         Ipv6Addr::from_str("2001:db8::2").unwrap(),
         Ipv6Addr::from_str("2001:db8::3").unwrap(),
@@ -260,12 +256,39 @@ fn test_rpl_srh_default_display_and_invalid_pad() {
 }
 
 #[test]
+fn test_rpl_srh_segment_count() {
+    let mut srh = RplSrh::default();
+    let mut raw = Vec::new();
+    for count in [0, 128] {
+        srh.segments.resize(count, Ipv6Addr::LOCALHOST);
+        let error = srh.emit(&mut raw).unwrap_err();
+        assert_eq!(error.kind(), EncodeErrorKind::InvalidValue);
+        assert!(raw.is_empty());
+    }
+
+    srh.segments.truncate(127);
+    srh.emit(&mut raw).unwrap();
+    assert_eq!(raw[5], 254); // Hdr Ext Len
+    assert_eq!(raw[7], 127); // segments_left
+
+    raw[7] = 126;
+    let nla = NlaBuffer::new(&raw).unwrap();
+    assert!(RplSrh::parse(&nla).is_err());
+    let parsed = RouteRplIpTunnel::parse(&nla).unwrap();
+    assert!(matches!(parsed, RouteRplIpTunnel::Other(_)));
+    let mut buf = Vec::new();
+    parsed.emit(&mut buf).unwrap();
+    assert_eq!(buf, raw);
+}
+
+#[test]
 fn test_rpl_srh_rejects_compressed_segments() {
     let mut raw = vec![0u8; 28];
     raw[..2].copy_from_slice(&28u16.to_ne_bytes());
     raw[2..4].copy_from_slice(&1u16.to_ne_bytes());
     raw[5] = 2;
     raw[6] = 3;
+    raw[7] = 1;
     let cmpri = if cfg!(target_endian = "little") {
         1u32 << 4
     } else {
