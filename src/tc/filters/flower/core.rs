@@ -12,7 +12,7 @@ use netlink_packet_core::{
 use super::TcFilterFlowerMplsOption;
 use crate::{
     ip::{parse_ipv4_addr, parse_ipv6_addr},
-    tc::{TcAction, TcFilterFlags, TcHandle},
+    tc::{TcAction, TcActionList, TcFilterFlags, TcHandle},
     IpProtocol,
 };
 
@@ -358,7 +358,9 @@ impl Nla for TcFilterFlowerOption {
                 append_bytes(out, name.as_bytes());
                 out.push(0);
             }
-            Self::Actions(acts) => (acts).emit_nested(out)?,
+            Self::Actions(acts) => {
+                TcActionList::from(acts.as_slice()).emit_nested(out)?
+            }
             Self::EthDst(b)
             | Self::EthDstMask(b)
             | Self::EthSrc(b)

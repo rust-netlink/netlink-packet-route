@@ -120,7 +120,6 @@ fn test_get_filter_matchall() {
                 )),
                 TcOption::MatchAll(TcFilterMatchAllOption::Action(vec![
                     TcAction {
-                        tab: 1,
                         attributes: vec![
                             TcActionAttribute::Kind("mirred".to_string()),
                             TcActionAttribute::Stats(vec![

@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: MIT
 use std::net::{Ipv4Addr, Ipv6Addr};
 
-use netlink_packet_core::{Nla, NlaBuffer, Parseable};
+use netlink_packet_core::{Emitable, NlaBuffer, Parseable};
 
 use crate::tc::{
-    TcAction, TcActionAttribute, TcActionGeneric, TcActionOption,
+    TcAction, TcActionAttribute, TcActionGeneric, TcActionList, TcActionOption,
     TcActionTunnelKeyOption, TcActionType, TcStats2, TcStatsBasic,
     TcStatsQueue, TcTimestamp, TcTunnelKey, TcTunnelKeyAction,
 };
@@ -37,7 +37,6 @@ fn get_tunnel_key_vxlan_action_ipv4() {
     ];
 
     let expected = TcAction {
-        tab: 1,
         attributes: vec![
             TcActionAttribute::Kind("tunnel_key".to_string()),
             TcActionAttribute::Stats(vec![
@@ -104,11 +103,17 @@ fn get_tunnel_key_vxlan_action_ipv4() {
         TcAction::parse(&NlaBuffer::new(&raw).unwrap()).unwrap()
     );
 
+    // The action dump uses a 0-based slot; requests use 1-based slots.
+    let mut normalized = raw.clone();
+    normalized[2..4].copy_from_slice(&1u16.to_ne_bytes());
+
     let mut buf = Vec::new();
 
-    expected.emit(&mut buf).unwrap();
+    TcActionList::from(std::slice::from_ref(&expected))
+        .emit(&mut buf)
+        .unwrap();
 
-    assert_eq!(buf, raw);
+    assert_eq!(buf, normalized);
 }
 
 //      > tc actions add action tunnel_key set id 33 src_ip 2a00:1:: dst_ip
@@ -141,7 +146,6 @@ fn test_action_tunnel_key_vxlan_ipv6() {
     ];
 
     let expected = TcAction {
-        tab: 0,
         attributes: vec![
             TcActionAttribute::Kind("tunnel_key".to_string()),
             TcActionAttribute::Stats(vec![
@@ -208,9 +212,15 @@ fn test_action_tunnel_key_vxlan_ipv6() {
         TcAction::parse(&NlaBuffer::new(&raw).unwrap()).unwrap()
     );
 
+    // The action dump uses a 0-based slot; requests use 1-based slots.
+    let mut normalized = raw.clone();
+    normalized[2..4].copy_from_slice(&1u16.to_ne_bytes());
+
     let mut buf = Vec::new();
 
-    expected.emit(&mut buf).unwrap();
+    TcActionList::from(std::slice::from_ref(&expected))
+        .emit(&mut buf)
+        .unwrap();
 
-    assert_eq!(buf, raw);
+    assert_eq!(buf, normalized);
 }

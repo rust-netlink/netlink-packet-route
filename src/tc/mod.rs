@@ -11,7 +11,7 @@ mod rate;
 mod stab;
 mod stats;
 
-pub(crate) use self::options::VecTcOption;
+pub(crate) use self::{actions::TcActionList, options::VecTcOption};
 pub use self::{
     actions::{
         TcAction, TcActionAttribute, TcActionGeneric, TcActionMessage,

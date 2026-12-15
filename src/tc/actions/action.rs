@@ -3,8 +3,8 @@ use std::mem::size_of;
 
 use netlink_packet_core::{
     append_bytes, append_u32, parse_string, parse_u32, DecodeError, DefaultNla,
-    EmitWriter, Emitable, EncodeError, ErrorContext, Nla, NlaBuffer, Parseable,
-    ParseableParametrized, NLA_F_NESTED,
+    EmitWriter, Emitable, EncodeError, EncodeErrorKind, ErrorContext, Nla,
+    NlaBuffer, Parseable, ParseableParametrized, NLA_F_NESTED,
 };
 use zerocopy::{FromBytes, Immutable, IntoBytes, KnownLayout, Unaligned};
 
@@ -14,40 +14,55 @@ use super::{
 };
 use crate::tc::TcStats2;
 
-/// TODO: determine when and why to use this as opposed to the buffer's `kind`.
-const TCA_ACT_TAB: u16 = 1;
-
-/// [`TcAction`] is a netlink message attribute that describes a [tc-action].
+/// A traffic control action inside an action-list attribute.
 ///
-/// [tc-action]: https://man7.org/linux/man-pages/man8/tc-actions.8.html
-#[derive(Debug, PartialEq, Eq, Clone)]
+/// The enclosing action list assigns each action's NLA type from its position
+/// in the list.
+#[derive(Debug, PartialEq, Eq, Clone, Default)]
 #[non_exhaustive]
 pub struct TcAction {
-    /// Table id.
-    /// Corresponds to the [`Kind`] of the action.
-    ///
-    /// [`Kind`]: crate::tc::TcActionAttribute::Kind
-    pub tab: u16,
     /// Attributes of the action.
     pub attributes: Vec<TcActionAttribute>,
 }
 
-impl Default for TcAction {
-    fn default() -> Self {
-        Self {
-            tab: TCA_ACT_TAB,
-            attributes: Vec::new(),
-        }
-    }
+struct TcActionNla<'a> {
+    index: u16,
+    action: &'a TcAction,
 }
 
-impl Nla for TcAction {
+impl Nla for TcActionNla<'_> {
     fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
-        self.attributes.emit_nested(out)
+        self.action.attributes.emit_nested(out)
     }
 
     fn kind(&self) -> u16 {
-        self.tab
+        self.index
+    }
+}
+
+pub(crate) struct TcActionList<'a>(&'a [TcAction]);
+
+impl<'a> From<&'a [TcAction]> for TcActionList<'a> {
+    fn from(actions: &'a [TcAction]) -> Self {
+        Self(actions)
+    }
+}
+
+impl Emitable for TcActionList<'_> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
+        for (index, action) in self.0.iter().enumerate() {
+            let index = index
+                .checked_add(1)
+                .and_then(|index| u16::try_from(index).ok())
+                .ok_or_else(|| {
+                    EncodeError::new(
+                        EncodeErrorKind::InvalidValue,
+                        "too many TC actions to assign NLA types",
+                    )
+                })?;
+            TcActionNla { index, action }.emit_nested(out)?;
+        }
+        Ok(())
     }
 }
 
@@ -91,10 +106,7 @@ impl<'a> Parseable<NlaBuffer<'a>> for TcAction {
             .map(|nla| TcActionAttribute::parse_with_param(&nla, kind.as_str()))
             .collect::<Result<Vec<_>, _>>()?;
 
-        Ok(Self {
-            tab: buf.kind_bare(),
-            attributes,
-        })
+        Ok(Self { attributes })
     }
 }
 

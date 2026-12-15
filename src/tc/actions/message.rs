@@ -6,7 +6,7 @@ use netlink_packet_core::{
 
 use crate::tc::{
     actions::{header::TCA_HEADER_LEN, TcActionMessageHeader},
-    TcAction,
+    TcAction, TcActionList,
 };
 
 /// Message to describe [tc-actions]
@@ -182,7 +182,9 @@ impl<'a> Parseable<NlaBuffer<'a>> for TcActionMessageAttribute {
 impl Nla for TcActionMessageAttribute {
     fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
-            Self::Actions(actions) => (actions).emit_nested(out)?,
+            Self::Actions(actions) => {
+                TcActionList::from(actions.as_slice()).emit_nested(out)?
+            }
             Self::Flags(flags) => flags.emit_value(out)?,
             Self::RootCount(count) => append_u32(out, *count),
             Self::RootTimeDelta(delta) => append_u32(out, *delta),
