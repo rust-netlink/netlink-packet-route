@@ -49,6 +49,10 @@ const RTA_DEL_REASON: u16 = 32;
 
 /// Netlink attributes for `RTM_NEWROUTE`, `RTM_DELROUTE`,
 /// `RTM_GETROUTE` netlink messages.
+///
+/// The enum is shared by requests, replies, and notifications. Attributes
+/// documented as notification-only, such as [`Self::DelReason`], must only be
+/// used in notifications from the kernel, not in requests.
 #[derive(Debug, PartialEq, Eq, Clone)]
 #[non_exhaustive]
 pub enum RouteAttribute {
@@ -76,8 +80,10 @@ pub enum RouteAttribute {
     Expires(u32),
     /// This is only for multicast route
     MulticastExpires(u64),
-    /// Why the kernel deleted the route. Notification-only; the kernel
-    /// rejects this attribute in requests.
+    /// Why the kernel deleted the route.
+    ///
+    /// Notification-only; the kernel rejects this attribute in requests.
+    /// Callers are responsible for only including it in route notifications.
     DelReason(RouteDelReason),
     Uid(u32),
     TtlPropagate(RouteMplsTtlPropagation),
