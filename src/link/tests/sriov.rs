@@ -73,10 +73,12 @@ fn test_parsing_link_sriov() {
 
     let expected = LinkAttribute::VfInfoList(vec![
         LinkVfInfo(vec![
-            VfInfo::Mac(VfInfoMac::new(0, &[78, 96, 113, 114, 189, 29])),
-            VfInfo::Broadcast(VfInfoBroadcast::new(&[
-                255, 255, 255, 255, 255, 255,
-            ])),
+            VfInfo::Mac(
+                VfInfoMac::new(0, &[78, 96, 113, 114, 189, 29]).unwrap(),
+            ),
+            VfInfo::Broadcast(
+                VfInfoBroadcast::new(&[255, 255, 255, 255, 255, 255]).unwrap(),
+            ),
             VfInfo::Vlan(VfInfoVlan {
                 vf_id: 0,
                 vlan_id: 0,
@@ -122,10 +124,12 @@ fn test_parsing_link_sriov() {
             ]),
         ]),
         LinkVfInfo(vec![
-            VfInfo::Mac(VfInfoMac::new(1, &[222, 72, 225, 224, 187, 236])),
-            VfInfo::Broadcast(VfInfoBroadcast::new(&[
-                255, 255, 255, 255, 255, 255,
-            ])),
+            VfInfo::Mac(
+                VfInfoMac::new(1, &[222, 72, 225, 224, 187, 236]).unwrap(),
+            ),
+            VfInfo::Broadcast(
+                VfInfoBroadcast::new(&[255, 255, 255, 255, 255, 255]).unwrap(),
+            ),
             VfInfo::Vlan(VfInfoVlan {
                 vf_id: 1,
                 vlan_id: 0,
@@ -203,6 +207,18 @@ fn test_parsing_empty_link_sriov_vf_info() {
         )
         .unwrap(),
     );
+}
+
+#[test]
+fn test_vf_address_constructors_reject_oversized_input() {
+    assert!(VfInfoMac::new(0, &[0; 33]).is_err());
+    assert!(VfInfoBroadcast::new(&[0; 33]).is_err());
+
+    let mac = VfInfoMac::new(1, &[0xaa; 32]).unwrap();
+    assert_eq!(mac.mac, [0xaa; 32]);
+
+    let broadcast = VfInfoBroadcast::new(&[0xaa; 32]).unwrap();
+    assert_eq!(broadcast.addr, [0xaa; 32]);
 }
 
 // nlmon capture (netlink header removed) of the request sent by iproute2
