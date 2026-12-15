@@ -142,7 +142,7 @@ fn test_parsing_link_vti() {
                     InfoVti::FwMark(0),
                 ])),
             ]),
-            LinkAttribute::PermAddress(vec![192, 168, 1, 1]),
+            LinkAttribute::PermHwaddr(vec![192, 168, 1, 1]),
             LinkAttribute::Link(0),
             LinkAttribute::Qdisc("noop".to_string()),
             LinkAttribute::AfSpecUnspec(vec![
@@ -364,7 +364,7 @@ fn test_parsing_link_vti6() {
                     InfoVti::FwMark(0),
                 ])),
             ]),
-            LinkAttribute::PermAddress(vec![
+            LinkAttribute::PermHwaddr(vec![
                 102, 231, 152, 72, 3, 233, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
             ]),
             LinkAttribute::Link(0),
