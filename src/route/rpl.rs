@@ -6,7 +6,8 @@ use netlink_packet_core::{
     EncodeError, EncodeErrorKind, ErrorContext, Nla, NlaBuffer, Parseable,
 };
 
-use crate::{ip::parse_ipv6_addr, route::Ipv6RoutingType};
+use super::{ipv6_routing::srh_segment_count, Ipv6RoutingType};
+use crate::ip::parse_ipv6_addr;
 
 const RPL_IPTUNNEL_UNSPEC: u16 = 0;
 const RPL_IPTUNNEL_SRH: u16 = 1;
@@ -23,9 +24,9 @@ const RPL_SEGMENT_LEN: usize = 16;
 pub struct RplSrh {
     pub next_header: u8,
     pub routing_type: Ipv6RoutingType,
-    pub segments_left: u8,
     pub pad: u8,
     /// Segment addresses in traversal order, matching `iproute2`.
+    /// The kernel requires `segments_left` to equal the number of addresses.
     pub segments: Vec<Ipv6Addr>,
 }
 
@@ -34,7 +35,6 @@ impl Default for RplSrh {
         Self {
             next_header: 0,
             routing_type: Ipv6RoutingType::Rpl,
-            segments_left: 0,
             pad: 0,
             segments: Vec::new(),
         }
@@ -42,11 +42,6 @@ impl Default for RplSrh {
 }
 
 impl RplSrh {
-    fn hdr_len(&self) -> u8 {
-        let srh_len = RPL_SRH_FIXED_LEN + RPL_SEGMENT_LEN * self.segments.len();
-        ((srh_len >> 3) - 1) as u8
-    }
-
     fn cmpr_fields(&self) -> u32 {
         // `struct ipv6_rpl_sr_hdr` uses endian-dependent bitfields:
         //
@@ -71,10 +66,11 @@ impl Nla for RplSrh {
                 ),
             ));
         }
+        let segments_left = srh_segment_count(&self.segments)?;
         out.push(self.next_header);
-        out.push(self.hdr_len());
+        out.push(segments_left * 2);
         out.push(self.routing_type.into());
-        out.push(self.segments_left);
+        out.push(segments_left);
         append_u32(out, self.cmpr_fields());
         for segment in self.segments.iter().rev() {
             append_bytes(out, &segment.octets());
@@ -97,8 +93,10 @@ impl<'a> Parseable<NlaBuffer<'a>> for RplSrh {
         }
         let hdr_len = payload[1] as usize;
         let srh_len = (hdr_len + 1) * 8;
+        let segments_left = usize::from(payload[3]);
         if srh_len != payload.len()
-            || (srh_len - RPL_SRH_FIXED_LEN) % RPL_SEGMENT_LEN != 0
+            || segments_left == 0
+            || srh_len != RPL_SRH_FIXED_LEN + segments_left * RPL_SEGMENT_LEN
         {
             return Err(DecodeError::from(format!(
                 "Unsupported RPL_IPTUNNEL_SRH value {payload:?}"
@@ -136,7 +134,6 @@ impl<'a> Parseable<NlaBuffer<'a>> for RplSrh {
         Ok(Self {
             next_header: payload[0],
             routing_type: payload[2].into(),
-            segments_left: payload[3],
             pad,
             segments,
         })
@@ -161,7 +158,7 @@ impl std::fmt::Display for RouteRplIpTunnel {
             Self::Srh(srh) => write!(
                 f,
                 "srh segs {} [ {} ]",
-                srh.segments_left,
+                srh.segments.len(),
                 srh.segments
                     .iter()
                     .map(|s| s.to_string())
