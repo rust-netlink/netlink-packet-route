@@ -152,8 +152,8 @@ fn test_seg6local_end_b6_encaps() {
                         flags: Seg6LocalSrhFlags::empty(),
                         tag: 0,
                         segments: vec![
-                            Ipv6Addr::from_str("2001:db8::3").unwrap(),
                             Ipv6Addr::from_str("2001:db8::2").unwrap(),
+                            Ipv6Addr::from_str("2001:db8::3").unwrap(),
                         ],
                     },
                 )),
@@ -474,10 +474,10 @@ fn test_seg6local_end_b6() {
                         tag: 0,
                         segments: vec![
                             // Without encapsulation, the segment list must
-                            // have an additional zero segment.
-                            Ipv6Addr::from_str("::").unwrap(),
-                            Ipv6Addr::from_str("fe80:2:3::").unwrap(),
+                            // have an additional zero segment at the end.
                             Ipv6Addr::from_str("fe80:1:2::").unwrap(),
+                            Ipv6Addr::from_str("fe80:2:3::").unwrap(),
+                            Ipv6Addr::from_str("::").unwrap(),
                         ],
                     },
                 )),
@@ -763,4 +763,20 @@ fn test_seg6local_srh_flags() {
     srh.emit(&mut raw).unwrap();
     let parsed = Seg6LocalSrh::parse(&NlaBuffer::new(&raw).unwrap()).unwrap();
     assert_eq!(parsed, srh);
+}
+
+#[test]
+fn test_seg6local_srh_default_and_display_order() {
+    let mut srh = Seg6LocalSrh::default();
+    assert_eq!(srh.routing_type, Ipv6RoutingType::SegmentRouting);
+
+    srh.first_segment = 1;
+    srh.segments = vec![
+        Ipv6Addr::from_str("2001:db8::2").unwrap(),
+        Ipv6Addr::from_str("2001:db8::3").unwrap(),
+    ];
+    assert_eq!(
+        RouteSeg6LocalTunnel::Srh(srh).to_string(),
+        "srh segs 2 [ 2001:db8::2 2001:db8::3 ]"
+    );
 }

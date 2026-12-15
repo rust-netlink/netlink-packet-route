@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: MIT
 use std::{net::Ipv6Addr, str::FromStr};
 
-use netlink_packet_core::{Emitable, Parseable};
+use netlink_packet_core::{
+    Emitable, EncodeErrorKind, Nla, NlaBuffer, Parseable,
+};
 
 use crate::{
     route::{
@@ -62,12 +64,10 @@ fn test_rpl_tunnel() {
                     next_header: 0,
                     routing_type: Ipv6RoutingType::Rpl,
                     segments_left: 2,
-                    cmpri: 0,
-                    cmpre: 0,
                     pad: 0,
                     segments: vec![
-                        Ipv6Addr::from_str("2001:db8::3").unwrap(),
                         Ipv6Addr::from_str("2001:db8::2").unwrap(),
+                        Ipv6Addr::from_str("2001:db8::3").unwrap(),
                     ],
                 }),
             )]),
@@ -135,12 +135,10 @@ fn test_rpl_tunnel_request() {
                     next_header: 0,
                     routing_type: Ipv6RoutingType::Rpl,
                     segments_left: 2,
-                    cmpri: 0,
-                    cmpre: 0,
                     pad: 0,
                     segments: vec![
-                        Ipv6Addr::from_str("2001:db8::3").unwrap(),
                         Ipv6Addr::from_str("2001:db8::2").unwrap(),
+                        Ipv6Addr::from_str("2001:db8::3").unwrap(),
                     ],
                 }),
             )]),
@@ -208,12 +206,10 @@ fn test_rpl_tunnel_pad() {
                     next_header: 0,
                     routing_type: Ipv6RoutingType::Rpl,
                     segments_left: 2,
-                    cmpri: 0,
-                    cmpre: 0,
                     pad: 5,
                     segments: vec![
-                        Ipv6Addr::from_str("2001:db8::3").unwrap(),
                         Ipv6Addr::from_str("2001:db8::2").unwrap(),
+                        Ipv6Addr::from_str("2001:db8::3").unwrap(),
                     ],
                 }),
             )]),
@@ -239,4 +235,44 @@ fn test_rpl_tunnel_pad() {
     // The kernel does not set NLA_F_NESTED on RTA_ENCAP in dumps while an
     // emitted message carries the flag required by the kernel.
     assert_eq!(expected, RouteMessage::parse(&buf).unwrap());
+}
+
+#[test]
+fn test_rpl_srh_default_display_and_invalid_pad() {
+    let mut srh = RplSrh::default();
+    assert_eq!(srh.routing_type, Ipv6RoutingType::Rpl);
+
+    srh.segments_left = 2;
+    srh.segments = vec![
+        Ipv6Addr::from_str("2001:db8::2").unwrap(),
+        Ipv6Addr::from_str("2001:db8::3").unwrap(),
+    ];
+    assert_eq!(
+        RouteRplIpTunnel::Srh(srh.clone()).to_string(),
+        "srh segs 2 [ 2001:db8::2 2001:db8::3 ]"
+    );
+
+    srh.pad = 16;
+    let mut buf = Vec::new();
+    let error = srh.emit(&mut buf).unwrap_err();
+    assert_eq!(error.kind(), EncodeErrorKind::InvalidValue);
+    assert!(buf.is_empty());
+}
+
+#[test]
+fn test_rpl_srh_rejects_compressed_segments() {
+    let mut raw = vec![0u8; 28];
+    raw[..2].copy_from_slice(&28u16.to_ne_bytes());
+    raw[2..4].copy_from_slice(&1u16.to_ne_bytes());
+    raw[5] = 2;
+    raw[6] = 3;
+    let cmpri = if cfg!(target_endian = "little") {
+        1u32 << 4
+    } else {
+        1u32 << 28
+    };
+    raw[8..12].copy_from_slice(&cmpri.to_ne_bytes());
+
+    let error = RplSrh::parse(&NlaBuffer::new(&raw).unwrap()).unwrap_err();
+    assert!(error.to_string().contains("Compressed RPL segment"));
 }

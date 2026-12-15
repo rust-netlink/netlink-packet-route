@@ -138,7 +138,7 @@ const SEG6_SEGMENT_LEN: usize = 16;
 pub struct Seg6Header {
     // Operation mode
     pub mode: Seg6Mode,
-    // List of segments
+    /// Segment addresses in traversal order, matching `iproute2`.
     pub segments: Vec<Ipv6Addr>,
     // The key ID of the `SR6_TLV_HMAC` TLV appended to the segment routing
     // header, `None` when the header has no HMAC TLV. This matches the `hmac`
