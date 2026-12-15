@@ -55,6 +55,8 @@ link-info = ["link"]
 # attributes: SR-IOV virtual functions.
 link-sriov = ["link"]
 # `RTM_*NEIGH`: neighbour (ARP/NDISC) entries, like `ip neighbour`.
+# Enables `route` because the public API reuses `RouteType` and
+# `RouteProtocol`.
 neighbour = ["route"]
 # `RTM_*NEIGHTBL`: neighbour tables, like `ip ntable`.
 neighbour-table = []
@@ -65,8 +67,11 @@ prefix = []
 # `RTM_*ROUTE`: routes, like `ip route`.
 route = []
 # `RTM_*RULE`: routing policy rules, like `ip rule`.
+# Enables `route` because the public API reuses `RouteRealm`.
 rule = ["route"]
 # `RTM_*STATS`: extended interface statistics, like `ip -s link`.
+# Enables `link` because the public API reuses `Stats64` and
+# `BridgeVlanInfoFlags`.
 stats = ["link"]
 # `RTM_*QDISC`, `RTM_*TCLASS`, `RTM_*TFILTER`, `RTM_*ACTION` and
 # `RTM_*CHAIN`: traffic control, like `tc`.
