@@ -174,6 +174,7 @@ pub struct Seg6LocalSrh {
     pub first_segment: u8,
     pub flags: Seg6LocalSrhFlags,
     pub tag: u16,
+    /// Segment addresses in traversal order, matching `iproute2`.
     pub segments: Vec<Ipv6Addr>,
 }
 
@@ -181,7 +182,7 @@ impl Default for Seg6LocalSrh {
     fn default() -> Self {
         Self {
             next_header: 0,
-            routing_type: Ipv6RoutingType::default(),
+            routing_type: Ipv6RoutingType::SegmentRouting,
             segments_left: 0,
             first_segment: 0,
             flags: Seg6LocalSrhFlags::empty(),
@@ -208,7 +209,7 @@ impl Nla for Seg6LocalSrh {
         out.push(self.first_segment);
         out.push(self.flags.bits());
         append_u16_be(out, self.tag);
-        for segment in &self.segments {
+        for segment in self.segments.iter().rev() {
             append_bytes(out, &segment.octets());
         }
         Ok(())
@@ -247,6 +248,7 @@ impl<'a> Parseable<NlaBuffer<'a>> for Seg6LocalSrh {
             )?);
             offset += SEG6_LOCAL_SEGMENT_LEN;
         }
+        segments.reverse();
         Ok(Self {
             next_header: payload[0],
             routing_type: payload[2].into(),
@@ -289,7 +291,6 @@ impl std::fmt::Display for RouteSeg6LocalTunnel {
                 srh.first_segment + 1,
                 srh.segments
                     .iter()
-                    .rev()
                     .map(|s| s.to_string())
                     .collect::<Vec<String>>()
                     .join(" ")

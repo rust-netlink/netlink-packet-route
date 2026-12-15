@@ -3,7 +3,7 @@ use std::{fmt::Debug, net::Ipv6Addr};
 
 use netlink_packet_core::{
     append_bytes, append_u32, parse_u32, DecodeError, DefaultNla, EmitWriter,
-    EncodeError, ErrorContext, Nla, NlaBuffer, Parseable,
+    EncodeError, EncodeErrorKind, ErrorContext, Nla, NlaBuffer, Parseable,
 };
 
 use crate::{ip::parse_ipv6_addr, route::Ipv6RoutingType};
@@ -16,19 +16,29 @@ const RPL_SEGMENT_LEN: usize = 16;
 
 /// The RPL segment routing header of `RPL_IPTUNNEL_SRH` attribute.
 ///
-/// The `cmpri` and `cmpre` fields describe compressed segments which is not
-/// supported by this crate, therefore parsing fails when they are not zero.
-#[derive(Debug, PartialEq, Eq, Clone, Default)]
+/// Compressed segments are not supported by this crate, therefore parsing
+/// fails when either compression field is nonzero.
+#[derive(Debug, PartialEq, Eq, Clone)]
 #[non_exhaustive]
 pub struct RplSrh {
     pub next_header: u8,
     pub routing_type: Ipv6RoutingType,
     pub segments_left: u8,
-    pub cmpri: u8,
-    pub cmpre: u8,
     pub pad: u8,
-    /// Segment addresses in wire order.
+    /// Segment addresses in traversal order, matching `iproute2`.
     pub segments: Vec<Ipv6Addr>,
+}
+
+impl Default for RplSrh {
+    fn default() -> Self {
+        Self {
+            next_header: 0,
+            routing_type: Ipv6RoutingType::Rpl,
+            segments_left: 0,
+            pad: 0,
+            segments: Vec::new(),
+        }
+    }
 }
 
 impl RplSrh {
@@ -43,25 +53,30 @@ impl RplSrh {
         // little endian: cmpre:4, cmpri:4, reserved:4, pad:4
         // big endian:    cmpri:4, cmpre:4, pad:4, reserved:20
         if cfg!(target_endian = "little") {
-            u32::from(self.cmpre & 0x0f)
-                | (u32::from(self.cmpri & 0x0f) << 4)
-                | (u32::from(self.pad & 0x0f) << 12)
+            u32::from(self.pad) << 12
         } else {
-            (u32::from(self.cmpri & 0x0f) << 28)
-                | (u32::from(self.cmpre & 0x0f) << 24)
-                | (u32::from(self.pad & 0x0f) << 20)
+            u32::from(self.pad) << 20
         }
     }
 }
 
 impl Nla for RplSrh {
     fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
+        if self.pad > 0x0f {
+            return Err(EncodeError::new(
+                EncodeErrorKind::InvalidValue,
+                format!(
+                    "RPL padding {} exceeds the 4-bit maximum 15",
+                    self.pad
+                ),
+            ));
+        }
         out.push(self.next_header);
         out.push(self.hdr_len());
         out.push(self.routing_type.into());
         out.push(self.segments_left);
         append_u32(out, self.cmpr_fields());
-        for segment in &self.segments {
+        for segment in self.segments.iter().rev() {
             append_bytes(out, &segment.octets());
         }
         Ok(())
@@ -117,12 +132,11 @@ impl<'a> Parseable<NlaBuffer<'a>> for RplSrh {
             )?);
             offset += RPL_SEGMENT_LEN;
         }
+        segments.reverse();
         Ok(Self {
             next_header: payload[0],
             routing_type: payload[2].into(),
             segments_left: payload[3],
-            cmpri,
-            cmpre,
             pad,
             segments,
         })
@@ -150,7 +164,6 @@ impl std::fmt::Display for RouteRplIpTunnel {
                 srh.segments_left,
                 srh.segments
                     .iter()
-                    .rev()
                     .map(|s| s.to_string())
                     .collect::<Vec<String>>()
                     .join(" ")
