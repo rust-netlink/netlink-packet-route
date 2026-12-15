@@ -172,11 +172,11 @@ pub enum InfoVxlan {
     ///
     /// The kernel nla_policy defines this as `NLA_FLAG`, so the attribute
     /// must have an empty payload.
-    TtlInheritFlag,
+    TtlInheritRequest,
     /// Kernel dumps this attribute as a `u8` (even when disabled, value 0).
     ///
     /// Use this variant when **parsing dump/get** messages.
-    TtlInherit(bool),
+    TtlInheritInfo(bool),
     Df(VxlanDf),
     VniFilter(bool),
     LocalBypass(bool),
@@ -203,8 +203,8 @@ impl Nla for InfoVxlan {
             Self::Gbp
             | Self::Gpe
             | Self::RemCsumNoPartial
-            | Self::TtlInheritFlag => (),
-            Self::TtlInherit(value) => out.push(u8::from(*value)),
+            | Self::TtlInheritRequest => (),
+            Self::TtlInheritInfo(value) => out.push(u8::from(*value)),
             Self::Tos(value) | Self::Ttl(value) => out.push(*value),
             Self::Df(value) => out.push(u8::from(*value)),
             Self::VniFilter(value)
@@ -267,7 +267,7 @@ impl Nla for InfoVxlan {
             Self::Gbp => IFLA_VXLAN_GBP,
             Self::Gpe => IFLA_VXLAN_GPE,
             Self::RemCsumNoPartial => IFLA_VXLAN_REMCSUM_NOPARTIAL,
-            Self::TtlInheritFlag | Self::TtlInherit(_) => {
+            Self::TtlInheritRequest | Self::TtlInheritInfo(_) => {
                 IFLA_VXLAN_TTL_INHERIT
             }
             Self::Df(_) => IFLA_VXLAN_DF,
@@ -427,9 +427,9 @@ impl<'a> Parseable<NlaBuffer<'a>> for InfoVxlan {
             IFLA_VXLAN_REMCSUM_NOPARTIAL => Self::RemCsumNoPartial,
             IFLA_VXLAN_TTL_INHERIT => {
                 if payload.is_empty() {
-                    Self::TtlInheritFlag
+                    Self::TtlInheritRequest
                 } else {
-                    Self::TtlInherit(
+                    Self::TtlInheritInfo(
                         parse_u8(payload)
                             .context("invalid IFLA_VXLAN_TTL_INHERIT value")?
                             > 0,

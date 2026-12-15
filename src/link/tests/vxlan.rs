@@ -4,7 +4,7 @@ use std::{
     str::FromStr,
 };
 
-use netlink_packet_core::{Emitable, NlaBuffer, Parseable};
+use netlink_packet_core::{DefaultNla, Emitable, Nla, NlaBuffer, Parseable};
 
 use crate::{
     link::{
@@ -26,8 +26,20 @@ fn test_parsing_link_vxlan_ttl_inherit() {
 
     assert_eq!(
         InfoVxlan::parse(&NlaBuffer::new(&raw).unwrap()).unwrap(),
-        InfoVxlan::TtlInherit(true)
+        InfoVxlan::TtlInheritInfo(true)
     );
+}
+
+#[test]
+fn test_vxlan_ttl_inherit_request_round_trip() {
+    let mut raw = Vec::new();
+    DefaultNla::new(0x1c, Vec::new()).emit(&mut raw).unwrap();
+    let parsed = InfoVxlan::parse(&NlaBuffer::new(&raw).unwrap()).unwrap();
+    assert_eq!(parsed, InfoVxlan::TtlInheritRequest);
+
+    let mut emitted = Vec::new();
+    parsed.emit(&mut emitted).unwrap();
+    assert_eq!(emitted, raw);
 }
 
 #[cfg(not(target_endian = "big"))]
@@ -186,7 +198,7 @@ fn test_parsing_link_vxlan() {
                     InfoVxlan::Link(20),
                     InfoVxlan::Local(Ipv4Addr::from_str("1.1.1.1").unwrap()),
                     InfoVxlan::Ttl(0),
-                    InfoVxlan::TtlInherit(false),
+                    InfoVxlan::TtlInheritInfo(false),
                     InfoVxlan::Tos(0),
                     InfoVxlan::Df(VxlanDf::Unset),
                     InfoVxlan::Label(0),
@@ -431,7 +443,7 @@ fn test_parsing_link_vxlan_ipv6() {
                     InfoVxlan::Link(2),
                     InfoVxlan::Local6(Ipv6Addr::from_str("fd01::2").unwrap()),
                     InfoVxlan::Ttl(0),
-                    InfoVxlan::TtlInherit(false),
+                    InfoVxlan::TtlInheritInfo(false),
                     InfoVxlan::Tos(0),
                     InfoVxlan::Df(VxlanDf::Unset),
                     InfoVxlan::Label(0),
@@ -567,7 +579,7 @@ fn test_parsing_link_vxlan_label() {
                 InfoVxlan::Group6(Ipv6Addr::from_str("fc00::2").unwrap()),
                 InfoVxlan::Local6(Ipv6Addr::from_str("fc00::1").unwrap()),
                 InfoVxlan::Ttl(0),
-                InfoVxlan::TtlInherit(false),
+                InfoVxlan::TtlInheritInfo(false),
                 InfoVxlan::Tos(0),
                 InfoVxlan::Df(VxlanDf::Unset),
                 InfoVxlan::Label(12345),
