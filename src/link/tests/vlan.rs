@@ -3,9 +3,9 @@ use netlink_packet_core::{Emitable, Parseable};
 
 use crate::{
     link::{
-        link_flag::LinkFlags, InfoData, InfoKind, InfoVlan, LinkAttribute,
-        LinkHeader, LinkInfo, LinkLayerType, LinkMessage, VlanFlags,
-        VlanProtocol, VlanQosMapping,
+        link_flag::LinkFlags, InfoData, InfoKind, InfoVlan, InfoVlanFlags,
+        LinkAttribute, LinkHeader, LinkInfo, LinkLayerType, LinkMessage,
+        VlanFlags, VlanProtocol, VlanQosMapping, VlanQosMappingEntry,
     },
     AddressFamily,
 };
@@ -66,9 +66,16 @@ fn test_parsing_link_vlan() {
             LinkInfo::Data(InfoData::Vlan(vec![
                 InfoVlan::Protocol(VlanProtocol::Ieee8021Q),
                 InfoVlan::Id(101),
-                InfoVlan::Flags((VlanFlags::ReorderHdr, VlanFlags::all())),
-                InfoVlan::IngressQos(vec![VlanQosMapping::Mapping(6, 7)]),
-                InfoVlan::EgressQos(vec![VlanQosMapping::Mapping(4, 5)]),
+                InfoVlan::Flags(InfoVlanFlags::new(
+                    VlanFlags::ReorderHdr,
+                    VlanFlags::all(),
+                )),
+                InfoVlan::IngressQos(vec![VlanQosMapping::Mapping(
+                    VlanQosMappingEntry::new(6, 7),
+                )]),
+                InfoVlan::EgressQos(vec![VlanQosMapping::Mapping(
+                    VlanQosMappingEntry::new(4, 5),
+                )]),
             ])),
         ])],
     };

@@ -11,6 +11,22 @@ use crate::{
     AddressFamily,
 };
 
+/// Unknown address family and raw address bytes from `struct rtvia`.
+#[derive(Debug, PartialEq, Eq, Clone)]
+#[non_exhaustive]
+pub struct RouteViaOther {
+    /// Address family value from `struct rtvia`.
+    pub family: u16,
+    /// Raw address bytes following the address family field.
+    pub address: Vec<u8>,
+}
+
+impl RouteViaOther {
+    pub fn new(family: u16, address: Vec<u8>) -> Self {
+        Self { family, address }
+    }
+}
+
 #[derive(Debug, PartialEq, Eq, Clone)]
 #[non_exhaustive]
 // Kernel representative is `struct rtvia`
@@ -26,7 +42,7 @@ pub enum RouteVia {
         target_os = "android"
     ))]
     Packet(Vec<u8>),
-    Other((u16, Vec<u8>)),
+    Other(RouteViaOther),
 }
 
 const RTVIA_LEN: usize = 2;
@@ -69,7 +85,7 @@ impl RouteVia {
             family if family == u16::from(u8::from(AddressFamily::Packet)) => {
                 Self::Packet(address.to_vec())
             }
-            family => Self::Other((family, address.to_vec())),
+            family => Self::Other(RouteViaOther::new(family, address.to_vec())),
         })
     }
 }
@@ -85,7 +101,7 @@ impl Emitable for RouteVia {
                 target_os = "android"
             ))]
             Self::Packet(_) => u16::from(u8::from(AddressFamily::Packet)),
-            Self::Other((f, _)) => *f,
+            Self::Other(value) => value.family,
         };
         let raw = RouteViaBuffer { address_family };
         append_bytes(out, raw.as_bytes());
@@ -98,7 +114,7 @@ impl Emitable for RouteVia {
                 target_os = "android"
             ))]
             Self::Packet(a) => append_bytes(out, a),
-            Self::Other((_, a)) => append_bytes(out, a),
+            Self::Other(value) => append_bytes(out, &value.address),
         }
         Ok(())
     }

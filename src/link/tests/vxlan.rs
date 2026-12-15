@@ -12,7 +12,7 @@ use crate::{
         AfSpecUnspec, Inet6CacheInfo, Inet6DevConf, Inet6IfaceFlags,
         InetDevConf, InfoData, InfoKind, InfoVxlan, LinkAttribute, LinkHeader,
         LinkInfo, LinkLayerType, LinkMessage, LinkMode, LinkXdp, Map, State,
-        VxlanDf, VxlanLabelPolicy, XdpAttached,
+        VxlanDf, VxlanLabelPolicy, VxlanPortRange, XdpAttached,
     },
     AddressFamily,
 };
@@ -218,7 +218,7 @@ fn test_parsing_link_vxlan() {
                     InfoVxlan::RemCsumTx(false),
                     InfoVxlan::RemCsumRx(false),
                     InfoVxlan::LocalBypass(true),
-                    InfoVxlan::PortRange((0, 0)),
+                    InfoVxlan::PortRange(VxlanPortRange::new(0, 0)),
                     // unlike iproute2, rust-netlink will not convert this
                     // into big-endian u64, user of rust-netlink should
                     // handle it by themselves.
@@ -463,7 +463,7 @@ fn test_parsing_link_vxlan_ipv6() {
                     InfoVxlan::RemCsumTx(false),
                     InfoVxlan::RemCsumRx(false),
                     InfoVxlan::LocalBypass(true),
-                    InfoVxlan::PortRange((0, 0)),
+                    InfoVxlan::PortRange(VxlanPortRange::new(0, 0)),
                 ])),
             ]),
         ],
@@ -599,7 +599,7 @@ fn test_parsing_link_vxlan_label() {
                 InfoVxlan::RemCsumTx(false),
                 InfoVxlan::RemCsumRx(false),
                 InfoVxlan::LocalBypass(true),
-                InfoVxlan::PortRange((0, 0)),
+                InfoVxlan::PortRange(VxlanPortRange::new(0, 0)),
                 InfoVxlan::ReservedBits(0xf7ffffff000000ff),
             ])),
         ])],

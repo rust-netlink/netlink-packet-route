@@ -138,6 +138,22 @@ impl std::fmt::Display for VxlanLabelPolicy {
     }
 }
 
+/// VXLAN source port range carried by `IFLA_VXLAN_PORT_RANGE`.
+#[derive(Debug, PartialEq, Eq, Clone, Copy)]
+#[non_exhaustive]
+pub struct VxlanPortRange {
+    /// Lowest source port.
+    pub low: u16,
+    /// Highest source port.
+    pub high: u16,
+}
+
+impl VxlanPortRange {
+    pub fn new(low: u16, high: u16) -> Self {
+        Self { low, high }
+    }
+}
+
 #[derive(Debug, PartialEq, Eq, Clone)]
 #[non_exhaustive]
 pub enum InfoVxlan {
@@ -153,7 +169,7 @@ pub enum InfoVxlan {
     Learning(bool),
     Ageing(u32),
     Limit(u32),
-    PortRange((u16, u16)),
+    PortRange(VxlanPortRange),
     Proxy(bool),
     Rsc(bool),
     L2Miss(bool),
@@ -229,8 +245,8 @@ impl Nla for InfoVxlan {
             }
             Self::Port(value) => append_u16_be(out, *value),
             Self::PortRange(range) => {
-                append_u16_be(out, range.0);
-                append_u16_be(out, range.1)
+                append_u16_be(out, range.low);
+                append_u16_be(out, range.high);
             }
             Self::ReservedBits(value) => append_u64_be(out, *value),
             Self::Other(nla) => append_bytes(out, nla.value()),
@@ -382,13 +398,13 @@ impl<'a> Parseable<NlaBuffer<'a>> for InfoVxlan {
                     > 0,
             ),
             IFLA_VXLAN_PORT_RANGE => {
-                let err = "invalid IFLA_VXLAN_PORT value";
+                let err = "invalid IFLA_VXLAN_PORT_RANGE value";
                 if payload.len() != 4 {
                     return Err(err.into());
                 }
                 let low = parse_u16_be(&payload[0..2]).context(err)?;
                 let high = parse_u16_be(&payload[2..]).context(err)?;
-                Self::PortRange((low, high))
+                Self::PortRange(VxlanPortRange::new(low, high))
             }
             IFLA_VXLAN_PORT => Self::Port(
                 parse_u16_be(payload)

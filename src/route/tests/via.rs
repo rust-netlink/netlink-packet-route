@@ -9,7 +9,7 @@ use netlink_packet_core::{Emitable, Parseable};
 use crate::{
     route::{
         flags::RouteFlags, RouteAttribute, RouteHeader, RouteMessage,
-        RouteProtocol, RouteScope, RouteType, RouteVia,
+        RouteProtocol, RouteScope, RouteType, RouteVia, RouteViaOther,
     },
     AddressFamily,
 };
@@ -69,7 +69,7 @@ fn test_unknown_route_via_family_round_trip() {
     raw.extend_from_slice(&address);
 
     let parsed = RouteVia::parse(&raw).unwrap();
-    assert_eq!(parsed, RouteVia::Other((family, address)));
+    assert_eq!(parsed, RouteVia::Other(RouteViaOther::new(family, address)));
 
     let mut emitted = Vec::new();
     parsed.emit(&mut emitted).unwrap();
