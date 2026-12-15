@@ -9,9 +9,16 @@ use crate::{
     link::{
         link_flag::LinkFlags, AfSpecBridge, AfSpecInet, AfSpecInet6,
         AfSpecUnspec, BridgeBooleanOptionFlags, BridgeBooleanOptions,
-        BridgeCfm, BridgeCfmCcCcmTx, BridgeCfmCcConfig, BridgeCfmCcRdi,
-        BridgeCfmMepConfig, BridgeCfmMepCreate, BridgeCfmMepStatus, BridgeFlag,
-        BridgeGroupFwdMask, BridgeId, BridgeMode, BridgeMrp, BridgeMrpInfo,
+        BridgeCfm, BridgeCfmCcCcmTx, BridgeCfmCcConfig, BridgeCfmCcPeerMep,
+        BridgeCfmCcPeerStatus, BridgeCfmCcRdi, BridgeCfmCcmInterval,
+        BridgeCfmDomain, BridgeCfmMepConfig, BridgeCfmMepCreate,
+        BridgeCfmMepDirection, BridgeCfmMepStatus, BridgeFlag,
+        BridgeGroupFwdMask, BridgeId, BridgeMode, BridgeMrp, BridgeMrpInRole,
+        BridgeMrpInRoleType, BridgeMrpInState, BridgeMrpInStateType,
+        BridgeMrpInfo, BridgeMrpInstance, BridgeMrpPortRole,
+        BridgeMrpPortRoleType, BridgeMrpPortState, BridgeMrpPortStateType,
+        BridgeMrpRingRole, BridgeMrpRingRoleType, BridgeMrpRingState,
+        BridgeMrpRingStateType, BridgeMrpStartInTest, BridgeMrpStartTest,
         BridgeMstEntry, BridgeMulticastIgmpVersion, BridgeMulticastMldVersion,
         BridgeMulticastRouterType, BridgePortState, BridgeStpMode,
         BridgeStpState, BridgeVlanInfo, BridgeVlanInfoFlags,
@@ -1937,18 +1944,24 @@ fn test_bridge_mst_entry_constructor_round_trip() {
 }
 
 // nlmon capture of the kernel `RTM_NEWLINK` reply (netlink header removed)
-// on Linux 7.2.14, triggered by the `RTN_SETLINK` request created with
-// `IFLA_BRIDGE_CFM` configured on `brcfm0`.
+// on Linux 7.3.8-arch1-1, triggered by `RTM_GETLINK` with
+// `IFLA_EXT_MASK = RTEXT_FILTER_CFM_CONFIG | RTEXT_FILTER_CFM_STATUS` (0x60)
+// on `brcfm0`.
+//
+// The bridge had MEP instance 1 configured with MEP config, CC config,
+// peer MEP 0x124, RDI, and CCM TX info. Unexpected opcode/version/low-level
+// frames and an expired CCM RX timer set all MEP status and peer CCM defect
+// flags.
 //
 // Only the `IFLA_BRIDGE_CFM` attribute from `IFLA_AF_SPEC` is kept.
 #[cfg(not(target_endian = "big"))]
 #[test]
 fn test_parsing_bridge_cfm() {
     let raw = vec![
-        0x20, 0x01, 0x05, 0x80, 0x24, 0x00, 0x09, 0x80, 0x08, 0x00, 0x01, 0x00,
+        0x80, 0x01, 0x05, 0x80, 0x24, 0x00, 0x09, 0x80, 0x08, 0x00, 0x01, 0x00,
         0x01, 0x00, 0x00, 0x00, 0x08, 0x00, 0x02, 0x00, 0x00, 0x00, 0x00, 0x00,
         0x08, 0x00, 0x03, 0x00, 0x00, 0x00, 0x00, 0x00, 0x08, 0x00, 0x04, 0x00,
-        0x10, 0x00, 0x00, 0x00, 0x28, 0x00, 0x0a, 0x80, 0x08, 0x00, 0x01, 0x00,
+        0x0b, 0x00, 0x00, 0x00, 0x28, 0x00, 0x0a, 0x80, 0x08, 0x00, 0x01, 0x00,
         0x01, 0x00, 0x00, 0x00, 0x0a, 0x00, 0x02, 0x00, 0x02, 0x00, 0x00, 0x00,
         0x00, 0x01, 0x00, 0x00, 0x08, 0x00, 0x03, 0x00, 0x02, 0x00, 0x00, 0x00,
         0x08, 0x00, 0x04, 0x00, 0x23, 0x01, 0x00, 0x00, 0x50, 0x00, 0x0b, 0x80,
@@ -1961,14 +1974,22 @@ fn test_parsing_bridge_cfm() {
         0x2c, 0x2d, 0x2e, 0x2f, 0x14, 0x00, 0x0c, 0x80, 0x08, 0x00, 0x01, 0x00,
         0x01, 0x00, 0x00, 0x00, 0x08, 0x00, 0x02, 0x00, 0x01, 0x00, 0x00, 0x00,
         0x48, 0x00, 0x0d, 0x80, 0x08, 0x00, 0x01, 0x00, 0x01, 0x00, 0x00, 0x00,
-        0x0a, 0x00, 0x02, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
-        0x08, 0x00, 0x03, 0x00, 0x00, 0x00, 0x00, 0x00, 0x08, 0x00, 0x04, 0x00,
-        0x00, 0x00, 0x00, 0x00, 0x08, 0x00, 0x05, 0x00, 0x00, 0x00, 0x00, 0x00,
-        0x05, 0x00, 0x06, 0x00, 0x00, 0x00, 0x00, 0x00, 0x08, 0x00, 0x07, 0x00,
-        0x00, 0x00, 0x00, 0x00, 0x05, 0x00, 0x08, 0x00, 0x00, 0x00, 0x00, 0x00,
-        0x24, 0x00, 0x0f, 0x80, 0x08, 0x00, 0x01, 0x00, 0x01, 0x00, 0x00, 0x00,
-        0x08, 0x00, 0x02, 0x00, 0x00, 0x00, 0x00, 0x00, 0x08, 0x00, 0x03, 0x00,
-        0x00, 0x00, 0x00, 0x00, 0x08, 0x00, 0x04, 0x00, 0x00, 0x00, 0x00, 0x00,
+        0x0a, 0x00, 0x02, 0x00, 0x00, 0x11, 0x22, 0x33, 0x44, 0x55, 0x00, 0x00,
+        0x08, 0x00, 0x03, 0x00, 0x01, 0x00, 0x00, 0x00, 0x08, 0x00, 0x04, 0x00,
+        0x00, 0x00, 0x00, 0x00, 0x08, 0x00, 0x05, 0x00, 0x01, 0x00, 0x00, 0x00,
+        0x05, 0x00, 0x06, 0x00, 0x03, 0x00, 0x00, 0x00, 0x08, 0x00, 0x07, 0x00,
+        0x01, 0x00, 0x00, 0x00, 0x05, 0x00, 0x08, 0x00, 0x02, 0x00, 0x00, 0x00,
+        0x14, 0x00, 0x0e, 0x80, 0x08, 0x00, 0x01, 0x00, 0x01, 0x00, 0x00, 0x00,
+        0x08, 0x00, 0x02, 0x00, 0x24, 0x01, 0x00, 0x00, 0x24, 0x00, 0x0f, 0x80,
+        0x08, 0x00, 0x01, 0x00, 0x01, 0x00, 0x00, 0x00, 0x08, 0x00, 0x02, 0x00,
+        0x01, 0x00, 0x00, 0x00, 0x08, 0x00, 0x03, 0x00, 0x01, 0x00, 0x00, 0x00,
+        0x08, 0x00, 0x04, 0x00, 0x01, 0x00, 0x00, 0x00, 0x4c, 0x00, 0x10, 0x80,
+        0x08, 0x00, 0x01, 0x00, 0x01, 0x00, 0x00, 0x00, 0x08, 0x00, 0x02, 0x00,
+        0x24, 0x01, 0x00, 0x00, 0x08, 0x00, 0x03, 0x00, 0x01, 0x00, 0x00, 0x00,
+        0x08, 0x00, 0x04, 0x00, 0x00, 0x00, 0x00, 0x00, 0x05, 0x00, 0x05, 0x00,
+        0x00, 0x00, 0x00, 0x00, 0x05, 0x00, 0x06, 0x00, 0x00, 0x00, 0x00, 0x00,
+        0x08, 0x00, 0x07, 0x00, 0x00, 0x00, 0x00, 0x00, 0x08, 0x00, 0x08, 0x00,
+        0x00, 0x00, 0x00, 0x00, 0x08, 0x00, 0x09, 0x00, 0x00, 0x00, 0x00, 0x00,
     ];
 
     let parsed = AfSpecBridge::parse(&NlaBuffer::new(&raw).unwrap()).unwrap();
@@ -1977,9 +1998,9 @@ fn test_parsing_bridge_cfm() {
         AfSpecBridge::Cfm(vec![
             BridgeCfm::MepCreate(BridgeCfmMepCreate {
                 instance: 1,
-                domain: 0,
-                direction: 0,
-                ifindex: 16,
+                domain: BridgeCfmDomain::Port,
+                direction: BridgeCfmMepDirection::Down,
+                ifindex: 11,
             }),
             BridgeCfm::MepConfig(BridgeCfmMepConfig {
                 instance: 1,
@@ -1989,29 +2010,44 @@ fn test_parsing_bridge_cfm() {
             }),
             BridgeCfm::CcConfig(BridgeCfmCcConfig {
                 instance: 1,
-                enable: 1,
-                exp_interval: 4,
+                enable: true,
+                exp_interval: BridgeCfmCcmInterval::Sec1,
                 exp_maid: core::array::from_fn(|i| i as u8),
             }),
             BridgeCfm::CcRdi(BridgeCfmCcRdi {
                 instance: 1,
-                rdi: 1,
+                rdi: true,
             }),
             BridgeCfm::CcCcmTx(BridgeCfmCcCcmTx {
                 instance: 1,
-                dmac: [0; 6],
-                seq_no_update: 0,
+                dmac: [0x00, 0x11, 0x22, 0x33, 0x44, 0x55],
+                seq_no_update: true,
                 period: 0,
-                if_tlv: 0,
-                if_tlv_value: 0,
-                port_tlv: 0,
-                port_tlv_value: 0,
+                if_tlv: true,
+                if_tlv_value: 3,
+                port_tlv: true,
+                port_tlv_value: 2,
+            }),
+            BridgeCfm::CcPeerMep(BridgeCfmCcPeerMep {
+                instance: 1,
+                mepid: 0x124,
             }),
             BridgeCfm::MepStatus(BridgeCfmMepStatus {
                 instance: 1,
-                opcode_unexp_seen: 0,
-                version_unexp_seen: 0,
-                rx_level_low_seen: 0,
+                opcode_unexp_seen: true,
+                version_unexp_seen: true,
+                rx_level_low_seen: true,
+            }),
+            BridgeCfm::CcPeerStatus(BridgeCfmCcPeerStatus {
+                instance: 1,
+                peer_mepid: 0x124,
+                ccm_defect: true,
+                rdi: false,
+                port_tlv_value: 0,
+                if_tlv_value: 0,
+                seen: false,
+                tlv_seen: false,
+                seq_unexp_seen: false,
             }),
         ])
     );
@@ -2019,6 +2055,99 @@ fn test_parsing_bridge_cfm() {
     let mut buf = Vec::new();
     parsed.emit(&mut buf).unwrap();
     assert_eq!(buf, raw);
+}
+
+#[test]
+fn test_bridge_cfm_value_enums() {
+    assert_eq!(BridgeCfmDomain::Port.to_string(), "port");
+    assert_eq!(BridgeCfmDomain::Vlan.to_string(), "vlan");
+    assert_eq!(BridgeCfmDomain::Other(9).to_string(), "9");
+    assert_eq!(u32::from(BridgeCfmDomain::Port), 0);
+    assert_eq!(u32::from(BridgeCfmDomain::Vlan), 1);
+    assert_eq!(u32::from(BridgeCfmDomain::Other(9)), 9);
+    assert_eq!(BridgeCfmDomain::from(0), BridgeCfmDomain::Port);
+    assert_eq!(BridgeCfmDomain::from(1), BridgeCfmDomain::Vlan);
+    assert_eq!(BridgeCfmDomain::from(9), BridgeCfmDomain::Other(9));
+
+    assert_eq!(BridgeCfmMepDirection::Down.to_string(), "down");
+    assert_eq!(BridgeCfmMepDirection::Up.to_string(), "up");
+    assert_eq!(BridgeCfmMepDirection::Other(9).to_string(), "9");
+    assert_eq!(u32::from(BridgeCfmMepDirection::Down), 0);
+    assert_eq!(u32::from(BridgeCfmMepDirection::Up), 1);
+    assert_eq!(BridgeCfmMepDirection::from(1), BridgeCfmMepDirection::Up);
+
+    assert_eq!(BridgeCfmCcmInterval::None.to_string(), "none");
+    assert_eq!(BridgeCfmCcmInterval::Ms3_3.to_string(), "3.3ms");
+    assert_eq!(BridgeCfmCcmInterval::Ms10.to_string(), "10ms");
+    assert_eq!(BridgeCfmCcmInterval::Ms100.to_string(), "100ms");
+    assert_eq!(BridgeCfmCcmInterval::Sec1.to_string(), "1s");
+    assert_eq!(BridgeCfmCcmInterval::Sec10.to_string(), "10s");
+    assert_eq!(BridgeCfmCcmInterval::Min1.to_string(), "1min");
+    assert_eq!(BridgeCfmCcmInterval::Min10.to_string(), "10min");
+    assert_eq!(BridgeCfmCcmInterval::Other(8).to_string(), "8");
+    assert_eq!(u32::from(BridgeCfmCcmInterval::None), 0);
+    assert_eq!(u32::from(BridgeCfmCcmInterval::Ms3_3), 1);
+    assert_eq!(u32::from(BridgeCfmCcmInterval::Min10), 7);
+    assert_eq!(BridgeCfmCcmInterval::from(7), BridgeCfmCcmInterval::Min10);
+    assert_eq!(
+        BridgeCfmCcmInterval::from(8),
+        BridgeCfmCcmInterval::Other(8)
+    );
+}
+
+#[test]
+fn test_bridge_cfm_unknown_values_and_bool_round_trip() {
+    let values = vec![
+        BridgeCfm::MepCreate(BridgeCfmMepCreate {
+            instance: 1,
+            domain: BridgeCfmDomain::Other(9),
+            direction: BridgeCfmMepDirection::Other(8),
+            ifindex: 2,
+        }),
+        BridgeCfm::CcConfig(BridgeCfmCcConfig {
+            instance: 1,
+            enable: true,
+            exp_interval: BridgeCfmCcmInterval::Other(99),
+            exp_maid: [0; 48],
+        }),
+        BridgeCfm::CcRdi(BridgeCfmCcRdi {
+            instance: 1,
+            rdi: true,
+        }),
+        BridgeCfm::CcCcmTx(BridgeCfmCcCcmTx {
+            instance: 1,
+            dmac: [1; 6],
+            seq_no_update: true,
+            period: 10,
+            if_tlv: true,
+            if_tlv_value: 5,
+            port_tlv: false,
+            port_tlv_value: 6,
+        }),
+        BridgeCfm::MepStatus(BridgeCfmMepStatus {
+            instance: 1,
+            opcode_unexp_seen: true,
+            version_unexp_seen: false,
+            rx_level_low_seen: true,
+        }),
+        BridgeCfm::CcPeerStatus(BridgeCfmCcPeerStatus {
+            instance: 1,
+            peer_mepid: 2,
+            ccm_defect: true,
+            rdi: true,
+            port_tlv_value: 1,
+            if_tlv_value: 2,
+            seen: true,
+            tlv_seen: true,
+            seq_unexp_seen: true,
+        }),
+    ];
+    for value in values {
+        let mut raw = Vec::new();
+        value.emit(&mut raw).unwrap();
+        let parsed = BridgeCfm::parse(&NlaBuffer::new(&raw).unwrap()).unwrap();
+        assert_eq!(parsed, value);
+    }
 }
 
 // Synthetic kernel-shaped `IFLA_BRIDGE_MRP` + `IFLA_BRIDGE_MRP_INFO`
@@ -2049,13 +2178,13 @@ fn test_parsing_bridge_mrp() {
             s_ifindex: Some(10),
             i_ifindex: None,
             prio: 0,
-            ring_state: 1,
-            ring_role: 1,
+            ring_state: BridgeMrpRingStateType::Closed,
+            ring_role: BridgeMrpRingRoleType::Mrc,
             test_interval: 0,
             test_max_miss: 0,
-            test_monitor: 0,
-            in_state: 0,
-            in_role: 0,
+            test_monitor: false,
+            in_state: BridgeMrpInStateType::Open,
+            in_role: BridgeMrpInRoleType::Disabled,
             in_test_interval: 0,
             in_test_max_miss: 0,
         })])
@@ -2064,6 +2193,138 @@ fn test_parsing_bridge_mrp() {
     let mut buf = Vec::new();
     parsed.emit(&mut buf).unwrap();
     assert_eq!(buf, raw);
+}
+
+#[test]
+fn test_bridge_mrp_value_enums() {
+    assert_eq!(BridgeMrpRingRoleType::Disabled.to_string(), "disabled");
+    assert_eq!(BridgeMrpRingRoleType::Mrc.to_string(), "mrc");
+    assert_eq!(BridgeMrpRingRoleType::Mrm.to_string(), "mrm");
+    assert_eq!(BridgeMrpRingRoleType::Mra.to_string(), "mra");
+    assert_eq!(BridgeMrpRingRoleType::Other(9).to_string(), "9");
+    assert_eq!(u32::from(BridgeMrpRingRoleType::Mra), 3);
+    assert_eq!(
+        BridgeMrpRingRoleType::from(9),
+        BridgeMrpRingRoleType::Other(9)
+    );
+
+    assert_eq!(BridgeMrpInRoleType::Disabled.to_string(), "disabled");
+    assert_eq!(BridgeMrpInRoleType::Mic.to_string(), "mic");
+    assert_eq!(BridgeMrpInRoleType::Mim.to_string(), "mim");
+    assert_eq!(u32::from(BridgeMrpInRoleType::Mim), 2);
+    assert_eq!(BridgeMrpInRoleType::from(9), BridgeMrpInRoleType::Other(9));
+
+    assert_eq!(BridgeMrpRingStateType::Open.to_string(), "open");
+    assert_eq!(BridgeMrpRingStateType::Closed.to_string(), "closed");
+    assert_eq!(u32::from(BridgeMrpRingStateType::Closed), 1);
+    assert_eq!(
+        BridgeMrpRingStateType::from(9),
+        BridgeMrpRingStateType::Other(9)
+    );
+
+    assert_eq!(BridgeMrpInStateType::Open.to_string(), "open");
+    assert_eq!(BridgeMrpInStateType::Closed.to_string(), "closed");
+    assert_eq!(u32::from(BridgeMrpInStateType::Closed), 1);
+    assert_eq!(
+        BridgeMrpInStateType::from(9),
+        BridgeMrpInStateType::Other(9)
+    );
+
+    assert_eq!(BridgeMrpPortStateType::Disabled.to_string(), "disabled");
+    assert_eq!(BridgeMrpPortStateType::Blocked.to_string(), "blocked");
+    assert_eq!(BridgeMrpPortStateType::Forwarding.to_string(), "forwarding");
+    assert_eq!(
+        BridgeMrpPortStateType::NotConnected.to_string(),
+        "not_connected"
+    );
+    assert_eq!(u32::from(BridgeMrpPortStateType::NotConnected), 3);
+    assert_eq!(
+        BridgeMrpPortStateType::from(9),
+        BridgeMrpPortStateType::Other(9)
+    );
+
+    assert_eq!(BridgeMrpPortRoleType::Primary.to_string(), "primary");
+    assert_eq!(BridgeMrpPortRoleType::Secondary.to_string(), "secondary");
+    assert_eq!(BridgeMrpPortRoleType::Inter.to_string(), "inter");
+    assert_eq!(u32::from(BridgeMrpPortRoleType::Inter), 2);
+    assert_eq!(
+        BridgeMrpPortRoleType::from(9),
+        BridgeMrpPortRoleType::Other(9)
+    );
+}
+
+#[test]
+fn test_bridge_mrp_attributes_round_trip() {
+    let values = vec![
+        BridgeMrp::Instance(BridgeMrpInstance {
+            ring_id: 1,
+            p_ifindex: 2,
+            s_ifindex: 3,
+            prio: 0x8000,
+        }),
+        BridgeMrp::PortState(BridgeMrpPortState {
+            state: BridgeMrpPortStateType::NotConnected,
+        }),
+        BridgeMrp::PortState(BridgeMrpPortState {
+            state: BridgeMrpPortStateType::Other(99),
+        }),
+        BridgeMrp::PortRole(BridgeMrpPortRole {
+            role: BridgeMrpPortRoleType::Inter,
+        }),
+        BridgeMrp::RingState(BridgeMrpRingState {
+            ring_id: 1,
+            ring_state: BridgeMrpRingStateType::Closed,
+        }),
+        BridgeMrp::RingRole(BridgeMrpRingRole {
+            ring_id: 1,
+            ring_role: BridgeMrpRingRoleType::Mra,
+        }),
+        BridgeMrp::StartTest(BridgeMrpStartTest {
+            ring_id: 1,
+            interval: 2,
+            max_miss: 3,
+            period: 4,
+            monitor: true,
+        }),
+        BridgeMrp::Info(BridgeMrpInfo {
+            ring_id: 1,
+            p_ifindex: Some(2),
+            s_ifindex: Some(3),
+            i_ifindex: Some(4),
+            prio: 0x8000,
+            ring_state: BridgeMrpRingStateType::Closed,
+            ring_role: BridgeMrpRingRoleType::Mrm,
+            test_interval: 2,
+            test_max_miss: 3,
+            test_monitor: true,
+            in_state: BridgeMrpInStateType::Closed,
+            in_role: BridgeMrpInRoleType::Mim,
+            in_test_interval: 4,
+            in_test_max_miss: 5,
+        }),
+        BridgeMrp::InRole(BridgeMrpInRole {
+            ring_id: 1,
+            in_role: BridgeMrpInRoleType::Mic,
+            i_ifindex: 2,
+            in_id: 3,
+        }),
+        BridgeMrp::InState(BridgeMrpInState {
+            in_state: BridgeMrpInStateType::Closed,
+            in_id: 4,
+        }),
+        BridgeMrp::StartInTest(BridgeMrpStartInTest {
+            interval: 1,
+            max_miss: 2,
+            period: 3,
+            in_id: 4,
+        }),
+    ];
+    for value in values {
+        let mut raw = Vec::new();
+        value.emit(&mut raw).unwrap();
+        let parsed = BridgeMrp::parse(&NlaBuffer::new(&raw).unwrap()).unwrap();
+        assert_eq!(parsed, value);
+    }
 }
 
 #[test]

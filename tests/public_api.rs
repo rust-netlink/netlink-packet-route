@@ -8,8 +8,11 @@ use netlink_packet_route::{
     },
     link::{
         BridgeCfmCcCcmTx, BridgeCfmCcConfig, BridgeCfmCcPeerMep,
-        BridgeCfmCcPeerStatus, BridgeCfmCcRdi, BridgeCfmMepConfig,
-        BridgeCfmMepCreate, BridgeCfmMepStatus, BridgeMstEntry,
+        BridgeCfmCcPeerStatus, BridgeCfmCcRdi, BridgeCfmCcmInterval,
+        BridgeCfmDomain, BridgeCfmMepConfig, BridgeCfmMepCreate,
+        BridgeCfmMepDirection, BridgeCfmMepStatus, BridgeMrpInRoleType,
+        BridgeMrpInStateType, BridgeMrpPortRoleType, BridgeMrpPortStateType,
+        BridgeMrpRingRoleType, BridgeMrpRingStateType, BridgeMstEntry,
         BridgePortState, BridgeVlanInfoFlags, ErSpanDir, GreIoFlags,
         In6AddrGenMode, Inet6CacheInfo, Inet6IfaceFlags, InfoBareUdp,
         InfoBridge, InfoBridgePort, InfoGre, InfoGre6, InfoGtp, InfoIpTunnel,
@@ -72,6 +75,18 @@ fn public_values_are_constructible() {
     let _: BridgeCfmMepStatus = Default::default();
     let _: BridgeCfmCcPeerStatus = Default::default();
     let _ = BridgeMstEntry::new(0, BridgePortState::Disabled);
+    let mut mep = BridgeCfmMepCreate::default();
+    mep.domain = BridgeCfmDomain::Port;
+    mep.direction = BridgeCfmMepDirection::Down;
+    let mut cc = BridgeCfmCcConfig::default();
+    cc.enable = true;
+    cc.exp_interval = BridgeCfmCcmInterval::Sec1;
+    let _ = BridgeMrpPortStateType::NotConnected;
+    let _ = BridgeMrpPortRoleType::Inter;
+    let _ = BridgeMrpRingStateType::Closed;
+    let _ = BridgeMrpRingRoleType::Mra;
+    let _ = BridgeMrpInStateType::Closed;
+    let _ = BridgeMrpInRoleType::Mim;
 
     let _: TcActionMirror = Default::default();
     let _: TcActionNat = Default::default();
