@@ -71,6 +71,9 @@ stats = ["link"]
 # `RTM_*QDISC`, `RTM_*TCLASS`, `RTM_*TFILTER`, `RTM_*ACTION` and
 # `RTM_*CHAIN`: traffic control, like `tc`.
 tc = []
+# Use the IPv6 statistics wire layout from kernels older than 6.15.
+# This feature is opt-in and is not part of `default` or `all`.
+"pre-6.15" = []
 
 [[example]]
 name = "dump_neighbours"
