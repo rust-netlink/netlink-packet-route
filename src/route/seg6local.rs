@@ -28,6 +28,25 @@ const SEG6_LOCAL_VRFTABLE: u16 = 9;
 const SEG6_LOCAL_SRH_FIXED_LEN: usize = 8;
 const SEG6_LOCAL_SEGMENT_LEN: usize = 16;
 
+const SR6_FLAG1_PROTECTED: u8 = 1 << 6;
+const SR6_FLAG1_OAM: u8 = 1 << 5;
+const SR6_FLAG1_ALERT: u8 = 1 << 4;
+const SR6_FLAG1_HMAC: u8 = 1 << 3;
+
+bitflags! {
+    /// `SR6_FLAG1_*` flags of the segment routing header carried by
+    /// `SEG6_LOCAL_SRH`.
+    #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+    #[non_exhaustive]
+    pub struct Seg6LocalSrhFlags: u8 {
+        const Protected = SR6_FLAG1_PROTECTED;
+        const Oam = SR6_FLAG1_OAM;
+        const Alert = SR6_FLAG1_ALERT;
+        const Hmac = SR6_FLAG1_HMAC;
+        const _ = !0;
+    }
+}
+
 const SEG6_LOCAL_ACTION_END: u32 = 1;
 const SEG6_LOCAL_ACTION_END_X: u32 = 2;
 const SEG6_LOCAL_ACTION_END_T: u32 = 3;
@@ -146,16 +165,30 @@ impl std::fmt::Display for Seg6LocalAction {
 }
 
 /// The segment routing header of `SEG6_LOCAL_SRH` attribute.
-#[derive(Debug, PartialEq, Eq, Clone, Default)]
+#[derive(Debug, PartialEq, Eq, Clone)]
 #[non_exhaustive]
 pub struct Seg6LocalSrh {
     pub next_header: u8,
     pub routing_type: Ipv6RoutingType,
     pub segments_left: u8,
     pub first_segment: u8,
-    pub flags: u8,
+    pub flags: Seg6LocalSrhFlags,
     pub tag: u16,
     pub segments: Vec<Ipv6Addr>,
+}
+
+impl Default for Seg6LocalSrh {
+    fn default() -> Self {
+        Self {
+            next_header: 0,
+            routing_type: Ipv6RoutingType::default(),
+            segments_left: 0,
+            first_segment: 0,
+            flags: Seg6LocalSrhFlags::empty(),
+            tag: 0,
+            segments: Vec::new(),
+        }
+    }
 }
 
 impl Seg6LocalSrh {
@@ -173,7 +206,7 @@ impl Nla for Seg6LocalSrh {
         out.push(self.routing_type.into());
         out.push(self.segments_left);
         out.push(self.first_segment);
-        out.push(self.flags);
+        out.push(self.flags.bits());
         append_u16_be(out, self.tag);
         for segment in &self.segments {
             append_bytes(out, &segment.octets());
@@ -219,7 +252,7 @@ impl<'a> Parseable<NlaBuffer<'a>> for Seg6LocalSrh {
             routing_type: payload[2].into(),
             segments_left: payload[3],
             first_segment: payload[4],
-            flags: payload[5],
+            flags: Seg6LocalSrhFlags::from_bits_retain(payload[5]),
             tag: parse_u16_be(&payload[6..8])
                 .context("Invalid SEG6_LOCAL_SRH tag")?,
             segments,

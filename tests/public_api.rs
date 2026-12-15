@@ -33,7 +33,7 @@ use netlink_packet_route::{
         RouteAttribute, RouteCacheInfo, RouteErSpanOpt, RouteFlags,
         RouteIp6Tunnel, RouteLwEncapType, RouteLwTunnelOpt, RouteMetric,
         RouteMetricFeatures, RouteMetricLock, RouteMfcStats, RouteNextHopFlags,
-        RouteProtocol,
+        RouteProtocol, Seg6LocalSrhFlags,
     },
     rule::{RuleAction, RuleAttribute},
     stats::{Bond3AdStats, StatsGetFilter},
@@ -143,6 +143,7 @@ fn corrected_api_names_and_types_are_public() {
     let _ = RouteMetric::Features(RouteMetricFeatures::Ecn);
     let _ = RouteMetric::Lock(RouteMetricLock::RtoMin);
     let _ = RouteMetricLock::Mtu | RouteMetricLock::Cwnd;
+    let _ = Seg6LocalSrhFlags::Hmac | Seg6LocalSrhFlags::Protected;
     let _ = InfoIpTunnel::Ipv4Flags(IpTunnelFlags::Key);
     let _ = InfoIpTunnel::PmtuDisc(true);
     let _ = InfoBridge::TopologyChange(true);

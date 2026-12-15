@@ -4,11 +4,14 @@ use std::{
     str::FromStr,
 };
 
-use netlink_packet_core::{Emitable, Parseable};
+use netlink_packet_core::{Emitable, Nla, NlaBuffer, Parseable};
 
 use crate::{
     route::{
-        seg6local::{RouteSeg6LocalTunnel, Seg6LocalAction, Seg6LocalSrh},
+        seg6local::{
+            RouteSeg6LocalTunnel, Seg6LocalAction, Seg6LocalSrh,
+            Seg6LocalSrhFlags,
+        },
         Ipv6RoutingType, RouteAttribute, RouteCacheInfo, RouteFlags,
         RouteHeader, RouteLwEncapType, RouteLwTunnelEncap, RouteMessage,
         RoutePreference, RouteProtocol, RouteScope, RouteType,
@@ -146,7 +149,7 @@ fn test_seg6local_end_b6_encaps() {
                         routing_type: Ipv6RoutingType::SegmentRouting,
                         segments_left: 1,
                         first_segment: 1,
-                        flags: 0,
+                        flags: Seg6LocalSrhFlags::empty(),
                         tag: 0,
                         segments: vec![
                             Ipv6Addr::from_str("2001:db8::3").unwrap(),
@@ -467,7 +470,7 @@ fn test_seg6local_end_b6() {
                         routing_type: Ipv6RoutingType::SegmentRouting,
                         segments_left: 2,
                         first_segment: 2,
-                        flags: 0,
+                        flags: Seg6LocalSrhFlags::empty(),
                         tag: 0,
                         segments: vec![
                             // Without encapsulation, the segment list must
@@ -726,4 +729,38 @@ fn test_seg6local_end_dt46() {
 
     // See `test_seg6local_end` for the `NLA_F_NESTED` flag difference.
     assert_eq!(expected, RouteMessage::parse(&buf).unwrap());
+}
+
+#[test]
+fn test_seg6local_srh_flags() {
+    assert_eq!(Seg6LocalSrhFlags::Hmac.bits(), 1 << 3);
+    assert_eq!(Seg6LocalSrhFlags::Alert.bits(), 1 << 4);
+    assert_eq!(Seg6LocalSrhFlags::Oam.bits(), 1 << 5);
+    assert_eq!(Seg6LocalSrhFlags::Protected.bits(), 1 << 6);
+    assert_eq!(Seg6LocalSrhFlags::empty().bits(), 0);
+
+    let flags = Seg6LocalSrhFlags::Hmac
+        | Seg6LocalSrhFlags::Oam
+        | Seg6LocalSrhFlags::from_bits_retain(0x80);
+    assert_eq!(flags.bits(), 0xa8);
+    assert!(flags.contains(Seg6LocalSrhFlags::Hmac));
+    assert!(flags.contains(Seg6LocalSrhFlags::Oam));
+    assert!(!flags.contains(Seg6LocalSrhFlags::Protected));
+
+    let srh = Seg6LocalSrh {
+        next_header: 41,
+        routing_type: Ipv6RoutingType::SegmentRouting,
+        segments_left: 1,
+        first_segment: 1,
+        flags,
+        tag: 0x1234,
+        segments: vec![
+            Ipv6Addr::from_str("2001:db8::2").unwrap(),
+            Ipv6Addr::from_str("2001:db8::1").unwrap(),
+        ],
+    };
+    let mut raw = Vec::new();
+    srh.emit(&mut raw).unwrap();
+    let parsed = Seg6LocalSrh::parse(&NlaBuffer::new(&raw).unwrap()).unwrap();
+    assert_eq!(parsed, srh);
 }
