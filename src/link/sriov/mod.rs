@@ -6,6 +6,7 @@ mod link_state;
 mod mac;
 mod rate;
 mod rss_query;
+mod setting;
 mod spoofchk;
 mod stats;
 mod trust;
@@ -22,6 +23,7 @@ pub use self::{
     mac::VfInfoMac,
     rate::VfInfoRate,
     rss_query::VfInfoRssQueryEn,
+    setting::VfSetting,
     spoofchk::VfInfoSpoofCheck,
     stats::VfStats,
     trust::VfInfoTrust,

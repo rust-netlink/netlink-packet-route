@@ -86,8 +86,8 @@ pub use self::link_info::{
 pub use self::sriov::{
     LinkVfInfo, LinkVfPort, VfInfo, VfInfoBroadcast, VfInfoGuid,
     VfInfoLinkState, VfInfoMac, VfInfoRate, VfInfoRssQueryEn, VfInfoSpoofCheck,
-    VfInfoTrust, VfInfoTxRate, VfInfoVlan, VfLinkState, VfPort, VfStats,
-    VfVlan, VfVlanInfo,
+    VfInfoTrust, VfInfoTxRate, VfInfoVlan, VfLinkState, VfPort, VfSetting,
+    VfStats, VfVlan, VfVlanInfo,
 };
 pub use self::{
     attribute::LinkAttribute,
