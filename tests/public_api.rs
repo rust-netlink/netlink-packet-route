@@ -110,6 +110,7 @@ fn public_values_are_constructible() {
 #[test]
 fn corrected_api_names_and_types_are_public() {
     let _ = InfoBareUdp::EtherType(EthernetProtocol::Ip);
+    let _ = InfoBareUdp::SrcPortMin(0);
     let _ = InfoVxlan::LocalBypass(false);
     let _ = InfoVxlan::UdpCsum(true);
     let _ = InfoVxlan::UdpZeroCsumTx(false);
