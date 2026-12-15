@@ -185,3 +185,19 @@ fn xdp_expected_fd_negative_round_trip() {
     parsed.emit(&mut emitted).unwrap();
     assert_eq!(emitted, raw);
 }
+
+#[test]
+fn xdp_attached_conversions_are_infallible() {
+    for (raw, attached) in [
+        (0, XdpAttached::None),
+        (1, XdpAttached::Driver),
+        (2, XdpAttached::SocketBuffer),
+        (3, XdpAttached::Hardware),
+        (4, XdpAttached::Multiple),
+        (252, XdpAttached::Other(252)),
+    ] {
+        assert_eq!(XdpAttached::from(raw), attached);
+        assert_eq!(u8::from(attached), raw);
+        assert_eq!(u8::from(&attached), raw);
+    }
+}
