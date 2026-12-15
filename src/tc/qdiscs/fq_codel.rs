@@ -247,7 +247,7 @@ pub enum TcQdiscFqCodelOption {
     Target(u32),
     Limit(u32),
     Interval(u32),
-    Ecn(u32),
+    Ecn(bool),
     Flows(u32),
     Quantum(u32),
     CeThreshold(u32),
@@ -264,12 +264,12 @@ impl Nla for TcQdiscFqCodelOption {
             Self::Target(d)
             | Self::Limit(d)
             | Self::Interval(d)
-            | Self::Ecn(d)
             | Self::Flows(d)
             | Self::Quantum(d)
             | Self::CeThreshold(d)
             | Self::DropBatchSize(d)
             | Self::MemoryLimit(d) => append_u32(out, *d),
+            Self::Ecn(d) => append_u32(out, u32::from(*d)),
             Self::CeThresholdSelector(d) | Self::CeThresholdMask(d) => {
                 append_u8(out, *d)
             }
@@ -314,7 +314,8 @@ impl<'a> Parseable<NlaBuffer<'a>> for TcQdiscFqCodelOption {
             ),
             TCA_FQ_CODEL_ECN => Self::Ecn(
                 parse_u32(payload)
-                    .context("failed to parse TCA_FQ_CODEL_ECN")?,
+                    .context("failed to parse TCA_FQ_CODEL_ECN")?
+                    != 0,
             ),
             TCA_FQ_CODEL_FLOWS => Self::Flows(
                 parse_u32(payload)

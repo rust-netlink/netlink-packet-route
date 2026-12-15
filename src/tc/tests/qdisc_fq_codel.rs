@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-use netlink_packet_core::{Emitable, Parseable};
+use netlink_packet_core::{Emitable, Nla, NlaBuffer, Parseable};
 
 use crate::{
     tc::{
@@ -126,7 +126,7 @@ fn test_get_qdisc_fq_codel() {
                 TcOption::FqCodel(TcQdiscFqCodelOption::Target(4999)),
                 TcOption::FqCodel(TcQdiscFqCodelOption::Limit(10240)),
                 TcOption::FqCodel(TcQdiscFqCodelOption::Interval(99999)),
-                TcOption::FqCodel(TcQdiscFqCodelOption::Ecn(1)),
+                TcOption::FqCodel(TcQdiscFqCodelOption::Ecn(true)),
                 TcOption::FqCodel(TcQdiscFqCodelOption::Quantum(1340)),
                 TcOption::FqCodel(TcQdiscFqCodelOption::DropBatchSize(64)),
                 TcOption::FqCodel(TcQdiscFqCodelOption::MemoryLimit(33554432)),
@@ -192,4 +192,17 @@ fn test_get_qdisc_fq_codel() {
     expected.emit(&mut buf).unwrap();
 
     assert_eq!(buf, raw);
+}
+
+#[test]
+fn test_fq_codel_ecn_is_boolean() {
+    let raw = [0x08, 0x00, 0x04, 0x00, 0x00, 0x00, 0x00, 0x00];
+    let parsed =
+        TcQdiscFqCodelOption::parse(&NlaBuffer::new(&raw).unwrap()).unwrap();
+    assert_eq!(parsed, TcQdiscFqCodelOption::Ecn(false));
+
+    let mut emitted = Vec::new();
+    parsed.emit(&mut emitted).unwrap();
+    assert_eq!(emitted, raw);
+    assert_eq!(parsed.kind(), 4);
 }

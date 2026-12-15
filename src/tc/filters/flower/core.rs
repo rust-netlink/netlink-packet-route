@@ -125,6 +125,9 @@ const TCA_FLOWER_KEY_FLAGS_TUNNEL_DONT_FRAGMENT: u32 = 1 << 3;
 const TCA_FLOWER_KEY_FLAGS_TUNNEL_OAM: u32 = 1 << 4;
 const TCA_FLOWER_KEY_FLAGS_TUNNEL_CRIT_OPT: u32 = 1 << 5;
 
+const MPLS_TC_MAX: u8 = 0x07;
+const MPLS_LABEL_MAX: u32 = 0x000f_ffff;
+
 const TCP_FLAG_FIN: u16 = 1 << 0;
 const TCP_FLAG_SYN: u16 = 1 << 1;
 const TCP_FLAG_RST: u16 = 1 << 2;
@@ -211,6 +214,26 @@ macro_rules! nla_err {
     };
 }
 
+fn check_u8_max(value: u8, max: u8, field: &str) -> Result<(), EncodeError> {
+    if value > max {
+        return Err(EncodeError::new(
+            EncodeErrorKind::InvalidValue,
+            format!("{field} {value} exceeds maximum {max}"),
+        ));
+    }
+    Ok(())
+}
+
+fn check_u32_max(value: u32, max: u32, field: &str) -> Result<(), EncodeError> {
+    if value > max {
+        return Err(EncodeError::new(
+            EncodeErrorKind::InvalidValue,
+            format!("{field} {value} exceeds maximum {max}"),
+        ));
+    }
+    Ok(())
+}
+
 #[derive(Debug, PartialEq, Eq, Clone, Default)]
 #[non_exhaustive]
 pub struct TcFilterFlower {}
@@ -270,7 +293,7 @@ pub enum TcFilterFlowerOption {
     ArpTha([u8; 6]),
     ArpThaMask([u8; 6]),
     MplsTtl(u8),
-    MplsBos(u8),
+    MplsBos(bool),
     MplsTc(u8),
     MplsLabel(u32),
     TcpFlags(TcFilterFlowerTcpFlags),
@@ -395,9 +418,15 @@ impl Nla for TcFilterFlowerOption {
             | Self::ArpTha(b)
             | Self::ArpThaMask(b) => append_bytes(out, b.as_slice()),
             Self::MplsTtl(i) => out.push(*i),
-            Self::MplsBos(i) => out.push(*i & 0x01),
-            Self::MplsTc(i) => out.push(*i & 0x07),
-            Self::MplsLabel(i) => append_u32(out, *i & 0xFFFFF),
+            Self::MplsBos(i) => out.push(u8::from(*i)),
+            Self::MplsTc(i) => {
+                check_u8_max(*i, MPLS_TC_MAX, "MPLS traffic class")?;
+                out.push(*i);
+            }
+            Self::MplsLabel(i) => {
+                check_u32_max(*i, MPLS_LABEL_MAX, "MPLS label")?;
+                append_u32(out, *i);
+            }
             Self::TcpFlags(i) | Self::TcpFlagsMask(i) => {
                 append_u16_be(out, i.bits())
             }
@@ -817,16 +846,36 @@ impl<'a> Parseable<NlaBuffer<'a>> for TcFilterFlowerOption {
             TCA_FLOWER_KEY_MPLS_TTL => Self::MplsTtl(
                 parse_u8(payload).context(nla_err!(TCA_FLOWER_KEY_MPLS_TTL))?,
             ),
-            TCA_FLOWER_KEY_MPLS_BOS => Self::MplsBos(
-                parse_u8(payload).context(nla_err!(TCA_FLOWER_KEY_MPLS_BOS))?,
-            ),
-            TCA_FLOWER_KEY_MPLS_TC => Self::MplsTc(
-                parse_u8(payload).context(nla_err!(TCA_FLOWER_KEY_MPLS_TC))?,
-            ),
-            TCA_FLOWER_KEY_MPLS_LABEL => Self::MplsLabel(
-                parse_u32(payload)
-                    .context(nla_err!(TCA_FLOWER_KEY_MPLS_LABEL))?,
-            ),
+            TCA_FLOWER_KEY_MPLS_BOS => {
+                let value = parse_u8(payload)
+                    .context(nla_err!(TCA_FLOWER_KEY_MPLS_BOS))?;
+                if value > 1 {
+                    return Err(DecodeError::from(format!(
+                        "invalid TCA_FLOWER_KEY_MPLS_BOS value {value}"
+                    )));
+                }
+                Self::MplsBos(value != 0)
+            }
+            TCA_FLOWER_KEY_MPLS_TC => {
+                let value = parse_u8(payload)
+                    .context(nla_err!(TCA_FLOWER_KEY_MPLS_TC))?;
+                if value > MPLS_TC_MAX {
+                    return Err(DecodeError::from(format!(
+                        "invalid TCA_FLOWER_KEY_MPLS_TC value {value}"
+                    )));
+                }
+                Self::MplsTc(value)
+            }
+            TCA_FLOWER_KEY_MPLS_LABEL => {
+                let value = parse_u32(payload)
+                    .context(nla_err!(TCA_FLOWER_KEY_MPLS_LABEL))?;
+                if value > MPLS_LABEL_MAX {
+                    return Err(DecodeError::from(format!(
+                        "invalid TCA_FLOWER_KEY_MPLS_LABEL value {value}"
+                    )));
+                }
+                Self::MplsLabel(value)
+            }
             TCA_FLOWER_KEY_TCP_FLAGS => {
                 Self::TcpFlags(TcFilterFlowerTcpFlags::from_bits_retain(
                     parse_u16_be(payload)

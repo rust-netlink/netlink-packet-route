@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: MIT
 use std::net::{Ipv4Addr, Ipv6Addr};
 
-use netlink_packet_core::{Emitable, Nla, NlaBuffer, Parseable};
+use netlink_packet_core::{
+    DefaultNla, Emitable, EncodeErrorKind, Nla, NlaBuffer, Parseable,
+};
 
 use crate::{
     tc::{
@@ -851,7 +853,7 @@ fn test_get_filter_flower_mpls_uc_single() {
                 TcOption::Flower(TcFilterFlowerOption::MplsTtl(11)),
                 TcOption::Flower(TcFilterFlowerOption::MplsTc(5)),
                 TcOption::Flower(TcFilterFlowerOption::MplsLabel(132)),
-                TcOption::Flower(TcFilterFlowerOption::MplsBos(1)),
+                TcOption::Flower(TcFilterFlowerOption::MplsBos(true)),
                 TcOption::Flower(TcFilterFlowerOption::Flags(
                     TcFilterFlags::NotInHw,
                 )),
@@ -917,14 +919,14 @@ fn test_get_filter_flower_mpls_uc_lse() {
                     TcFilterFlowerMplsOption::Lse(vec![
                         TcFilterFlowerMplsLseOption::LseDepth(1),
                         TcFilterFlowerMplsLseOption::LseTtl(48),
-                        TcFilterFlowerMplsLseOption::LseBos(0),
+                        TcFilterFlowerMplsLseOption::LseBos(false),
                         TcFilterFlowerMplsLseOption::LseTc(3),
                         TcFilterFlowerMplsLseOption::LseLabel(33),
                     ]),
                     TcFilterFlowerMplsOption::Lse(vec![
                         TcFilterFlowerMplsLseOption::LseDepth(2),
                         TcFilterFlowerMplsLseOption::LseTtl(47),
-                        TcFilterFlowerMplsLseOption::LseBos(1),
+                        TcFilterFlowerMplsLseOption::LseBos(true),
                         TcFilterFlowerMplsLseOption::LseTc(4),
                         TcFilterFlowerMplsLseOption::LseLabel(44),
                     ]),
@@ -1317,5 +1319,53 @@ fn test_flower_option_bitflags_round_trip_preserves_unknown_bits() {
             TcFilterFlowerOption::parse(&NlaBuffer::new(&raw).unwrap())
                 .unwrap();
         assert_eq!(parsed, value);
+    }
+}
+
+#[test]
+fn test_flower_mpls_rejects_out_of_range_values() {
+    for option in [
+        TcFilterFlowerOption::MplsTc(8),
+        TcFilterFlowerOption::MplsLabel(0x0010_0000),
+        TcFilterFlowerOption::MplsOpts(vec![TcFilterFlowerMplsOption::Lse(
+            vec![TcFilterFlowerMplsLseOption::LseDepth(0)],
+        )]),
+        TcFilterFlowerOption::MplsOpts(vec![TcFilterFlowerMplsOption::Lse(
+            vec![TcFilterFlowerMplsLseOption::LseDepth(8)],
+        )]),
+        TcFilterFlowerOption::MplsOpts(vec![TcFilterFlowerMplsOption::Lse(
+            vec![TcFilterFlowerMplsLseOption::LseTc(8)],
+        )]),
+        TcFilterFlowerOption::MplsOpts(vec![TcFilterFlowerMplsOption::Lse(
+            vec![TcFilterFlowerMplsLseOption::LseLabel(0x0010_0000)],
+        )]),
+    ] {
+        let mut buf = Vec::new();
+        let error = option.emit(&mut buf).unwrap_err();
+        assert_eq!(error.kind(), EncodeErrorKind::InvalidValue);
+    }
+
+    let label = 0x0010_0000u32.to_ne_bytes().to_vec();
+    for (kind, payload) in [
+        (68u16, vec![2]),
+        (69u16, vec![8]),
+        (70u16, label.clone()),
+        (3u16, vec![2]),
+        (4u16, vec![8]),
+        (1u16, vec![0]),
+        (5u16, label),
+    ] {
+        let mut raw = Vec::new();
+        DefaultNla::new(kind, payload).emit(&mut raw).unwrap();
+        let rejected = if kind <= 5 {
+            TcFilterFlowerMplsLseOption::parse(&NlaBuffer::new(&raw).unwrap())
+                .is_err()
+        } else {
+            TcFilterFlowerOption::parse(&NlaBuffer::new(&raw).unwrap()).is_err()
+        };
+        assert!(
+            rejected,
+            "expected invalid MPLS NLA kind {kind} to be rejected"
+        );
     }
 }
