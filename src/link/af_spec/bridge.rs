@@ -23,7 +23,7 @@ const IFLA_BRIDGE_MST_ENTRY_STATE: u16 = 2;
 #[derive(Clone, Eq, PartialEq, Debug)]
 #[non_exhaustive]
 pub enum AfSpecBridge {
-    Flags(BridgeFlag),
+    Flags(BridgeFlags),
     Mode(BridgeMode),
     VlanInfo(BridgeVlanInfo),
     VlanTunnelInfo(Vec<BridgeVlanTunnelInfo>),
@@ -36,7 +36,7 @@ pub enum AfSpecBridge {
 impl Nla for AfSpecBridge {
     fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
-            Self::Flags(value) => append_u16(out, u16::from(*value)),
+            Self::Flags(value) => append_u16(out, value.bits()),
             Self::Mode(value) => append_u16(out, u16::from(*value)),
             Self::VlanInfo(info) => {
                 append_bytes(out, <[u8; 4]>::from(info).as_slice())
@@ -68,11 +68,10 @@ impl<'a> Parseable<NlaBuffer<'a>> for AfSpecBridge {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
         Ok(match buf.kind_bare() {
-            IFLA_BRIDGE_FLAGS => Self::Flags(
+            IFLA_BRIDGE_FLAGS => Self::Flags(BridgeFlags::from_bits_retain(
                 parse_u16(payload)
-                    .context("Invalid IFLA_BRIDGE_FLAGS value")?
-                    .into(),
-            ),
+                    .context("Invalid IFLA_BRIDGE_FLAGS value")?,
+            )),
             IFLA_BRIDGE_MODE => Self::Mode(
                 parse_u16(payload)
                     .context("Invalid IFLA_BRIDGE_MODE value")?
@@ -283,65 +282,23 @@ impl TryFrom<&[u8]> for BridgeVlanInfo {
     }
 }
 
-// kernel constant name is BRIDGE_FLAGS_MASTER
-const BRIDGE_FLAGS_CONTROLLER: u16 = 1;
+const BRIDGE_FLAGS_MASTER: u16 = 1;
 const BRIDGE_FLAGS_SELF: u16 = 2;
 
-#[derive(Clone, Copy, Eq, PartialEq, Debug)]
-#[non_exhaustive]
-pub enum BridgeFlag {
-    /// Bridge command to/from controller
-    Controller,
-    /// Bridge command to/from lowerdev
-    LowerDev,
-    Other(u16),
-}
-
-impl From<u16> for BridgeFlag {
-    fn from(d: u16) -> Self {
-        match d {
-            BRIDGE_FLAGS_CONTROLLER => Self::Controller,
-            BRIDGE_FLAGS_SELF => Self::LowerDev,
-            _ => Self::Other(d),
-        }
+bitflags! {
+    /// `IFLA_BRIDGE_FLAGS` flags.
+    #[derive(Clone, Copy, Eq, PartialEq, Debug, Hash)]
+    #[non_exhaustive]
+    pub struct BridgeFlags: u16 {
+        /// Bridge command to/from controller (`BRIDGE_FLAGS_MASTER`)
+        const Controller = BRIDGE_FLAGS_MASTER;
+        /// Bridge command to/from lowerdev (`BRIDGE_FLAGS_SELF`)
+        const LowerDev = BRIDGE_FLAGS_SELF;
+        const _ = !0;
     }
 }
 
-impl From<BridgeFlag> for u16 {
-    fn from(v: BridgeFlag) -> u16 {
-        match v {
-            BridgeFlag::Controller => BRIDGE_FLAGS_CONTROLLER,
-            BridgeFlag::LowerDev => BRIDGE_FLAGS_SELF,
-            BridgeFlag::Other(d) => d,
-        }
-    }
-}
-
-impl std::fmt::Display for BridgeFlag {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::Controller => f.write_str("master"),
-            Self::LowerDev => f.write_str("self"),
-            Self::Other(d) => write!(f, "{d}"),
-        }
-    }
-}
-
-impl std::str::FromStr for BridgeFlag {
-    type Err = DecodeError;
-
-    fn from_str(s: &str) -> Result<Self, Self::Err> {
-        match s {
-            "master" => Ok(Self::Controller),
-            "self" => Ok(Self::LowerDev),
-            _ => s.parse::<u16>().map(Self::from).map_err(|_| {
-                DecodeError::from(format!("unknown bridge flag: {s}"))
-            }),
-        }
-    }
-}
-
-impl BridgeFlag {
+impl BridgeFlags {
     pub const LENGTH: usize = 2;
 }
 

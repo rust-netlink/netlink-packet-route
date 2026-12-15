@@ -40,7 +40,7 @@ pub use self::af_spec::{
     BridgeCfmCcCcmTx, BridgeCfmCcConfig, BridgeCfmCcPeerMep,
     BridgeCfmCcPeerStatus, BridgeCfmCcRdi, BridgeCfmCcmInterval,
     BridgeCfmDomain, BridgeCfmMepConfig, BridgeCfmMepCreate,
-    BridgeCfmMepDirection, BridgeCfmMepStatus, BridgeFlag, BridgeMode,
+    BridgeCfmMepDirection, BridgeCfmMepStatus, BridgeFlags, BridgeMode,
     BridgeMrp, BridgeMrpInRole, BridgeMrpInRoleType, BridgeMrpInState,
     BridgeMrpInStateType, BridgeMrpInfo, BridgeMrpInstance, BridgeMrpPortRole,
     BridgeMrpPortRoleType, BridgeMrpPortState, BridgeMrpPortStateType,

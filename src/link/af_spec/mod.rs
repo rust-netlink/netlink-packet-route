@@ -18,7 +18,7 @@ mod unspec;
 pub(crate) use self::inet::InetDevConfBuffer;
 pub use self::{
     bridge::{
-        AfSpecBridge, BridgeFlag, BridgeMode, BridgeMstEntry, BridgeVlanInfo,
+        AfSpecBridge, BridgeFlags, BridgeMode, BridgeMstEntry, BridgeVlanInfo,
         BridgeVlanTunnelInfo,
     },
     bridge_cfm::{
