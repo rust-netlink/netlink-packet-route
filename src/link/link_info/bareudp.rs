@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MIT
 use netlink_packet_core::{
-    append_bytes, append_u16, append_u16_be, parse_u16_be, DecodeError,
-    DefaultNla, EmitWriter, EncodeError, ErrorContext, EthernetProtocol, Nla,
-    NlaBuffer, Parseable,
+    append_bytes, append_u16, append_u16_be, parse_u16, parse_u16_be,
+    DecodeError, DefaultNla, EmitWriter, EncodeError, ErrorContext,
+    EthernetProtocol, Nla, NlaBuffer, Parseable,
 };
 
 const IFLA_BAREUDP_PORT: u16 = 1;
@@ -55,11 +55,10 @@ impl<'a> Parseable<NlaBuffer<'a>> for InfoBareUdp {
                 parse_u16_be(payload)
                     .context("invalid IFLA_BAREUDP_ETHERTYPE value")?,
             )),
-            IFLA_BAREUDP_SRCPORT_MIN => {
-                let mut bytes = [0u8; 2];
-                bytes.copy_from_slice(payload);
-                Self::SrcPortMin(u16::from_ne_bytes(bytes))
-            }
+            IFLA_BAREUDP_SRCPORT_MIN => Self::SrcPortMin(
+                parse_u16(payload)
+                    .context("invalid IFLA_BAREUDP_SRCPORT_MIN value")?,
+            ),
             IFLA_BAREUDP_MULTIPROTO_MODE => Self::MultiprotoMode,
             kind => Self::Other(DefaultNla::parse(buf).with_context(|| {
                 format!("unknown NLA type {kind} for IFLA_INFO_DATA(bareudp)")

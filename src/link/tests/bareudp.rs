@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-use netlink_packet_core::{Emitable, Parseable};
+use netlink_packet_core::{Emitable, Nla, NlaBuffer, Parseable};
 
 use crate::{
     link::{
@@ -68,4 +68,29 @@ fn test_parsing_link_bareudp_basic() {
     expected.emit(&mut buf).unwrap();
 
     assert_eq!(buf, raw);
+}
+
+#[test]
+fn test_parsing_bareudp_srcport_min() {
+    let mut raw = vec![0x06, 0x00, 0x03, 0x00];
+    raw.extend_from_slice(&0x1234u16.to_ne_bytes());
+    raw.extend_from_slice(&[0x00, 0x00]);
+
+    let parsed = InfoBareUdp::parse(&NlaBuffer::new(&raw).unwrap()).unwrap();
+    assert_eq!(parsed, InfoBareUdp::SrcPortMin(0x1234));
+
+    let mut emitted = Vec::new();
+    parsed.emit(&mut emitted).unwrap();
+    assert_eq!(emitted, raw);
+}
+
+#[test]
+fn test_parsing_bareudp_srcport_min_invalid_length() {
+    // Two-byte payload is required; shorter and longer payloads must return
+    // a decode error rather than panicking.
+    let short = [0x05, 0x00, 0x03, 0x00, 0x01, 0x00, 0x00, 0x00];
+    assert!(InfoBareUdp::parse(&NlaBuffer::new(&short).unwrap()).is_err());
+
+    let long = [0x08, 0x00, 0x03, 0x00, 0x01, 0x02, 0x03, 0x04];
+    assert!(InfoBareUdp::parse(&NlaBuffer::new(&long).unwrap()).is_err());
 }
