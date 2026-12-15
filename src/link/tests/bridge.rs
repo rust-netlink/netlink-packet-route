@@ -12,7 +12,7 @@ use crate::{
         BridgeCfm, BridgeCfmCcCcmTx, BridgeCfmCcConfig, BridgeCfmCcPeerMep,
         BridgeCfmCcPeerStatus, BridgeCfmCcRdi, BridgeCfmCcmInterval,
         BridgeCfmDomain, BridgeCfmMepConfig, BridgeCfmMepCreate,
-        BridgeCfmMepDirection, BridgeCfmMepStatus, BridgeFlag,
+        BridgeCfmMepDirection, BridgeCfmMepStatus, BridgeFlags,
         BridgeGroupFwdMask, BridgeId, BridgeMode, BridgeMrp, BridgeMrpInRole,
         BridgeMrpInRoleType, BridgeMrpInState, BridgeMrpInStateType,
         BridgeMrpInfo, BridgeMrpInstance, BridgeMrpPortRole,
@@ -1089,7 +1089,7 @@ fn test_af_spec_bridge_mode() {
     ];
 
     let expected = vec![
-        AfSpecBridge::Flags(BridgeFlag::LowerDev),
+        AfSpecBridge::Flags(BridgeFlags::LowerDev),
         AfSpecBridge::Mode(BridgeMode::Vepa),
     ];
 
@@ -1723,21 +1723,32 @@ fn test_bridge_netns_immutable() {
 }
 
 #[test]
-fn test_bridge_flag_display() {
-    assert_eq!("master", BridgeFlag::Controller.to_string());
-    assert_eq!("self", BridgeFlag::LowerDev.to_string());
-    assert_eq!("255", BridgeFlag::Other(255).to_string());
+fn test_bridge_flags() {
+    assert_eq!(BridgeFlags::empty().bits(), 0);
+    assert_eq!(BridgeFlags::Controller.bits(), 1);
+    assert_eq!(BridgeFlags::LowerDev.bits(), 2);
+    assert_eq!((BridgeFlags::Controller | BridgeFlags::LowerDev).bits(), 3);
+    assert_eq!(BridgeFlags::LENGTH, 2);
+
+    // Unknown bits are preserved.
+    let flags = BridgeFlags::from_bits_retain(0x8003);
+    assert_eq!(flags.bits(), 0x8003);
+    assert!(flags.contains(BridgeFlags::Controller));
+    assert!(flags.contains(BridgeFlags::LowerDev));
 }
 
 #[test]
-fn test_bridge_flag_from_str() {
-    use std::str::FromStr;
-    assert_eq!(BridgeFlag::Controller, "master".parse().unwrap());
-    assert_eq!(BridgeFlag::LowerDev, "self".parse().unwrap());
-    assert_eq!(BridgeFlag::from(1), "1".parse().unwrap());
-    assert_eq!(BridgeFlag::from(2), "2".parse().unwrap());
-    assert_eq!(BridgeFlag::Other(99), "99".parse().unwrap());
-    assert!(BridgeFlag::from_str("bogus").is_err());
+fn test_af_spec_bridge_flags_preserve_unknown_bits() {
+    let raw = [0x06, 0x00, 0x00, 0x00, 0x03, 0x80, 0x00, 0x00];
+    let parsed = AfSpecBridge::parse(&NlaBuffer::new(&raw).unwrap()).unwrap();
+    assert_eq!(
+        parsed,
+        AfSpecBridge::Flags(BridgeFlags::from_bits_retain(0x8003))
+    );
+
+    let mut emitted = Vec::new();
+    parsed.emit(&mut emitted).unwrap();
+    assert_eq!(emitted, raw);
 }
 
 #[test]

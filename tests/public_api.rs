@@ -10,14 +10,14 @@ use netlink_packet_route::{
         BridgeCfmCcCcmTx, BridgeCfmCcConfig, BridgeCfmCcPeerMep,
         BridgeCfmCcPeerStatus, BridgeCfmCcRdi, BridgeCfmCcmInterval,
         BridgeCfmDomain, BridgeCfmMepConfig, BridgeCfmMepCreate,
-        BridgeCfmMepDirection, BridgeCfmMepStatus, BridgeMrpInRoleType,
-        BridgeMrpInStateType, BridgeMrpPortRoleType, BridgeMrpPortStateType,
-        BridgeMrpRingRoleType, BridgeMrpRingStateType, BridgeMstEntry,
-        BridgePortState, BridgeVlanInfoFlags, ErSpanDir, GreIoFlags,
-        In6AddrGenMode, Inet6CacheInfo, Inet6IfaceFlags, InfoBareUdp,
-        InfoBridge, InfoBridgePort, InfoGre, InfoGre6, InfoGtp, InfoIpTunnel,
-        InfoNetkit, InfoVxlan, Ip6TunnelFlags, IpTunnelFlags, LacpState,
-        LinkAttribute, LinkExtMask, LinkFlags, LinkPhysId, LinkXdp,
+        BridgeCfmMepDirection, BridgeCfmMepStatus, BridgeFlags,
+        BridgeMrpInRoleType, BridgeMrpInStateType, BridgeMrpPortRoleType,
+        BridgeMrpPortStateType, BridgeMrpRingRoleType, BridgeMrpRingStateType,
+        BridgeMstEntry, BridgePortState, BridgeVlanInfoFlags, ErSpanDir,
+        GreIoFlags, In6AddrGenMode, Inet6CacheInfo, Inet6IfaceFlags,
+        InfoBareUdp, InfoBridge, InfoBridgePort, InfoGre, InfoGre6, InfoGtp,
+        InfoIpTunnel, InfoNetkit, InfoVxlan, Ip6TunnelFlags, IpTunnelFlags,
+        LacpState, LinkAttribute, LinkExtMask, LinkFlags, LinkPhysId, LinkXdp,
         MctpPhysBinding, NetkitPairing, TunnelEncapFlags, XdpFlags,
     },
     neighbour::{
@@ -198,6 +198,7 @@ fn normalized_flag_and_variant_names_are_public() {
         | LinkFlags::AutoMedia;
     let _ = LinkExtMask::BrVlan | LinkExtMask::BrVlanCompressed;
     let _ = BridgeVlanInfoFlags::BrEntry;
+    let _ = BridgeFlags::Controller | BridgeFlags::LowerDev;
     let _ = Inet6IfaceFlags::OtherConf;
     let _ = NeighbourState::NoArp;
     let _ = RouteFlags::OnLink
