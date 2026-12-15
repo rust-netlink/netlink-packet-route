@@ -44,9 +44,7 @@ impl Nla for AfSpecBridge {
         match self {
             Self::Flags(value) => append_u16(out, value.bits()),
             Self::Mode(value) => append_u16(out, u16::from(*value)),
-            Self::VlanInfo(info) => {
-                append_bytes(out, <[u8; 4]>::from(info).as_slice())
-            }
+            Self::VlanInfo(info) => info.emit_value(out)?,
             Self::VlanTunnelInfo(s) => (s).emit_nested(out)?,
             Self::Mrp(nlas) => (nlas).emit_nested(out)?,
             Self::CfmRequest(nlas) => (nlas).emit_nested(out)?,
@@ -87,7 +85,7 @@ impl<'a> Parseable<NlaBuffer<'a>> for AfSpecBridge {
                     .into(),
             ),
             IFLA_BRIDGE_VLAN_INFO => Self::VlanInfo(
-                BridgeVlanInfo::try_from(payload)
+                BridgeVlanInfo::parse(payload)
                     .context("Invalid IFLA_BRIDGE_VLAN_INFO value")?,
             ),
             IFLA_BRIDGE_VLAN_TUNNEL_INFO => {
@@ -283,33 +281,35 @@ pub(crate) struct BridgeVlanInfoBuffer {
     vid: u16,
 }
 
-impl From<&BridgeVlanInfo> for [u8; 4] {
-    fn from(d: &BridgeVlanInfo) -> Self {
-        let mut ret = [0u8; 4];
-        ret.copy_from_slice(
-            BridgeVlanInfoBuffer {
-                flags: d.flags.bits(),
-                vid: d.vid,
-            }
-            .as_bytes(),
-        );
-        ret
-    }
-}
-
-impl TryFrom<&[u8]> for BridgeVlanInfo {
-    type Error = DecodeError;
-    fn try_from(raw: &[u8]) -> Result<Self, DecodeError> {
-        let buf = BridgeVlanInfoBuffer::ref_from_bytes(raw).map_err(|_| {
-            DecodeError::from(format!(
-                "Invalid IFLA_BRIDGE_VLAN_INFO value, expecting [u8;4], but \
-                 got {raw:?}"
-            ))
-        })?;
+impl BridgeVlanInfo {
+    pub fn parse(payload: &[u8]) -> Result<Self, DecodeError> {
+        let buf =
+            BridgeVlanInfoBuffer::ref_from_bytes(payload).map_err(|_| {
+                DecodeError::from(format!(
+                    "Invalid IFLA_BRIDGE_VLAN_INFO value, expecting [u8;4], \
+                     but got {payload:?}"
+                ))
+            })?;
         Ok(Self {
             flags: BridgeVlanInfoFlags::from_bits_retain(buf.flags),
             vid: buf.vid,
         })
+    }
+}
+
+impl From<&BridgeVlanInfo> for BridgeVlanInfoBuffer {
+    fn from(info: &BridgeVlanInfo) -> Self {
+        Self {
+            flags: info.flags.bits(),
+            vid: info.vid,
+        }
+    }
+}
+
+impl Emitable for BridgeVlanInfo {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
+        append_bytes(out, BridgeVlanInfoBuffer::from(self).as_bytes());
+        Ok(())
     }
 }
 
