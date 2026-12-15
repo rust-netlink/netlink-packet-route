@@ -26,7 +26,6 @@ pub enum AddressFamily {
     Netbeui,
     Security,
     Key,
-    Route,
     Netlink,
     Packet,
     Ash,
@@ -66,6 +65,10 @@ impl AddressFamily {
     /// Alias for `Unix`; `AF_LOCAL` and `AF_UNIX` share the same value.
     #[allow(non_upper_case_globals)]
     pub const Local: Self = Self::Unix;
+
+    /// Alias for `Netlink`; `AF_ROUTE` and `AF_NETLINK` share the same value.
+    #[allow(non_upper_case_globals)]
+    pub const Route: Self = Self::Netlink;
 }
 
 impl From<u8> for AddressFamily {
@@ -88,7 +91,6 @@ impl From<u8> for AddressFamily {
             d if d == libc::AF_SECURITY as u8 => Self::Security,
             d if d == libc::AF_KEY as u8 => Self::Key,
             d if d == libc::AF_NETLINK as u8 => Self::Netlink,
-            d if d == libc::AF_ROUTE as u8 => Self::Route,
             d if d == libc::AF_PACKET as u8 => Self::Packet,
             d if d == libc::AF_ASH as u8 => Self::Ash,
             d if d == libc::AF_ECONET as u8 => Self::Econet,
@@ -144,7 +146,6 @@ impl From<AddressFamily> for u8 {
             AddressFamily::Netbeui => libc::AF_NETBEUI as u8,
             AddressFamily::Security => libc::AF_SECURITY as u8,
             AddressFamily::Key => libc::AF_KEY as u8,
-            AddressFamily::Route => libc::AF_ROUTE as u8,
             AddressFamily::Netlink => libc::AF_NETLINK as u8,
             AddressFamily::Packet => libc::AF_PACKET as u8,
             AddressFamily::Ash => libc::AF_ASH as u8,
@@ -201,7 +202,6 @@ impl std::fmt::Display for AddressFamily {
             Self::Netbeui => f.write_str("netbeui"),
             Self::Security => f.write_str("security"),
             Self::Key => f.write_str("key"),
-            Self::Route => f.write_str("route"),
             Self::Netlink => f.write_str("netlink"),
             Self::Packet => f.write_str("packet"),
             Self::Ash => f.write_str("ash"),
@@ -236,5 +236,22 @@ impl std::fmt::Display for AddressFamily {
             Self::Mctp => f.write_str("mctp"),
             Self::Other(d) => write!(f, "{d}"),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::AddressFamily;
+
+    #[test]
+    fn route_is_an_alias_for_netlink() {
+        assert_eq!(AddressFamily::Route, AddressFamily::Netlink);
+        assert!(matches!(AddressFamily::Netlink, AddressFamily::Route));
+        assert_eq!(
+            AddressFamily::from(libc::AF_ROUTE as u8),
+            AddressFamily::Netlink
+        );
+        assert_eq!(u8::from(AddressFamily::Route), libc::AF_NETLINK as u8);
+        assert_eq!(AddressFamily::Route.to_string(), "netlink");
     }
 }

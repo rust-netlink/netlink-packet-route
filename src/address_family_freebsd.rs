@@ -12,7 +12,6 @@ pub enum AddressFamily {
     Chaos,
     Netbios,
     Iso,
-    Osi,
     Ecma,
     Datakit,
     Ccitt,
@@ -29,7 +28,6 @@ pub enum AddressFamily {
     Ipx,
     Sip,
     Isdn,
-    E164,
     Inet6,
     Natm,
     Atm,
@@ -41,6 +39,14 @@ impl AddressFamily {
     /// Alias for `Unix`; `AF_LOCAL` and `AF_UNIX` share the same value.
     #[allow(non_upper_case_globals)]
     pub const Local: Self = Self::Unix;
+
+    /// Alias for `Iso`; `AF_OSI` and `AF_ISO` share the same value.
+    #[allow(non_upper_case_globals)]
+    pub const Osi: Self = Self::Iso;
+
+    /// Alias for `Isdn`; `AF_E164` and `AF_ISDN` share the same value.
+    #[allow(non_upper_case_globals)]
+    pub const E164: Self = Self::Isdn;
 }
 
 impl From<u8> for AddressFamily {
@@ -54,7 +60,6 @@ impl From<u8> for AddressFamily {
             d if d == libc::AF_CHAOS as u8 => Self::Chaos,
             d if d == libc::AF_NETBIOS as u8 => Self::Netbios,
             d if d == libc::AF_ISO as u8 => Self::Iso,
-            d if d == libc::AF_OSI as u8 => Self::Osi,
             d if d == libc::AF_ECMA as u8 => Self::Ecma,
             d if d == libc::AF_DATAKIT as u8 => Self::Datakit,
             d if d == libc::AF_CCITT as u8 => Self::Ccitt,
@@ -71,7 +76,6 @@ impl From<u8> for AddressFamily {
             d if d == libc::AF_IPX as u8 => Self::Ipx,
             d if d == libc::AF_SIP as u8 => Self::Sip,
             d if d == libc::AF_ISDN as u8 => Self::Isdn,
-            d if d == libc::AF_E164 as u8 => Self::E164,
             d if d == libc::AF_INET6 as u8 => Self::Inet6,
             d if d == libc::AF_NATM as u8 => Self::Natm,
             d if d == libc::AF_ATM as u8 => Self::Atm,
@@ -92,7 +96,6 @@ impl From<AddressFamily> for u8 {
             AddressFamily::Chaos => libc::AF_CHAOS as u8,
             AddressFamily::Netbios => libc::AF_NETBIOS as u8,
             AddressFamily::Iso => libc::AF_ISO as u8,
-            AddressFamily::Osi => libc::AF_OSI as u8,
             AddressFamily::Ecma => libc::AF_ECMA as u8,
             AddressFamily::Datakit => libc::AF_DATAKIT as u8,
             AddressFamily::Ccitt => libc::AF_CCITT as u8,
@@ -109,7 +112,6 @@ impl From<AddressFamily> for u8 {
             AddressFamily::Ipx => libc::AF_IPX as u8,
             AddressFamily::Sip => libc::AF_SIP as u8,
             AddressFamily::Isdn => libc::AF_ISDN as u8,
-            AddressFamily::E164 => libc::AF_E164 as u8,
             AddressFamily::Inet6 => libc::AF_INET6 as u8,
             AddressFamily::Natm => libc::AF_NATM as u8,
             AddressFamily::Atm => libc::AF_ATM as u8,
@@ -130,7 +132,6 @@ impl std::fmt::Display for AddressFamily {
             Self::Chaos => f.write_str("chaos"),
             Self::Netbios => f.write_str("netbios"),
             Self::Iso => f.write_str("iso"),
-            Self::Osi => f.write_str("osi"),
             Self::Ecma => f.write_str("ecma"),
             Self::Datakit => f.write_str("datakit"),
             Self::Ccitt => f.write_str("ccitt"),
@@ -147,12 +148,31 @@ impl std::fmt::Display for AddressFamily {
             Self::Ipx => f.write_str("ipx"),
             Self::Sip => f.write_str("sip"),
             Self::Isdn => f.write_str("isdn"),
-            Self::E164 => f.write_str("e164"),
             Self::Inet6 => f.write_str("inet6"),
             Self::Natm => f.write_str("natm"),
             Self::Atm => f.write_str("atm"),
             Self::Netgraph => f.write_str("netgraph"),
             Self::Other(d) => write!(f, "{d}"),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::AddressFamily;
+
+    #[test]
+    fn compatibility_families_are_aliases() {
+        assert_eq!(AddressFamily::Osi, AddressFamily::Iso);
+        assert_eq!(AddressFamily::E164, AddressFamily::Isdn);
+        assert!(matches!(AddressFamily::Iso, AddressFamily::Osi));
+        assert!(matches!(AddressFamily::Isdn, AddressFamily::E164));
+        assert_eq!(AddressFamily::from(libc::AF_OSI as u8), AddressFamily::Iso);
+        assert_eq!(
+            AddressFamily::from(libc::AF_E164 as u8),
+            AddressFamily::Isdn
+        );
+        assert_eq!(u8::from(AddressFamily::Osi), libc::AF_ISO as u8);
+        assert_eq!(u8::from(AddressFamily::E164), libc::AF_ISDN as u8);
     }
 }

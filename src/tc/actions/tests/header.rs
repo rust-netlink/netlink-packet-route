@@ -23,7 +23,7 @@ fn tc_action_message_header_parse_back_all_known_families() {
         AddressFamily::Netbeui,
         AddressFamily::Security,
         AddressFamily::Key,
-        // AddressFamily::Route, // `Route` and `Netlink` overlap!
+        // `Route`, `Local`, and their canonical names are aliases.
         AddressFamily::Netlink,
         AddressFamily::Packet,
         AddressFamily::Ash,
