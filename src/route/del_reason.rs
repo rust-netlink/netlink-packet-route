@@ -7,6 +7,7 @@ const RT_DEL_REASON_RA_WITHDRAWN: u32 = 2;
 /// Cause recorded in `RTA_DEL_REASON` when the kernel deletes a route.
 ///
 /// This attribute is notification-only: the kernel rejects it in requests.
+/// Callers are responsible for not including it in route requests.
 #[derive(Debug, PartialEq, Eq, Clone, Copy, Default)]
 #[non_exhaustive]
 pub enum RouteDelReason {
