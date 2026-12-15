@@ -6,14 +6,12 @@ use std::{
 
 use netlink_packet_core::{
     append_bytes, append_u16_be, append_u32, parse_u16_be, parse_u32,
-    DecodeError, DefaultNla, EmitWriter, EncodeError, ErrorContext, Nla,
-    NlaBuffer, Parseable,
+    DecodeError, DefaultNla, EmitWriter, EncodeError, EncodeErrorKind,
+    ErrorContext, Nla, NlaBuffer, Parseable,
 };
 
-use crate::{
-    ip::{parse_ipv4_addr, parse_ipv6_addr},
-    route::Ipv6RoutingType,
-};
+use super::{ipv6_routing::srh_segment_count, Ipv6RoutingType};
+use crate::ip::{parse_ipv4_addr, parse_ipv6_addr};
 
 const SEG6_LOCAL_UNSPEC: u16 = 0;
 const SEG6_LOCAL_ACTION: u16 = 1;
@@ -170,11 +168,12 @@ impl std::fmt::Display for Seg6LocalAction {
 pub struct Seg6LocalSrh {
     pub next_header: u8,
     pub routing_type: Ipv6RoutingType,
+    /// Must not exceed the last index in the segment list.
     pub segments_left: u8,
-    pub first_segment: u8,
     pub flags: Seg6LocalSrhFlags,
     pub tag: u16,
     /// Segment addresses in traversal order, matching `iproute2`.
+    /// The wire `first_segment` is the number of addresses minus one.
     pub segments: Vec<Ipv6Addr>,
 }
 
@@ -184,7 +183,6 @@ impl Default for Seg6LocalSrh {
             next_header: 0,
             routing_type: Ipv6RoutingType::SegmentRouting,
             segments_left: 0,
-            first_segment: 0,
             flags: Seg6LocalSrhFlags::empty(),
             tag: 0,
             segments: Vec::new(),
@@ -192,21 +190,25 @@ impl Default for Seg6LocalSrh {
     }
 }
 
-impl Seg6LocalSrh {
-    fn hdr_len(&self) -> u8 {
-        let srh_len = SEG6_LOCAL_SRH_FIXED_LEN
-            + SEG6_LOCAL_SEGMENT_LEN * self.segments.len();
-        ((srh_len >> 3) - 1) as u8
-    }
-}
-
 impl Nla for Seg6LocalSrh {
     fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
+        let count = srh_segment_count(&self.segments)?;
+        let first_segment = count - 1;
+        if self.segments_left > first_segment {
+            return Err(EncodeError::new(
+                EncodeErrorKind::InvalidValue,
+                format!(
+                    "SEG6_LOCAL_SRH segments_left {} exceeds first_segment \
+                     {first_segment}",
+                    self.segments_left
+                ),
+            ));
+        }
         out.push(self.next_header);
-        out.push(self.hdr_len());
+        out.push(count * 2);
         out.push(self.routing_type.into());
         out.push(self.segments_left);
-        out.push(self.first_segment);
+        out.push(first_segment);
         out.push(self.flags.bits());
         append_u16_be(out, self.tag);
         for segment in self.segments.iter().rev() {
@@ -230,11 +232,15 @@ impl<'a> Parseable<NlaBuffer<'a>> for Seg6LocalSrh {
         }
         let hdr_len = payload[1] as usize;
         let srh_len = (hdr_len + 1) * 8;
+        let segments_left = payload[3];
+        let first_segment = payload[4];
+        let count = usize::from(first_segment) + 1;
         // Only uncompressed SRH without extension TLV is supported, other
         // cases are handled by `RouteSeg6LocalTunnel::Other`.
         if srh_len != payload.len()
-            || (srh_len - SEG6_LOCAL_SRH_FIXED_LEN) % SEG6_LOCAL_SEGMENT_LEN
-                != 0
+            || segments_left > first_segment
+            || srh_len
+                != SEG6_LOCAL_SRH_FIXED_LEN + count * SEG6_LOCAL_SEGMENT_LEN
         {
             return Err(DecodeError::from(format!(
                 "Unsupported SEG6_LOCAL_SRH value {payload:?}"
@@ -252,8 +258,7 @@ impl<'a> Parseable<NlaBuffer<'a>> for Seg6LocalSrh {
         Ok(Self {
             next_header: payload[0],
             routing_type: payload[2].into(),
-            segments_left: payload[3],
-            first_segment: payload[4],
+            segments_left,
             flags: Seg6LocalSrhFlags::from_bits_retain(payload[5]),
             tag: parse_u16_be(&payload[6..8])
                 .context("Invalid SEG6_LOCAL_SRH tag")?,
@@ -288,7 +293,7 @@ impl std::fmt::Display for RouteSeg6LocalTunnel {
             Self::Srh(srh) => write!(
                 f,
                 "srh segs {} [ {} ]",
-                srh.first_segment + 1,
+                srh.segments.len(),
                 srh.segments
                     .iter()
                     .map(|s| s.to_string())

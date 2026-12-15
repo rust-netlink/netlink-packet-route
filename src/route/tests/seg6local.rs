@@ -4,7 +4,9 @@ use std::{
     str::FromStr,
 };
 
-use netlink_packet_core::{Emitable, Nla, NlaBuffer, Parseable};
+use netlink_packet_core::{
+    Emitable, EncodeErrorKind, Nla, NlaBuffer, Parseable,
+};
 
 use crate::{
     route::{
@@ -148,7 +150,6 @@ fn test_seg6local_end_b6_encaps() {
                         next_header: 0,
                         routing_type: Ipv6RoutingType::SegmentRouting,
                         segments_left: 1,
-                        first_segment: 1,
                         flags: Seg6LocalSrhFlags::empty(),
                         tag: 0,
                         segments: vec![
@@ -469,7 +470,6 @@ fn test_seg6local_end_b6() {
                         next_header: 0,
                         routing_type: Ipv6RoutingType::SegmentRouting,
                         segments_left: 2,
-                        first_segment: 2,
                         flags: Seg6LocalSrhFlags::empty(),
                         tag: 0,
                         segments: vec![
@@ -751,7 +751,6 @@ fn test_seg6local_srh_flags() {
         next_header: 41,
         routing_type: Ipv6RoutingType::SegmentRouting,
         segments_left: 1,
-        first_segment: 1,
         flags,
         tag: 0x1234,
         segments: vec![
@@ -770,7 +769,6 @@ fn test_seg6local_srh_default_and_display_order() {
     let mut srh = Seg6LocalSrh::default();
     assert_eq!(srh.routing_type, Ipv6RoutingType::SegmentRouting);
 
-    srh.first_segment = 1;
     srh.segments = vec![
         Ipv6Addr::from_str("2001:db8::2").unwrap(),
         Ipv6Addr::from_str("2001:db8::3").unwrap(),
@@ -779,4 +777,33 @@ fn test_seg6local_srh_default_and_display_order() {
         RouteSeg6LocalTunnel::Srh(srh).to_string(),
         "srh segs 2 [ 2001:db8::2 2001:db8::3 ]"
     );
+}
+
+#[test]
+fn test_seg6local_srh_first_segment() {
+    let mut srh = Seg6LocalSrh::default();
+    let mut raw = Vec::new();
+    for (count, segments_left) in [(0, 0), (128, 0), (1, 1)] {
+        srh.segments.resize(count, Ipv6Addr::LOCALHOST);
+        srh.segments_left = segments_left;
+        let error = srh.emit(&mut raw).unwrap_err();
+        assert_eq!(error.kind(), EncodeErrorKind::InvalidValue);
+        assert!(raw.is_empty());
+    }
+
+    srh.segments_left = 0;
+    srh.segments = vec![Ipv6Addr::LOCALHOST, Ipv6Addr::UNSPECIFIED];
+    srh.emit(&mut raw).unwrap();
+    assert_eq!(raw[7], 0); // segments_left
+    assert_eq!(raw[8], 1); // first_segment
+
+    // With only one declared address the trailing 16 bytes are not a segment.
+    raw[8] = 0;
+    let nla = NlaBuffer::new(&raw).unwrap();
+    assert!(Seg6LocalSrh::parse(&nla).is_err());
+    let parsed = RouteSeg6LocalTunnel::parse(&nla).unwrap();
+    assert!(matches!(parsed, RouteSeg6LocalTunnel::Other(_)));
+    let mut buf = Vec::new();
+    parsed.emit(&mut buf).unwrap();
+    assert_eq!(buf, raw);
 }
