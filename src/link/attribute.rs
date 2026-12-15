@@ -135,7 +135,7 @@ pub enum LinkAttribute {
     Broadcast(Vec<u8>),
     /// Permanent hardware address of the device. The provides the same
     /// information as the ethtool ioctl interface.
-    PermAddress(Vec<u8>),
+    PermHwaddr(Vec<u8>),
     IfName(String),
     Qdisc(String),
     IfAlias(String),
@@ -212,7 +212,7 @@ impl Nla for LinkAttribute {
             Self::ProtoDownReason(v) => (v).emit_nested(out)?,
             Self::Address(bytes)
             | Self::Broadcast(bytes)
-            | Self::PermAddress(bytes) => append_bytes(out, bytes.as_slice()),
+            | Self::PermHwaddr(bytes) => append_bytes(out, bytes.as_slice()),
 
             #[cfg(feature = "link-af-spec")]
             Self::AfSpecUnknown(bytes) => append_bytes(out, bytes.as_slice()),
@@ -328,7 +328,7 @@ impl Nla for LinkAttribute {
             Self::ProtoDownReason(_) => IFLA_PROTO_DOWN_REASON | NLA_F_NESTED,
             Self::Address(_) => IFLA_ADDRESS,
             Self::Broadcast(_) => IFLA_BROADCAST,
-            Self::PermAddress(_) => IFLA_PERM_ADDRESS,
+            Self::PermHwaddr(_) => IFLA_PERM_ADDRESS,
             Self::IfName(_) => IFLA_IFNAME,
             Self::Qdisc(_) => IFLA_QDISC,
             Self::IfAlias(_) => IFLA_IFALIAS,
@@ -506,7 +506,7 @@ impl<'a> ParseableParametrized<NlaBuffer<'a>, AddressFamily> for LinkAttribute {
             // example
             IFLA_ADDRESS => Self::Address(payload.to_vec()),
             IFLA_BROADCAST => Self::Broadcast(payload.to_vec()),
-            IFLA_PERM_ADDRESS => Self::PermAddress(payload.to_vec()),
+            IFLA_PERM_ADDRESS => Self::PermHwaddr(payload.to_vec()),
             // String
             IFLA_IFNAME => Self::IfName(
                 parse_string(payload).context("invalid IFLA_IFNAME value")?,
