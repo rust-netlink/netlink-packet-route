@@ -36,19 +36,19 @@ mod tests;
 
 #[cfg(feature = "link-af-spec")]
 pub use self::af_spec::{
-    AfSpecBridge, AfSpecInet, AfSpecInet6, AfSpecMctp, AfSpecUnspec, BridgeCfm,
+    AfSpecBridge, AfSpecInet, AfSpecInet6, AfSpecMctp, AfSpecUnspec,
     BridgeCfmCcCcmTx, BridgeCfmCcConfig, BridgeCfmCcPeerMep,
     BridgeCfmCcPeerStatus, BridgeCfmCcRdi, BridgeCfmCcmInterval,
-    BridgeCfmDomain, BridgeCfmMepConfig, BridgeCfmMepCreate,
-    BridgeCfmMepDirection, BridgeCfmMepStatus, BridgeFlags, BridgeMode,
-    BridgeMrp, BridgeMrpInRole, BridgeMrpInRoleType, BridgeMrpInState,
-    BridgeMrpInStateType, BridgeMrpInfo, BridgeMrpInstance, BridgeMrpPortRole,
-    BridgeMrpPortRoleType, BridgeMrpPortState, BridgeMrpPortStateType,
-    BridgeMrpRingRole, BridgeMrpRingRoleType, BridgeMrpRingState,
-    BridgeMrpRingStateType, BridgeMrpStartInTest, BridgeMrpStartTest,
-    BridgeMstEntry, BridgeVlanInfo, BridgeVlanTunnelInfo, Icmp6Stats,
-    In6AddrGenMode, Inet6CacheInfo, Inet6DevConf, Inet6IfaceFlags, Inet6Stats,
-    InetDevConf, MctpPhysBinding,
+    BridgeCfmDomain, BridgeCfmInfo, BridgeCfmMepConfig, BridgeCfmMepCreate,
+    BridgeCfmMepDelete, BridgeCfmMepDirection, BridgeCfmMepStatus,
+    BridgeCfmRequest, BridgeFlags, BridgeMode, BridgeMrp, BridgeMrpInRole,
+    BridgeMrpInRoleType, BridgeMrpInState, BridgeMrpInStateType, BridgeMrpInfo,
+    BridgeMrpInstance, BridgeMrpPortRole, BridgeMrpPortRoleType,
+    BridgeMrpPortState, BridgeMrpPortStateType, BridgeMrpRingRole,
+    BridgeMrpRingRoleType, BridgeMrpRingState, BridgeMrpRingStateType,
+    BridgeMrpStartInTest, BridgeMrpStartTest, BridgeMstEntry, BridgeVlanInfo,
+    BridgeVlanTunnelInfo, Icmp6Stats, In6AddrGenMode, Inet6CacheInfo,
+    Inet6DevConf, Inet6IfaceFlags, Inet6Stats, InetDevConf, MctpPhysBinding,
 };
 #[cfg(feature = "link-af-spec")]
 pub(crate) use self::af_spec::{
