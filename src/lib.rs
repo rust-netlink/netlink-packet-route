@@ -23,16 +23,31 @@
 //! # Feature flags
 //!
 //! Every message family above has a cargo feature of the same name, and all of
-//! them are enabled by default through the `all` feature. Disabling a family
-//! removes its module, its [`RouteNetlinkMessage`] variants and its parsing
-//! code. Messages of that family, and any other `RTM_*` type this crate does
-//! not know, are preserved as [`RouteNetlinkMessage::Other`] with the raw
-//! payload in a [`DefaultMessage`].
+//! them are enabled by default through the `all` feature.
+//!
+//! Some features also enable a message family whose shared types they use in
+//! their public APIs:
+//!
+//! - `neighbour` and `rule` enable `route` because their public APIs use
+//!   `RouteType`, `RouteProtocol`, and `RouteRealm`.
+//! - `stats` enables `link` because its public API uses `Stats64` and
+//!   `BridgeVlanInfoFlags`.
+//!
+//! These transitive dependencies are part of the 1.0 feature contract. They
+//! allow the shared types to keep their existing `route` and `link` paths.
+//! Disabling a family removes its module, its [`RouteNetlinkMessage`]
+//! variants and its parsing code, unless another enabled feature transitively
+//! enables it. Messages of that family, and any other `RTM_*` type this crate
+//! does not know, are preserved as [`RouteNetlinkMessage::Other`] with the
+//! raw payload in a [`DefaultMessage`].
 //!
 //! The `link` module additionally splits its largest attributes into
 //! `link-af-spec`, `link-info` and `link-sriov`. With one of those disabled the
 //! corresponding attribute is parsed into `LinkAttribute::Other` instead of
 //! being decoded.
+//!
+//! The opt-in `pre-6.15` feature selects the IPv6 statistics wire layout used
+//! by kernels older than Linux 6.15. It is not enabled by `default` or `all`.
 //!
 //! This only matters for binary size; the default feature set behaves exactly
 //! like earlier releases.
