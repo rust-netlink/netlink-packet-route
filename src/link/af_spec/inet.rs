@@ -2,9 +2,9 @@
 use std::mem::size_of;
 
 use netlink_packet_core::{
-    append_bytes, append_i32, parse_i32, DecodeError, DefaultNla, EmitWriter,
-    Emitable, EncodeError, ErrorContext, Nla, NlaBuffer, Parseable,
-    NLA_F_NESTED,
+    append_bytes, append_i32, append_u32, parse_i32, parse_u32, DecodeError,
+    DefaultNla, EmitWriter, Emitable, EncodeError, ErrorContext, Nla,
+    NlaBuffer, Parseable, NLA_F_NESTED,
 };
 use zerocopy::{FromBytes, Immutable, IntoBytes, KnownLayout, Unaligned};
 
@@ -110,38 +110,38 @@ impl<'a> Parseable<NlaBuffer<'a>> for AfSpecInet {
 #[derive(Clone, Eq, PartialEq, Debug)]
 #[non_exhaustive]
 pub enum InetDevConfRequest {
-    Forwarding(i32),
-    ProxyArp(i32),
-    AcceptRedirects(i32),
-    SecureRedirects(i32),
-    SendRedirects(i32),
-    SharedMedia(i32),
-    RpFilter(i32),
-    AcceptSourceRoute(i32),
-    BootpRelay(i32),
-    LogMartians(i32),
-    Tag(i32),
-    Arpfilter(i32),
+    Forwarding(u32),
+    ProxyArp(u32),
+    AcceptRedirects(u32),
+    SecureRedirects(u32),
+    SendRedirects(u32),
+    SharedMedia(u32),
+    RpFilter(u32),
+    AcceptSourceRoute(u32),
+    BootpRelay(u32),
+    LogMartians(u32),
+    Tag(u32),
+    Arpfilter(u32),
     MediumId(i32),
-    Noxfrm(i32),
-    Nopolicy(i32),
-    ForceIgmpVersion(i32),
-    ArpAnnounce(i32),
-    ArpIgnore(i32),
-    PromoteSecondaries(i32),
-    ArpAccept(i32),
-    ArpNotify(i32),
-    AcceptLocal(i32),
-    SrcVmark(i32),
-    ProxyArpPvlan(i32),
-    RouteLocalnet(i32),
-    Igmpv2UnsolicitedReportInterval(i32),
-    Igmpv3UnsolicitedReportInterval(i32),
-    IgnoreRoutesWithLinkdown(i32),
-    DropUnicastInL2Multicast(i32),
-    DropGratuitousArp(i32),
-    BcForwarding(i32),
-    ArpEvictNocarrier(i32),
+    Noxfrm(u32),
+    Nopolicy(u32),
+    ForceIgmpVersion(u32),
+    ArpAnnounce(u32),
+    ArpIgnore(u32),
+    PromoteSecondaries(u32),
+    ArpAccept(u32),
+    ArpNotify(u32),
+    AcceptLocal(u32),
+    SrcVmark(u32),
+    ProxyArpPvlan(u32),
+    RouteLocalnet(u32),
+    Igmpv2UnsolicitedReportInterval(u32),
+    Igmpv3UnsolicitedReportInterval(u32),
+    IgnoreRoutesWithLinkdown(u32),
+    DropUnicastInL2Multicast(u32),
+    DropGratuitousArp(u32),
+    BcForwarding(u32),
+    ArpEvictNocarrier(u32),
     Other(DefaultNla),
 }
 
@@ -149,6 +149,7 @@ impl Nla for InetDevConfRequest {
     fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match *self {
             Self::Other(ref nla) => append_bytes(out, nla.value()),
+            Self::MediumId(v) => append_i32(out, v),
             Self::Forwarding(v)
             | Self::ProxyArp(v)
             | Self::AcceptRedirects(v)
@@ -161,7 +162,6 @@ impl Nla for InetDevConfRequest {
             | Self::LogMartians(v)
             | Self::Tag(v)
             | Self::Arpfilter(v)
-            | Self::MediumId(v)
             | Self::Noxfrm(v)
             | Self::Nopolicy(v)
             | Self::ForceIgmpVersion(v)
@@ -180,7 +180,7 @@ impl Nla for InetDevConfRequest {
             | Self::DropUnicastInL2Multicast(v)
             | Self::DropGratuitousArp(v)
             | Self::BcForwarding(v)
-            | Self::ArpEvictNocarrier(v) => append_i32(out, v),
+            | Self::ArpEvictNocarrier(v) => append_u32(out, v),
         }
         Ok(())
     }
@@ -234,73 +234,112 @@ impl Nla for InetDevConfRequest {
 
 impl<'a> Parseable<NlaBuffer<'a>> for InetDevConfRequest {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
-        let value = |payload| {
+        let unsigned_value = |payload| {
+            parse_u32(payload).with_context(|| {
+                format!("invalid IFLA_INET_CONF setting {}", buf.kind_bare())
+            })
+        };
+        let signed_value = |payload| {
             parse_i32(payload).with_context(|| {
                 format!("invalid IFLA_INET_CONF setting {}", buf.kind_bare())
             })
         };
         Ok(match buf.kind_bare() {
-            IPV4_DEVCONF_FORWARDING => Self::Forwarding(value(buf.value())?),
-            IPV4_DEVCONF_PROXY_ARP => Self::ProxyArp(value(buf.value())?),
+            IPV4_DEVCONF_FORWARDING => {
+                Self::Forwarding(unsigned_value(buf.value())?)
+            }
+            IPV4_DEVCONF_PROXY_ARP => {
+                Self::ProxyArp(unsigned_value(buf.value())?)
+            }
             IPV4_DEVCONF_ACCEPT_REDIRECTS => {
-                Self::AcceptRedirects(value(buf.value())?)
+                Self::AcceptRedirects(unsigned_value(buf.value())?)
             }
             IPV4_DEVCONF_SECURE_REDIRECTS => {
-                Self::SecureRedirects(value(buf.value())?)
+                Self::SecureRedirects(unsigned_value(buf.value())?)
             }
             IPV4_DEVCONF_SEND_REDIRECTS => {
-                Self::SendRedirects(value(buf.value())?)
+                Self::SendRedirects(unsigned_value(buf.value())?)
             }
-            IPV4_DEVCONF_SHARED_MEDIA => Self::SharedMedia(value(buf.value())?),
-            IPV4_DEVCONF_RP_FILTER => Self::RpFilter(value(buf.value())?),
+            IPV4_DEVCONF_SHARED_MEDIA => {
+                Self::SharedMedia(unsigned_value(buf.value())?)
+            }
+            IPV4_DEVCONF_RP_FILTER => {
+                Self::RpFilter(unsigned_value(buf.value())?)
+            }
             IPV4_DEVCONF_ACCEPT_SOURCE_ROUTE => {
-                Self::AcceptSourceRoute(value(buf.value())?)
+                Self::AcceptSourceRoute(unsigned_value(buf.value())?)
             }
-            IPV4_DEVCONF_BOOTP_RELAY => Self::BootpRelay(value(buf.value())?),
-            IPV4_DEVCONF_LOG_MARTIANS => Self::LogMartians(value(buf.value())?),
-            IPV4_DEVCONF_TAG => Self::Tag(value(buf.value())?),
-            IPV4_DEVCONF_ARPFILTER => Self::Arpfilter(value(buf.value())?),
-            IPV4_DEVCONF_MEDIUM_ID => Self::MediumId(value(buf.value())?),
-            IPV4_DEVCONF_NOXFRM => Self::Noxfrm(value(buf.value())?),
-            IPV4_DEVCONF_NOPOLICY => Self::Nopolicy(value(buf.value())?),
+            IPV4_DEVCONF_BOOTP_RELAY => {
+                Self::BootpRelay(unsigned_value(buf.value())?)
+            }
+            IPV4_DEVCONF_LOG_MARTIANS => {
+                Self::LogMartians(unsigned_value(buf.value())?)
+            }
+            IPV4_DEVCONF_TAG => Self::Tag(unsigned_value(buf.value())?),
+            IPV4_DEVCONF_ARPFILTER => {
+                Self::Arpfilter(unsigned_value(buf.value())?)
+            }
+            IPV4_DEVCONF_MEDIUM_ID => {
+                Self::MediumId(signed_value(buf.value())?)
+            }
+            IPV4_DEVCONF_NOXFRM => Self::Noxfrm(unsigned_value(buf.value())?),
+            IPV4_DEVCONF_NOPOLICY => {
+                Self::Nopolicy(unsigned_value(buf.value())?)
+            }
             IPV4_DEVCONF_FORCE_IGMP_VERSION => {
-                Self::ForceIgmpVersion(value(buf.value())?)
+                Self::ForceIgmpVersion(unsigned_value(buf.value())?)
             }
-            IPV4_DEVCONF_ARP_ANNOUNCE => Self::ArpAnnounce(value(buf.value())?),
-            IPV4_DEVCONF_ARP_IGNORE => Self::ArpIgnore(value(buf.value())?),
+            IPV4_DEVCONF_ARP_ANNOUNCE => {
+                Self::ArpAnnounce(unsigned_value(buf.value())?)
+            }
+            IPV4_DEVCONF_ARP_IGNORE => {
+                Self::ArpIgnore(unsigned_value(buf.value())?)
+            }
             IPV4_DEVCONF_PROMOTE_SECONDARIES => {
-                Self::PromoteSecondaries(value(buf.value())?)
+                Self::PromoteSecondaries(unsigned_value(buf.value())?)
             }
-            IPV4_DEVCONF_ARP_ACCEPT => Self::ArpAccept(value(buf.value())?),
-            IPV4_DEVCONF_ARP_NOTIFY => Self::ArpNotify(value(buf.value())?),
-            IPV4_DEVCONF_ACCEPT_LOCAL => Self::AcceptLocal(value(buf.value())?),
-            IPV4_DEVCONF_SRC_VMARK => Self::SrcVmark(value(buf.value())?),
+            IPV4_DEVCONF_ARP_ACCEPT => {
+                Self::ArpAccept(unsigned_value(buf.value())?)
+            }
+            IPV4_DEVCONF_ARP_NOTIFY => {
+                Self::ArpNotify(unsigned_value(buf.value())?)
+            }
+            IPV4_DEVCONF_ACCEPT_LOCAL => {
+                Self::AcceptLocal(unsigned_value(buf.value())?)
+            }
+            IPV4_DEVCONF_SRC_VMARK => {
+                Self::SrcVmark(unsigned_value(buf.value())?)
+            }
             IPV4_DEVCONF_PROXY_ARP_PVLAN => {
-                Self::ProxyArpPvlan(value(buf.value())?)
+                Self::ProxyArpPvlan(unsigned_value(buf.value())?)
             }
             IPV4_DEVCONF_ROUTE_LOCALNET => {
-                Self::RouteLocalnet(value(buf.value())?)
+                Self::RouteLocalnet(unsigned_value(buf.value())?)
             }
             IPV4_DEVCONF_IGMPV2_UNSOLICITED_REPORT_INTERVAL => {
-                Self::Igmpv2UnsolicitedReportInterval(value(buf.value())?)
+                Self::Igmpv2UnsolicitedReportInterval(unsigned_value(
+                    buf.value(),
+                )?)
             }
             IPV4_DEVCONF_IGMPV3_UNSOLICITED_REPORT_INTERVAL => {
-                Self::Igmpv3UnsolicitedReportInterval(value(buf.value())?)
+                Self::Igmpv3UnsolicitedReportInterval(unsigned_value(
+                    buf.value(),
+                )?)
             }
             IPV4_DEVCONF_IGNORE_ROUTES_WITH_LINKDOWN => {
-                Self::IgnoreRoutesWithLinkdown(value(buf.value())?)
+                Self::IgnoreRoutesWithLinkdown(unsigned_value(buf.value())?)
             }
             IPV4_DEVCONF_DROP_UNICAST_IN_L2_MULTICAST => {
-                Self::DropUnicastInL2Multicast(value(buf.value())?)
+                Self::DropUnicastInL2Multicast(unsigned_value(buf.value())?)
             }
             IPV4_DEVCONF_DROP_GRATUITOUS_ARP => {
-                Self::DropGratuitousArp(value(buf.value())?)
+                Self::DropGratuitousArp(unsigned_value(buf.value())?)
             }
             IPV4_DEVCONF_BC_FORWARDING => {
-                Self::BcForwarding(value(buf.value())?)
+                Self::BcForwarding(unsigned_value(buf.value())?)
             }
             IPV4_DEVCONF_ARP_EVICT_NOCARRIER => {
-                Self::ArpEvictNocarrier(value(buf.value())?)
+                Self::ArpEvictNocarrier(unsigned_value(buf.value())?)
             }
             _ => Self::Other(
                 DefaultNla::parse(buf)
