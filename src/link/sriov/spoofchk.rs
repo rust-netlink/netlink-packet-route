@@ -4,18 +4,20 @@ use netlink_packet_core::{
 };
 use zerocopy::{FromBytes, Immutable, IntoBytes, KnownLayout, Unaligned};
 
+use super::VfSetting;
+
 const VF_INFO_SPOOFCHK_LEN: usize = 8;
 
 #[derive(Debug, Clone, Copy, Eq, PartialEq, Default)]
 #[non_exhaustive]
 pub struct VfInfoSpoofCheck {
     pub vf_id: u32,
-    pub enabled: bool,
+    pub setting: VfSetting,
 }
 
 impl VfInfoSpoofCheck {
-    pub fn new(vf_id: u32, enabled: bool) -> Self {
-        Self { vf_id, enabled }
+    pub fn new(vf_id: u32, setting: VfSetting) -> Self {
+        Self { vf_id, setting }
     }
 }
 
@@ -45,10 +47,7 @@ impl VfInfoSpoofCheck {
                     VF_INFO_SPOOFCHK_LEN,
                 )
             })?;
-        Ok(Self::new(
-            raw.vf_id,
-            raw.setting > 0 && raw.setting != u32::MAX,
-        ))
+        Ok(Self::new(raw.vf_id, raw.setting.into()))
     }
 }
 
@@ -56,7 +55,7 @@ impl From<&VfInfoSpoofCheck> for VfInfoSpoofCheckBuffer {
     fn from(spoofchk: &VfInfoSpoofCheck) -> Self {
         Self {
             vf_id: spoofchk.vf_id,
-            setting: spoofchk.enabled as u32,
+            setting: spoofchk.setting.into(),
         }
     }
 }

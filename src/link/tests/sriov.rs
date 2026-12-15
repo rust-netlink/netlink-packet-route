@@ -8,8 +8,8 @@ use crate::{
         LinkAttribute, LinkFlags, LinkHeader, LinkLayerType, LinkMessage,
         LinkVfInfo, VfInfo, VfInfoBroadcast, VfInfoGuid, VfInfoLinkState,
         VfInfoMac, VfInfoRate, VfInfoRssQueryEn, VfInfoSpoofCheck, VfInfoTrust,
-        VfInfoTxRate, VfInfoVlan, VfLinkState, VfStats, VfVlan, VfVlanInfo,
-        VlanProtocol,
+        VfInfoTxRate, VfInfoVlan, VfLinkState, VfSetting, VfStats, VfVlan,
+        VfVlanInfo, VlanProtocol,
     },
     AddressFamily,
 };
@@ -90,22 +90,13 @@ fn test_parsing_link_sriov() {
                 max_tx_rate: 0,
             }),
             VfInfo::TxRate(VfInfoTxRate { vf_id: 0, rate: 0 }),
-            VfInfo::SpoofCheck(VfInfoSpoofCheck {
-                vf_id: 0,
-                enabled: true,
-            }),
+            VfInfo::SpoofCheck(VfInfoSpoofCheck::new(0, VfSetting::Enabled)),
             VfInfo::LinkState(VfInfoLinkState {
                 vf_id: 0,
                 state: VfLinkState::Auto,
             }),
-            VfInfo::RssQueryEn(VfInfoRssQueryEn {
-                vf_id: 0,
-                enabled: false,
-            }),
-            VfInfo::Trust(VfInfoTrust {
-                vf_id: 0,
-                enabled: false,
-            }),
+            VfInfo::RssQueryEn(VfInfoRssQueryEn::new(0, VfSetting::Disabled)),
+            VfInfo::Trust(VfInfoTrust::new(0, VfSetting::Disabled)),
             VfInfo::VlanList(vec![VfVlan::Info(VfVlanInfo {
                 vf_id: 0,
                 vlan_id: 0,
@@ -141,22 +132,13 @@ fn test_parsing_link_sriov() {
                 max_tx_rate: 0,
             }),
             VfInfo::TxRate(VfInfoTxRate { vf_id: 1, rate: 0 }),
-            VfInfo::SpoofCheck(VfInfoSpoofCheck {
-                vf_id: 1,
-                enabled: true,
-            }),
+            VfInfo::SpoofCheck(VfInfoSpoofCheck::new(1, VfSetting::Enabled)),
             VfInfo::LinkState(VfInfoLinkState {
                 vf_id: 1,
                 state: VfLinkState::Auto,
             }),
-            VfInfo::RssQueryEn(VfInfoRssQueryEn {
-                vf_id: 1,
-                enabled: false,
-            }),
-            VfInfo::Trust(VfInfoTrust {
-                vf_id: 1,
-                enabled: false,
-            }),
+            VfInfo::RssQueryEn(VfInfoRssQueryEn::new(1, VfSetting::Disabled)),
+            VfInfo::Trust(VfInfoTrust::new(1, VfSetting::Disabled)),
             VfInfo::VlanList(vec![VfVlan::Info(VfVlanInfo {
                 vf_id: 1,
                 vlan_id: 0,
@@ -190,6 +172,28 @@ fn test_parsing_link_sriov() {
     expected.emit(&mut buf).unwrap();
 
     assert_eq!(buf, raw);
+}
+
+#[test]
+fn test_vf_unreported_and_unknown_settings() {
+    // VF 1 attributes from the capture above, varying only the setting.
+    for (value, setting) in
+        [(u32::MAX, VfSetting::NotReported), (2, VfSetting::Other(2))]
+    {
+        for (kind, expected) in [
+            (4, VfInfo::SpoofCheck(VfInfoSpoofCheck::new(1, setting))),
+            (7, VfInfo::RssQueryEn(VfInfoRssQueryEn::new(1, setting))),
+            (9, VfInfo::Trust(VfInfoTrust::new(1, setting))),
+        ] {
+            let mut raw = vec![12, 0, kind, 0, 1, 0, 0, 0];
+            raw.extend_from_slice(&value.to_ne_bytes());
+            let parsed = VfInfo::parse(&NlaBuffer::new(&raw).unwrap()).unwrap();
+            assert_eq!(parsed, expected);
+            let mut buf = Vec::new();
+            parsed.emit(&mut buf).unwrap();
+            assert_eq!(buf, raw);
+        }
+    }
 }
 
 // tcpdump capture of nlmon on a netdevsim device without VF info configure.
