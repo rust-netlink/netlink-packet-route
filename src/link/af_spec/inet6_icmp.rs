@@ -9,13 +9,13 @@ use zerocopy::{FromBytes, Immutable, IntoBytes, KnownLayout, Unaligned};
 #[derive(Clone, Copy, Eq, PartialEq, Debug, Default)]
 #[non_exhaustive]
 pub struct Icmp6Stats {
-    pub num: i64,
-    pub in_msgs: i64,
-    pub in_errors: i64,
-    pub out_msgs: i64,
-    pub out_errors: i64,
-    pub csum_errors: i64,
-    pub rate_limit_host: i64,
+    pub num: u64,
+    pub in_msgs: u64,
+    pub in_errors: u64,
+    pub out_msgs: u64,
+    pub out_errors: u64,
+    pub csum_errors: u64,
+    pub rate_limit_host: u64,
 }
 
 #[derive(
@@ -31,13 +31,13 @@ pub struct Icmp6Stats {
 )]
 #[repr(C, packed)]
 pub(crate) struct Icmp6StatsBuffer {
-    num: i64,
-    in_msgs: i64,
-    in_errors: i64,
-    out_msgs: i64,
-    out_errors: i64,
-    csum_errors: i64,
-    rate_limit_host: i64,
+    num: u64,
+    in_msgs: u64,
+    in_errors: u64,
+    out_msgs: u64,
+    out_errors: u64,
+    csum_errors: u64,
+    rate_limit_host: u64,
 }
 
 impl Icmp6Stats {
@@ -80,5 +80,29 @@ impl Emitable for Icmp6Stats {
         let raw = Icmp6StatsBuffer::from(self);
         append_bytes(out, raw.as_bytes());
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use netlink_packet_core::Emitable;
+
+    use super::Icmp6Stats;
+
+    #[test]
+    fn unsigned_counters_round_trip() {
+        let stats = Icmp6Stats {
+            num: u64::MAX,
+            in_msgs: u64::MAX - 1,
+            in_errors: 0x8000_0000_0000_0000,
+            out_msgs: 0x8000_0000_0000_0001,
+            out_errors: u64::MAX,
+            csum_errors: u64::MAX - 2,
+            rate_limit_host: u64::MAX - 3,
+        };
+        let mut payload = Vec::new();
+        stats.emit(&mut payload).unwrap();
+
+        assert_eq!(Icmp6Stats::parse(&payload).unwrap(), stats);
     }
 }
