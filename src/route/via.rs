@@ -20,9 +20,13 @@ use crate::{
 pub enum RouteVia {
     Inet(Ipv4Addr),
     Inet6(Ipv6Addr),
-    #[cfg(any(target_os = "linux", target_os = "fuchsia"))]
+    #[cfg(any(
+        target_os = "linux",
+        target_os = "fuchsia",
+        target_os = "android"
+    ))]
     Packet(Vec<u8>),
-    Other((AddressFamily, Vec<u8>)),
+    Other((u16, Vec<u8>)),
 }
 
 const RTVIA_LEN: usize = 2;
@@ -49,13 +53,23 @@ impl RouteVia {
             RouteViaBuffer::ref_from_prefix(payload).map_err(|_| {
                 DecodeError::buffer_too_small(payload.len(), RTVIA_LEN)
             })?;
-        let address_family: AddressFamily = (raw.address_family as u8).into();
+        let address_family = raw.address_family;
         Ok(match address_family {
-            AddressFamily::Inet => Self::Inet(parse_ipv4_addr(address)?),
-            AddressFamily::Inet6 => Self::Inet6(parse_ipv6_addr(address)?),
-            #[cfg(any(target_os = "linux", target_os = "fuchsia"))]
-            AddressFamily::Packet => Self::Packet(address.to_vec()),
-            _ => Self::Other((address_family, address.to_vec())),
+            family if family == u16::from(u8::from(AddressFamily::Inet)) => {
+                Self::Inet(parse_ipv4_addr(address)?)
+            }
+            family if family == u16::from(u8::from(AddressFamily::Inet6)) => {
+                Self::Inet6(parse_ipv6_addr(address)?)
+            }
+            #[cfg(any(
+                target_os = "linux",
+                target_os = "fuchsia",
+                target_os = "android"
+            ))]
+            family if family == u16::from(u8::from(AddressFamily::Packet)) => {
+                Self::Packet(address.to_vec())
+            }
+            family => Self::Other((family, address.to_vec())),
         })
     }
 }
@@ -63,20 +77,26 @@ impl RouteVia {
 impl Emitable for RouteVia {
     fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         let address_family = match self {
-            Self::Inet(_) => AddressFamily::Inet,
-            Self::Inet6(_) => AddressFamily::Inet6,
-            #[cfg(any(target_os = "linux", target_os = "fuchsia"))]
-            Self::Packet(_) => AddressFamily::Packet,
+            Self::Inet(_) => u16::from(u8::from(AddressFamily::Inet)),
+            Self::Inet6(_) => u16::from(u8::from(AddressFamily::Inet6)),
+            #[cfg(any(
+                target_os = "linux",
+                target_os = "fuchsia",
+                target_os = "android"
+            ))]
+            Self::Packet(_) => u16::from(u8::from(AddressFamily::Packet)),
             Self::Other((f, _)) => *f,
         };
-        let raw = RouteViaBuffer {
-            address_family: u16::from(u8::from(address_family)),
-        };
+        let raw = RouteViaBuffer { address_family };
         append_bytes(out, raw.as_bytes());
         match self {
             Self::Inet(ip) => append_bytes(out, &ip.octets()),
             Self::Inet6(ip) => append_bytes(out, &ip.octets()),
-            #[cfg(any(target_os = "linux", target_os = "fuchsia"))]
+            #[cfg(any(
+                target_os = "linux",
+                target_os = "fuchsia",
+                target_os = "android"
+            ))]
             Self::Packet(a) => append_bytes(out, a),
             Self::Other((_, a)) => append_bytes(out, a),
         }

@@ -60,3 +60,18 @@ fn test_ipv4_route_via() {
 
     assert_eq!(buf, raw);
 }
+
+#[test]
+fn test_unknown_route_via_family_round_trip() {
+    let family = 0x0102u16;
+    let address = vec![0xde, 0xad, 0xbe, 0xef];
+    let mut raw = family.to_ne_bytes().to_vec();
+    raw.extend_from_slice(&address);
+
+    let parsed = RouteVia::parse(&raw).unwrap();
+    assert_eq!(parsed, RouteVia::Other((family, address)));
+
+    let mut emitted = Vec::new();
+    parsed.emit(&mut emitted).unwrap();
+    assert_eq!(emitted, raw);
+}
