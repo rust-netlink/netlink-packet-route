@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 use netlink_packet_core::{
-    DecodeError, EmitWriter, Emitable, EncodeError, ErrorContext, NlasIterator,
-    ParseableParametrized,
+    DecodeError, EmitWriter, Emitable, EncodeError, EncodeErrorKind,
+    ErrorContext, NlasIterator, ParseableParametrized,
 };
 
 use crate::stats::{header::STATS_HEADER_LEN, StatsAttribute, StatsHeader};
@@ -19,11 +19,23 @@ pub enum StatsMessageType {
     SetStats,
 }
 
-#[derive(Debug, PartialEq, Eq, Clone, Default)]
+#[derive(Debug, PartialEq, Eq, Clone)]
 #[non_exhaustive]
 pub struct StatsMessage {
     pub header: StatsHeader,
     pub attributes: Vec<StatsAttribute>,
+    /// The rtnetlink message type whose attribute namespace applies.
+    pub message_type: StatsMessageType,
+}
+
+impl Default for StatsMessage {
+    fn default() -> Self {
+        Self {
+            header: StatsHeader::default(),
+            attributes: Vec::new(),
+            message_type: StatsMessageType::NewStats,
+        }
+    }
 }
 
 impl ParseableParametrized<[u8], StatsMessageType> for StatsMessage {
@@ -42,12 +54,30 @@ impl ParseableParametrized<[u8], StatsMessageType> for StatsMessage {
                     .context("failed to parse stats attribute")?,
             );
         }
-        Ok(Self { header, attributes })
+        Ok(Self {
+            header,
+            attributes,
+            message_type,
+        })
     }
 }
 
 impl Emitable for StatsMessage {
     fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
+        for (index, attribute) in self.attributes.iter().enumerate() {
+            if let Some(required_type) = attribute.required_message_type() {
+                if required_type != self.message_type {
+                    return Err(EncodeError::new(
+                        EncodeErrorKind::InvalidValue,
+                        format!(
+                            "stats attribute at index {index} requires \
+                             {required_type:?}, not {:?}",
+                            self.message_type
+                        ),
+                    ));
+                }
+            }
+        }
         self.header.emit_nested(out)?;
         self.attributes.emit_nested(out)
     }

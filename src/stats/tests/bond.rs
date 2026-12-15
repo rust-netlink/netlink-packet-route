@@ -56,6 +56,7 @@ fn test_parsing_bond_xstats() {
                 Bond3AdStats::MarkerUnknownRx(0),
             ])]),
         ])],
+        message_type: StatsMessageType::NewStats,
     };
 
     assert_eq!(

@@ -37,6 +37,7 @@ fn test_parsing_offload_xstats() {
                 used: Some(false),
             }),
         ])],
+        message_type: StatsMessageType::NewStats,
     };
 
     assert_eq!(
@@ -94,6 +95,7 @@ fn test_parsing_offload_l3_stats() {
                 ..Default::default()
             }),
         ])],
+        message_type: StatsMessageType::NewStats,
     };
 
     assert_eq!(

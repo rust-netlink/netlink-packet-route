@@ -35,6 +35,7 @@ fn test_parsing_filtered_getstats_request() {
         attributes: vec![StatsAttribute::GetFilters(vec![
             StatsGetFilter::LinkOffloadXstats(2),
         ])],
+        message_type: StatsMessageType::GetStats,
     };
 
     let parsed =
@@ -88,6 +89,7 @@ fn test_parsing_filtered_getstats_reply() {
                 used: Some(false),
             }),
         ])],
+        message_type: StatsMessageType::NewStats,
     };
 
     let parsed =
@@ -120,6 +122,7 @@ fn test_parsing_setstats_l3_offload_request() {
             filter_mask: StatsFilterMask::empty(),
         },
         attributes: vec![StatsAttribute::SetOffloadXstatsL3Stats(true)],
+        message_type: StatsMessageType::SetStats,
     };
 
     let parsed =

@@ -37,6 +37,23 @@ pub enum StatsAttribute {
     Other(DefaultNla),
 }
 
+impl StatsAttribute {
+    pub(crate) fn required_message_type(&self) -> Option<StatsMessageType> {
+        match self {
+            Self::Link64(_)
+            | Self::LinkXstats(_)
+            | Self::LinkXstatsPort(_)
+            | Self::LinkOffloadXstats(_)
+            | Self::AfSpec(_) => Some(StatsMessageType::NewStats),
+            Self::GetFilters(_) => Some(StatsMessageType::GetStats),
+            Self::SetOffloadXstatsL3Stats(_) => {
+                Some(StatsMessageType::SetStats)
+            }
+            Self::Other(_) => None,
+        }
+    }
+}
+
 impl Nla for StatsAttribute {
     fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
