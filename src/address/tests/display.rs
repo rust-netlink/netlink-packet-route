@@ -50,6 +50,7 @@ fn test_address_scope_display() {
 
 #[test]
 fn test_address_protocol_display() {
+    assert_eq!(AddressProtocol::Unspec.to_string(), "unspec");
     assert_eq!(AddressProtocol::Loopback.to_string(), "kernel_lo");
     assert_eq!(AddressProtocol::RouterAnnouncement.to_string(), "kernel_ra");
     assert_eq!(AddressProtocol::LinkLocal.to_string(), "kernel_ll");
