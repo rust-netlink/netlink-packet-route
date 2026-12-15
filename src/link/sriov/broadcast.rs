@@ -13,14 +13,18 @@ pub struct VfInfoBroadcast {
 }
 
 impl VfInfoBroadcast {
-    pub fn new(addr: &[u8]) -> Self {
-        let mut ret = Self::default();
+    pub fn new(addr: &[u8]) -> Result<Self, DecodeError> {
         if addr.len() > VF_INFO_BROADCAST_LEN {
-            ret.addr.copy_from_slice(&addr[..VF_INFO_BROADCAST_LEN])
-        } else {
-            ret.addr[..addr.len()].copy_from_slice(addr)
+            return Err(DecodeError::from(format!(
+                "VF broadcast address length {} exceeds the maximum of {} \
+                 bytes",
+                addr.len(),
+                VF_INFO_BROADCAST_LEN
+            )));
         }
-        ret
+        let mut ret = Self::default();
+        ret.addr[..addr.len()].copy_from_slice(addr);
+        Ok(ret)
     }
 }
 
@@ -49,7 +53,7 @@ impl VfInfoBroadcast {
                     VF_INFO_BROADCAST_LEN,
                 )
             })?;
-        Ok(Self::new(&raw.addr))
+        Self::new(&raw.addr)
     }
 }
 

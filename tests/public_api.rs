@@ -22,7 +22,7 @@ use netlink_packet_route::{
         InfoIpoib, InfoMacVlan, InfoNetkit, InfoVxlan, Ip6TunnelFlags,
         IpTunnelFlags, LacpState, LinkAttribute, LinkExtMask, LinkFlags,
         LinkPhysId, LinkXdp, MacVlanMacAddr, MctpPhysBinding, NetkitPairing,
-        TunnelEncapFlags, XdpAttached, XdpFlags,
+        TunnelEncapFlags, VfInfoBroadcast, VfInfoMac, XdpAttached, XdpFlags,
     },
     neighbour::{
         NeighbourCacheInfo, NeighbourFdbActivityNotifyFlags, NeighbourState,
@@ -217,6 +217,8 @@ fn corrected_api_names_and_types_are_public() {
     let _ = TcFilterFlowerOption::MplsBos(true);
     let _ = TcFilterFlowerMplsLseOption::LseBos(false);
     let _ = TcPoliceOption::Result(TcActionType::Ok);
+    let _ = VfInfoMac::new(0, &[]).unwrap();
+    let _ = VfInfoBroadcast::new(&[]).unwrap();
 
     let _ = InetDevConfRequest::Forwarding(0);
     let _ = InetDevConfRequest::Tag(u32::MAX);

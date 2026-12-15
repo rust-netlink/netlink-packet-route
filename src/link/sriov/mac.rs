@@ -16,17 +16,20 @@ pub struct VfInfoMac {
 }
 
 impl VfInfoMac {
-    pub fn new(vf_id: u32, mac: &[u8]) -> Self {
+    pub fn new(vf_id: u32, mac: &[u8]) -> Result<Self, DecodeError> {
+        if mac.len() > MAX_ADDR_LEN {
+            return Err(DecodeError::from(format!(
+                "VF MAC address length {} exceeds the maximum of {} bytes",
+                mac.len(),
+                MAX_ADDR_LEN
+            )));
+        }
         let mut ret = Self {
             vf_id,
             ..Default::default()
         };
-        if mac.len() >= MAX_ADDR_LEN {
-            ret.mac.copy_from_slice(&mac[..MAX_ADDR_LEN]);
-        } else {
-            ret.mac[..mac.len()].copy_from_slice(mac);
-        }
-        ret
+        ret.mac[..mac.len()].copy_from_slice(mac);
+        Ok(ret)
     }
 }
 
@@ -53,7 +56,7 @@ impl VfInfoMac {
             VfInfoMacBuffer::ref_from_prefix(payload).map_err(|_| {
                 DecodeError::buffer_too_small(payload.len(), VF_INFO_MAC_LEN)
             })?;
-        Ok(Self::new(raw.vf_id, &raw.mac))
+        Self::new(raw.vf_id, &raw.mac)
     }
 }
 
