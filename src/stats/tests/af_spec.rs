@@ -54,3 +54,43 @@ fn test_parsing_af_spec_mpls() {
     expected.emit(&mut buf).unwrap();
     assert_eq!(buf, raw);
 }
+
+#[test]
+fn test_parsing_af_spec_mpls_with_extra_child_round_trips_opaquely() {
+    let valid = StatsMessage {
+        header: StatsHeader {
+            family: AddressFamily::Unspec,
+            ifindex: 1,
+            filter_mask: StatsFilterMask::AfSpec,
+        },
+        attributes: vec![StatsAttribute::AfSpec(AfSpecStats(vec![
+            AfSpecStat::Mpls(MplsLinkStats::default()),
+        ]))],
+    };
+    let mut raw = Vec::new();
+    valid.emit(&mut raw).unwrap();
+    assert_eq!(raw.len(), 96);
+
+    let mut extra = Vec::new();
+    extra.extend_from_slice(&8u16.to_ne_bytes());
+    extra.extend_from_slice(&2u16.to_ne_bytes());
+    extra.extend_from_slice(&[0xaa, 0xbb, 0xcc, 0xdd]);
+    raw.extend_from_slice(&extra);
+    raw[12..14].copy_from_slice(&92u16.to_ne_bytes());
+    raw[16..18].copy_from_slice(&88u16.to_ne_bytes());
+
+    let parsed =
+        StatsMessage::parse_with_param(&raw, StatsMessageType::NewStats)
+            .unwrap();
+    match &parsed.attributes[0] {
+        StatsAttribute::AfSpec(stats) => {
+            assert_eq!(stats.0.len(), 1);
+            assert!(matches!(stats.0[0], AfSpecStat::Other(_)));
+        }
+        other => panic!("expected AF_SPEC stats, got {other:?}"),
+    }
+
+    let mut emitted = Vec::new();
+    parsed.emit(&mut emitted).unwrap();
+    assert_eq!(emitted, raw);
+}
