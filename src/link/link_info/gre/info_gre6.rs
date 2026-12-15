@@ -41,7 +41,7 @@ pub enum InfoGre6 {
     SourcePort(u16),
     DestinationPort(u16),
     CollectMetadata,
-    FwMask(u32),
+    FwMark(u32),
     Tos(u8),
     ErSpanIndex(u32),
     ErSpanVer(u8),
@@ -90,8 +90,8 @@ impl Nla for InfoGre6 {
                 Ok(())
             }
             Self::CollectMetadata => Ok(()),
-            Self::FwMask(fw_mask) => {
-                append_u32(out, *fw_mask);
+            Self::FwMark(fw_mark) => {
+                append_u32(out, *fw_mark);
                 Ok(())
             }
             Self::Tos(value) => {
@@ -138,7 +138,7 @@ impl Nla for InfoGre6 {
             Self::SourcePort(_) => IFLA_GRE_ENCAP_SPORT,
             Self::DestinationPort(_) => IFLA_GRE_ENCAP_DPORT,
             Self::CollectMetadata => IFLA_GRE_COLLECT_METADATA,
-            Self::FwMask(_) => IFLA_GRE_FWMARK,
+            Self::FwMark(_) => IFLA_GRE_FWMARK,
             Self::Tos(_) => IFLA_GRE_TOS,
             Self::ErSpanIndex(_) => IFLA_GRE_ERSPAN_INDEX,
             Self::ErSpanVer(_) => IFLA_GRE_ERSPAN_VER,
@@ -208,7 +208,7 @@ impl<'a> Parseable<NlaBuffer<'a>> for InfoGre6 {
                     .context("invalid IFLA_GRE_ENCAP_DPORT value")?,
             ),
             IFLA_GRE_COLLECT_METADATA => Self::CollectMetadata,
-            IFLA_GRE_FWMARK => Self::FwMask(
+            IFLA_GRE_FWMARK => Self::FwMark(
                 parse_u32(payload).context("invalid IFLA_GRE_FWMARK value")?,
             ),
             IFLA_GRE_TOS => Self::Tos(
