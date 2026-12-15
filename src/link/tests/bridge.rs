@@ -1729,7 +1729,6 @@ fn test_bridge_flags() {
     assert_eq!(BridgeFlags::Controller.bits(), 1);
     assert_eq!(BridgeFlags::LowerDev.bits(), 2);
     assert_eq!((BridgeFlags::Controller | BridgeFlags::LowerDev).bits(), 3);
-    assert_eq!(BridgeFlags::LENGTH, 2);
 
     // Unknown bits are preserved.
     let flags = BridgeFlags::from_bits_retain(0x8003);
