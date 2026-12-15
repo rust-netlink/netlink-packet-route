@@ -71,16 +71,16 @@ pub use self::link_info::{
     InfoGeneve, InfoGre, InfoGre6, InfoGtp, InfoHsr, InfoIpTunnel, InfoIpVlan,
     InfoIpVtap, InfoIpoib, InfoKind, InfoMacSec, InfoMacVlan, InfoMacVtap,
     InfoNetkit, InfoOvpn, InfoPortData, InfoPortKind, InfoPpp, InfoRmNet,
-    InfoRmNetFlags, InfoTeamPort, InfoTun, InfoVeth, InfoVlan, InfoVrf,
-    InfoVrfPort, InfoVti, InfoVxcan, InfoVxlan, InfoWireguard, InfoWwan,
-    InfoXfrm, Ip6TunnelFlags, IpTunnelFlags, IpVlanFlags, IpVlanMode,
+    InfoRmNetFlags, InfoTeamPort, InfoTun, InfoVeth, InfoVlan, InfoVlanFlags,
+    InfoVrf, InfoVrfPort, InfoVti, InfoVxcan, InfoVxlan, InfoWireguard,
+    InfoWwan, InfoXfrm, Ip6TunnelFlags, IpTunnelFlags, IpVlanFlags, IpVlanMode,
     IpVtapFlags, IpVtapMode, IpoibMode, LacpState, LinkInfo, LinkXstats,
     MacSecCipherId, MacSecOffload, MacSecValidate, MacVlanBcCutoff,
     MacVlanFlags, MacVlanMacAddr, MacVlanMacAddressMode, MacVlanMode,
     MacVtapFlags, MacVtapMacAddressMode, MacVtapMode, MiiStatus, NetkitMode,
     NetkitPairing, NetkitPolicy, NetkitScrub, OvpnMode, RmNetFlags, SitFlags,
-    TunnelEncapFlags, TunnelEncapType, VlanFlags, VlanQosMapping, VxlanDf,
-    VxlanLabelPolicy,
+    TunnelEncapFlags, TunnelEncapType, VlanFlags, VlanQosMapping,
+    VlanQosMappingEntry, VxlanDf, VxlanLabelPolicy, VxlanPortRange,
 };
 #[cfg(feature = "link-sriov")]
 pub use self::sriov::{

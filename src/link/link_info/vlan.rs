@@ -32,6 +32,38 @@ bitflags! {
     }
 }
 
+/// VLAN flags and the mask of flags to change or report.
+#[derive(Debug, PartialEq, Eq, Clone, Copy)]
+#[non_exhaustive]
+pub struct InfoVlanFlags {
+    /// Active VLAN flags.
+    pub flags: VlanFlags,
+    /// Mask of VLAN flags to change or report.
+    pub mask: VlanFlags,
+}
+
+impl InfoVlanFlags {
+    pub fn new(flags: VlanFlags, mask: VlanFlags) -> Self {
+        Self { flags, mask }
+    }
+}
+
+/// A VLAN QoS priority mapping.
+#[derive(Debug, PartialEq, Eq, Clone, Copy)]
+#[non_exhaustive]
+pub struct VlanQosMappingEntry {
+    /// Original priority.
+    pub from: u32,
+    /// Mapped priority.
+    pub to: u32,
+}
+
+impl VlanQosMappingEntry {
+    pub fn new(from: u32, to: u32) -> Self {
+        Self { from, to }
+    }
+}
+
 const IFLA_VLAN_ID: u16 = 1;
 const IFLA_VLAN_FLAGS: u16 = 2;
 const IFLA_VLAN_EGRESS_QOS: u16 = 3;
@@ -45,7 +77,7 @@ const IFLA_VLAN_QOS_MAPPING: u16 = 1;
 pub enum InfoVlan {
     Id(u16),
     /// Active flags and flags mask
-    Flags((VlanFlags, VlanFlags)),
+    Flags(InfoVlanFlags),
     EgressQos(Vec<VlanQosMapping>),
     IngressQos(Vec<VlanQosMapping>),
     Protocol(VlanProtocol),
@@ -60,9 +92,9 @@ impl Nla for InfoVlan {
             }
             Self::Id(value) => append_u16(out, *value),
             Self::Protocol(value) => append_u16_be(out, (*value).into()),
-            Self::Flags((active, mask)) => {
-                append_u32(out, active.bits());
-                append_u32(out, mask.bits());
+            Self::Flags(flags) => {
+                append_u32(out, flags.flags.bits());
+                append_u32(out, flags.mask.bits());
             }
             Self::Other(v) => append_bytes(out, v.value()),
         }
@@ -84,17 +116,16 @@ impl Nla for InfoVlan {
 #[derive(Debug, PartialEq, Eq, Clone)]
 #[non_exhaustive]
 pub enum VlanQosMapping {
-    /// Tuple (from, to)
-    Mapping(u32, u32),
+    Mapping(VlanQosMappingEntry),
     Other(DefaultNla),
 }
 
 impl Nla for VlanQosMapping {
     fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
-            Self::Mapping(from, to) => {
-                append_u32(out, *from);
-                append_u32(out, *to);
+            Self::Mapping(mapping) => {
+                append_u32(out, mapping.from);
+                append_u32(out, mapping.to);
             }
             Self::Other(nla) => append_bytes(out, nla.value()),
         }
@@ -103,7 +134,7 @@ impl Nla for VlanQosMapping {
 
     fn kind(&self) -> u16 {
         match self {
-            VlanQosMapping::Mapping { .. } => IFLA_VLAN_QOS_MAPPING,
+            VlanQosMapping::Mapping(_) => IFLA_VLAN_QOS_MAPPING,
             VlanQosMapping::Other(nla) => nla.kind(),
         }
     }
@@ -117,12 +148,12 @@ impl<'a> Parseable<NlaBuffer<'a>> for VlanQosMapping {
                 if payload.len() != 8 {
                     return Err("invalid IFLA_VLAN_QOS_MAPPING value".into());
                 }
-                Self::Mapping(
+                Self::Mapping(VlanQosMappingEntry::new(
                     parse_u32(&payload[..4])
                         .context("expected u32 from value")?,
                     parse_u32(&payload[4..])
                         .context("expected u32 to value")?,
-                )
+                ))
             }
             kind => Self::Other(DefaultNla::parse(buf).with_context(|| {
                 format!("unknown NLA type {kind} for VLAN QoS mapping")
@@ -156,7 +187,7 @@ impl<'a> Parseable<NlaBuffer<'a>> for InfoVlan {
                 }
                 let flags = parse_u32(&payload[0..4]).context(err)?;
                 let mask = parse_u32(&payload[4..]).context(err)?;
-                Self::Flags((
+                Self::Flags(InfoVlanFlags::new(
                     VlanFlags::from_bits_retain(flags),
                     VlanFlags::from_bits_retain(mask),
                 ))

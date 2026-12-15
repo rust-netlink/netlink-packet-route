@@ -54,5 +54,5 @@ pub use self::{
     tunnel_opts::{
         RouteErSpanOpt, RouteGeneveOpt, RouteLwTunnelOpt, RouteVxlanOpt,
     },
-    via::RouteVia,
+    via::{RouteVia, RouteViaOther},
 };

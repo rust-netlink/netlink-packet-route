@@ -19,10 +19,11 @@ use netlink_packet_route::{
         GreIoFlags, Icmp6Stats, In6AddrGenMode, Inet6CacheInfo,
         Inet6IfaceFlags, Inet6Stats, InetDevConfRequest, InfoBareUdp,
         InfoBridge, InfoBridgePort, InfoGre, InfoGre6, InfoGtp, InfoIpTunnel,
-        InfoIpoib, InfoMacVlan, InfoNetkit, InfoVxlan, Ip6TunnelFlags,
-        IpTunnelFlags, LacpState, LinkAttribute, LinkExtMask, LinkFlags,
-        LinkPhysId, LinkXdp, MacVlanMacAddr, MctpPhysBinding, NetkitPairing,
-        TunnelEncapFlags, VfInfoBroadcast, VfInfoMac, XdpAttached, XdpFlags,
+        InfoIpoib, InfoMacVlan, InfoNetkit, InfoVlanFlags, InfoVxlan,
+        Ip6TunnelFlags, IpTunnelFlags, LacpState, LinkAttribute, LinkExtMask,
+        LinkFlags, LinkPhysId, LinkXdp, MacVlanMacAddr, MctpPhysBinding,
+        NetkitPairing, TunnelEncapFlags, VfInfoBroadcast, VfInfoMac, VlanFlags,
+        VlanQosMappingEntry, VxlanPortRange, XdpAttached, XdpFlags,
     },
     neighbour::{
         NeighbourCacheInfo, NeighbourFdbActivityNotifyFlags, NeighbourState,
@@ -37,8 +38,8 @@ use netlink_packet_route::{
         RouteAttribute, RouteCacheInfo, RouteErSpanOpt, RouteFlags,
         RouteIp6Tunnel, RouteLwEncapType, RouteLwTunnelOpt, RouteMetric,
         RouteMetricFeatures, RouteMetricLock, RouteMfcStats, RouteNextHopFlags,
-        RoutePreference, RouteProtocol, RouteVia, RplSrh, Seg6LocalSrh,
-        Seg6LocalSrhFlags,
+        RoutePreference, RouteProtocol, RouteVia, RouteViaOther, RplSrh,
+        Seg6LocalSrh, Seg6LocalSrhFlags,
     },
     rule::{RuleAction, RuleAttribute},
     stats::{Bond3AdStats, StatsGetFilter},
@@ -228,7 +229,10 @@ fn corrected_api_names_and_types_are_public() {
     let _ = InfoVxlan::TtlInheritInfo(false);
     let _ = XdpAttached::from(1u8);
     let _: u8 = XdpAttached::Driver.into();
-    let _ = RouteVia::Other((0x0102, Vec::new()));
+    let _ = RouteVia::Other(RouteViaOther::new(0x0102, Vec::new()));
+    let _ = InfoVlanFlags::new(VlanFlags::empty(), VlanFlags::empty());
+    let _ = VlanQosMappingEntry::new(0, 0);
+    let _ = VxlanPortRange::new(0, 0);
     let _: RplSrh = Default::default();
     let _: Seg6LocalSrh = Default::default();
     let _ = RoutePreference::default();
