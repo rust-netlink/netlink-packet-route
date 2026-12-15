@@ -6,7 +6,7 @@ use netlink_packet_core::{Emitable, Parseable};
 use crate::{
     address::{
         AddressAttribute, AddressCacheInfo, AddressFlags, AddressHeader,
-        AddressHeaderFlags, AddressMessage, AddressScope,
+        AddressHeaderFlags, AddressMessage, AddressProtocol, AddressScope,
     },
     AddressFamily,
 };
@@ -102,5 +102,43 @@ fn test_ipv4_get_loopback_address() {
 
     expected.emit(&mut buf).unwrap();
 
+    assert_eq!(buf, raw);
+}
+
+// nlmon capture of the `RTM_NEWADDR` request (netlink header removed) on
+// Linux 7.3.8-arch1-1:
+//
+//      ip addr add 192.0.2.10/24 dev tcfl0 proto unspec
+//
+// The kernel accepted IFA_PROTO = 0 (IFAPROT_UNSPEC).
+#[cfg(not(target_endian = "big"))]
+#[test]
+fn test_ipv4_add_address_proto_unspec() {
+    let raw = vec![
+        0x02, 0x18, 0x00, 0x00, 0x0c, 0x00, 0x00, 0x00, // ifaddrmsg
+        0x08, 0x00, 0x02, 0x00, 0xc0, 0x00, 0x02, 0x0a, // IFA_LOCAL
+        0x05, 0x00, 0x0b, 0x00, 0x00, 0x00, 0x00, 0x00, // IFA_PROTO = 0
+        0x08, 0x00, 0x01, 0x00, 0xc0, 0x00, 0x02, 0x0a, // IFA_ADDRESS
+    ];
+
+    let expected = AddressMessage {
+        header: AddressHeader {
+            family: AddressFamily::Inet,
+            prefix_len: 24,
+            flags: AddressHeaderFlags::empty(),
+            scope: AddressScope::Universe,
+            index: 12,
+        },
+        attributes: vec![
+            AddressAttribute::Local(IpAddr::V4(Ipv4Addr::new(192, 0, 2, 10))),
+            AddressAttribute::Protocol(AddressProtocol::Unspec),
+            AddressAttribute::Address(IpAddr::V4(Ipv4Addr::new(192, 0, 2, 10))),
+        ],
+    };
+
+    assert_eq!(expected, AddressMessage::parse(&raw).unwrap());
+
+    let mut buf = Vec::new();
+    expected.emit(&mut buf).unwrap();
     assert_eq!(buf, raw);
 }

@@ -199,6 +199,7 @@ impl<'a> Parseable<NlaBuffer<'a>> for AddressAttribute {
     }
 }
 
+const IFAPROT_UNSPEC: u8 = 0;
 const IFAPROT_KERNEL_LO: u8 = 1;
 const IFAPROT_KERNEL_RA: u8 = 2;
 const IFAPROT_KERNEL_LL: u8 = 3;
@@ -206,6 +207,7 @@ const IFAPROT_KERNEL_LL: u8 = 3;
 #[derive(Debug, Clone, Copy, Eq, PartialEq)]
 #[non_exhaustive]
 pub enum AddressProtocol {
+    Unspec,
     Loopback,
     RouterAnnouncement,
     LinkLocal,
@@ -215,6 +217,7 @@ pub enum AddressProtocol {
 impl From<u8> for AddressProtocol {
     fn from(d: u8) -> Self {
         match d {
+            IFAPROT_UNSPEC => Self::Unspec,
             IFAPROT_KERNEL_LO => Self::Loopback,
             IFAPROT_KERNEL_RA => Self::RouterAnnouncement,
             IFAPROT_KERNEL_LL => Self::LinkLocal,
@@ -226,6 +229,7 @@ impl From<u8> for AddressProtocol {
 impl From<AddressProtocol> for u8 {
     fn from(d: AddressProtocol) -> Self {
         match d {
+            AddressProtocol::Unspec => IFAPROT_UNSPEC,
             AddressProtocol::Loopback => IFAPROT_KERNEL_LO,
             AddressProtocol::RouterAnnouncement => IFAPROT_KERNEL_RA,
             AddressProtocol::LinkLocal => IFAPROT_KERNEL_LL,
@@ -237,6 +241,7 @@ impl From<AddressProtocol> for u8 {
 impl std::fmt::Display for AddressProtocol {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
+            Self::Unspec => f.write_str("unspec"),
             Self::Loopback => f.write_str("kernel_lo"),
             Self::RouterAnnouncement => f.write_str("kernel_ra"),
             Self::LinkLocal => f.write_str("kernel_ll"),

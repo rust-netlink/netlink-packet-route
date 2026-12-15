@@ -5,6 +5,7 @@
 use netlink_packet_route::{
     address::{
         AddressAttribute, AddressCacheInfo, AddressFlags, AddressHeaderFlags,
+        AddressProtocol,
     },
     link::{
         BridgeCfmCcCcmTx, BridgeCfmCcConfig, BridgeCfmCcPeerMep,
@@ -67,6 +68,8 @@ fn public_values_are_constructible() {
     let _: NsIdMessage = Default::default();
     let _ = StatsGetFilter::LinkXstatsPort(0);
     let _ = AddressAttribute::CacheInfo(Default::default());
+    let _ = AddressAttribute::Protocol(AddressProtocol::Unspec);
+    let _: u8 = AddressProtocol::Unspec.into();
     let _ = PrefixAttribute::CacheInfo(Default::default());
 
     let _: BridgeCfmMepCreate = Default::default();
