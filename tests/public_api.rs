@@ -17,10 +17,11 @@ use netlink_packet_route::{
         BridgeMrpRingRoleType, BridgeMrpRingStateType, BridgeMstEntry,
         BridgePortState, BridgeVlanInfoFlags, ErSpanDir, ErSpanVersion,
         GreIoFlags, In6AddrGenMode, Inet6CacheInfo, Inet6IfaceFlags,
-        InfoBareUdp, InfoBridge, InfoBridgePort, InfoGre, InfoGre6, InfoGtp,
-        InfoIpTunnel, InfoIpoib, InfoNetkit, InfoVxlan, Ip6TunnelFlags,
-        IpTunnelFlags, LacpState, LinkAttribute, LinkExtMask, LinkFlags,
-        LinkPhysId, LinkXdp, MctpPhysBinding, NetkitPairing, TunnelEncapFlags,
+        InetDevConfRequest, InfoBareUdp, InfoBridge, InfoBridgePort, InfoGre,
+        InfoGre6, InfoGtp, InfoIpTunnel, InfoIpoib, InfoMacVlan, InfoNetkit,
+        InfoVxlan, Ip6TunnelFlags, IpTunnelFlags, LacpState, LinkAttribute,
+        LinkExtMask, LinkFlags, LinkPhysId, LinkXdp, MacVlanMacAddr,
+        MctpPhysBinding, NetkitPairing, TunnelEncapFlags, XdpAttached,
         XdpFlags,
     },
     neighbour::{
@@ -36,17 +37,20 @@ use netlink_packet_route::{
         RouteAttribute, RouteCacheInfo, RouteErSpanOpt, RouteFlags,
         RouteIp6Tunnel, RouteLwEncapType, RouteLwTunnelOpt, RouteMetric,
         RouteMetricFeatures, RouteMetricLock, RouteMfcStats, RouteNextHopFlags,
-        RouteProtocol, Seg6LocalSrhFlags,
+        RoutePreference, RouteProtocol, RouteVia, RplSrh, Seg6LocalSrh,
+        Seg6LocalSrhFlags,
     },
     rule::{RuleAction, RuleAttribute},
     stats::{Bond3AdStats, StatsGetFilter},
     tc::{
         TcActionMirror, TcActionMirrorOption, TcActionNat, TcActionNatOption,
-        TcActionTunnelKey, TcActionTunnelKeyOption, TcFilterBpf, TcFilterFlags,
-        TcFilterFlower, TcFilterFlowerCtState, TcFilterFlowerKeyFlags,
+        TcActionTunnelKey, TcActionTunnelKeyOption, TcActionType, TcFilterBpf,
+        TcFilterFlags, TcFilterFlower, TcFilterFlowerCtState,
+        TcFilterFlowerKeyFlags, TcFilterFlowerMplsLseOption,
         TcFilterFlowerOption, TcFilterFlowerTcpFlags, TcFilterMatchAll,
         TcFilterMatchAllOption, TcFilterU32, TcFilterU32Option, TcHandle,
-        TcHeader, TcQdiscFqCodel, TcQdiscIngress,
+        TcHeader, TcNatFlags, TcPoliceOption, TcQdiscFqCodel,
+        TcQdiscFqCodelOption, TcQdiscIngress,
     },
     ErSpanDir as RootErSpanDir, EthernetProtocol, IpProtocol,
     RouteNetlinkMessage,
@@ -203,6 +207,22 @@ fn corrected_api_names_and_types_are_public() {
     let _ = TcFilterFlowerTcpFlags::Fin | TcFilterFlowerTcpFlags::Ack;
     let _ = TcFilterFlowerCtState::New | TcFilterFlowerCtState::Established;
     let _ = TcFilterFlags::NotInHw;
+    let _ = TcNatFlags::Egress;
+    let _ = TcQdiscFqCodelOption::Ecn(true);
+    let _ = TcFilterFlowerOption::MplsBos(true);
+    let _ = TcFilterFlowerMplsLseOption::LseBos(false);
+    let _ = TcPoliceOption::Result(TcActionType::Ok);
+
+    let _ = InetDevConfRequest::Forwarding(0);
+    let _ = InfoMacVlan::MacAddrData(vec![MacVlanMacAddr::MacAddr([0; 6])]);
+    let _ = InfoVxlan::TtlInheritRequest;
+    let _ = InfoVxlan::TtlInheritInfo(false);
+    let _ = XdpAttached::from(1u8);
+    let _: u8 = XdpAttached::Driver.into();
+    let _ = RouteVia::Other((0x0102, Vec::new()));
+    let _: RplSrh = Default::default();
+    let _: Seg6LocalSrh = Default::default();
+    let _ = RoutePreference::default();
 }
 
 #[test]
