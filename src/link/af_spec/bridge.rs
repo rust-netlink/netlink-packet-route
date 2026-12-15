@@ -6,7 +6,10 @@ use netlink_packet_core::{
 };
 use zerocopy::{FromBytes, Immutable, IntoBytes, KnownLayout, Unaligned};
 
-use super::{bridge_cfm::BridgeCfm, bridge_mrp::BridgeMrp};
+use super::{
+    bridge_cfm::{BridgeCfmInfo, BridgeCfmRequest},
+    bridge_mrp::BridgeMrp,
+};
 use crate::link::{bridge_vlan::BridgeVlanInfoFlags, BridgePortState};
 
 const IFLA_BRIDGE_FLAGS: u16 = 0;
@@ -28,7 +31,10 @@ pub enum AfSpecBridge {
     VlanInfo(BridgeVlanInfo),
     VlanTunnelInfo(Vec<BridgeVlanTunnelInfo>),
     Mrp(Vec<BridgeMrp>),
-    Cfm(Vec<BridgeCfm>),
+    /// CFM request attributes (`IFLA_BRIDGE_CFM`, attrs 1..=8).
+    CfmRequest(Vec<BridgeCfmRequest>),
+    /// CFM info attributes (`IFLA_BRIDGE_CFM`, attrs 9..=16).
+    CfmInfo(Vec<BridgeCfmInfo>),
     Mst(Vec<BridgeMstEntry>),
     Other(DefaultNla),
 }
@@ -43,7 +49,8 @@ impl Nla for AfSpecBridge {
             }
             Self::VlanTunnelInfo(s) => (s).emit_nested(out)?,
             Self::Mrp(nlas) => (nlas).emit_nested(out)?,
-            Self::Cfm(nlas) => (nlas).emit_nested(out)?,
+            Self::CfmRequest(nlas) => (nlas).emit_nested(out)?,
+            Self::CfmInfo(nlas) => (nlas).emit_nested(out)?,
             Self::Mst(entries) => (entries).emit_nested(out)?,
             Self::Other(nla) => append_bytes(out, nla.value()),
         }
@@ -57,7 +64,9 @@ impl Nla for AfSpecBridge {
             Self::VlanInfo(_) => IFLA_BRIDGE_VLAN_INFO,
             Self::VlanTunnelInfo(_) => IFLA_BRIDGE_VLAN_TUNNEL_INFO,
             Self::Mrp(_) => IFLA_BRIDGE_MRP,
-            Self::Cfm(_) => IFLA_BRIDGE_CFM | NLA_F_NESTED,
+            Self::CfmRequest(_) | Self::CfmInfo(_) => {
+                IFLA_BRIDGE_CFM | NLA_F_NESTED
+            }
             Self::Mst(_) => IFLA_BRIDGE_MST | NLA_F_NESTED,
             Self::Other(nla) => nla.kind(),
         }
@@ -103,13 +112,35 @@ impl<'a> Parseable<NlaBuffer<'a>> for AfSpecBridge {
                 Self::Mrp(nlas)
             }
             IFLA_BRIDGE_CFM => {
-                let mut nlas = Vec::new();
-                for nla in buf.nlas().with_context(|| {
-                    format!("invalid IFLA_BRIDGE_CFM {payload:?}")
-                })? {
-                    nlas.push(BridgeCfm::parse(&nla)?);
+                let children = buf
+                    .nlas()
+                    .with_context(|| {
+                        format!("invalid IFLA_BRIDGE_CFM {payload:?}")
+                    })?
+                    .collect::<Vec<_>>();
+                let has_request = children
+                    .iter()
+                    .any(|nla| (1..=8).contains(&nla.kind_bare()));
+                let has_info = children
+                    .iter()
+                    .any(|nla| (9..=16).contains(&nla.kind_bare()));
+                if has_request && has_info {
+                    // Request and info attributes have separate outer kinds
+                    // and cannot be represented by either direction type.
+                    Self::Other(DefaultNla::parse(buf)?)
+                } else if has_request {
+                    let mut nlas = Vec::new();
+                    for nla in children {
+                        nlas.push(BridgeCfmRequest::parse(&nla)?);
+                    }
+                    Self::CfmRequest(nlas)
+                } else {
+                    let mut nlas = Vec::new();
+                    for nla in children {
+                        nlas.push(BridgeCfmInfo::parse(&nla)?);
+                    }
+                    Self::CfmInfo(nlas)
                 }
-                Self::Cfm(nlas)
             }
             IFLA_BRIDGE_MST => {
                 let mut entries = Vec::new();

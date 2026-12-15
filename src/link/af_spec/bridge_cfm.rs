@@ -4,6 +4,15 @@ use netlink_packet_core::{
     Emitable, EncodeError, Nla, NlaBuffer, Parseable, NLA_F_NESTED,
 };
 
+const IFLA_BRIDGE_CFM_MEP_CREATE: u16 = 1;
+const IFLA_BRIDGE_CFM_MEP_DELETE: u16 = 2;
+const IFLA_BRIDGE_CFM_MEP_CONFIG: u16 = 3;
+const IFLA_BRIDGE_CFM_CC_CONFIG: u16 = 4;
+const IFLA_BRIDGE_CFM_CC_PEER_MEP_ADD: u16 = 5;
+const IFLA_BRIDGE_CFM_CC_PEER_MEP_REMOVE: u16 = 6;
+const IFLA_BRIDGE_CFM_CC_RDI: u16 = 7;
+const IFLA_BRIDGE_CFM_CC_CCM_TX: u16 = 8;
+
 const IFLA_BRIDGE_CFM_MEP_CREATE_INFO: u16 = 9;
 const IFLA_BRIDGE_CFM_MEP_CONFIG_INFO: u16 = 10;
 const IFLA_BRIDGE_CFM_CC_CONFIG_INFO: u16 = 11;
@@ -205,6 +214,12 @@ pub struct BridgeCfmMepCreate {
 
 #[derive(Debug, PartialEq, Eq, Clone, Default)]
 #[non_exhaustive]
+pub struct BridgeCfmMepDelete {
+    pub instance: u32,
+}
+
+#[derive(Debug, PartialEq, Eq, Clone, Default)]
+#[non_exhaustive]
 pub struct BridgeCfmMepConfig {
     pub instance: u32,
     pub unicast_mac: [u8; 6],
@@ -282,9 +297,97 @@ pub struct BridgeCfmCcPeerStatus {
     pub seq_unexp_seen: bool,
 }
 
+/// Attributes of an `IFLA_BRIDGE_CFM` request (`RTM_SETLINK`/`RTM_DELLINK`).
+///
+/// When sending an `RTM_SETLINK` request to the bridge master itself, the
+/// enclosing `IFLA_AF_SPEC` must also contain `IFLA_BRIDGE_FLAGS` with
+/// `BridgeFlags::LowerDev` (`BRIDGE_FLAGS_SELF`).
 #[derive(Debug, PartialEq, Eq, Clone)]
 #[non_exhaustive]
-pub enum BridgeCfm {
+pub enum BridgeCfmRequest {
+    MepCreate(BridgeCfmMepCreate),
+    MepDelete(BridgeCfmMepDelete),
+    MepConfig(BridgeCfmMepConfig),
+    CcConfig(BridgeCfmCcConfig),
+    CcPeerMepAdd(BridgeCfmCcPeerMep),
+    CcPeerMepRemove(BridgeCfmCcPeerMep),
+    CcRdi(BridgeCfmCcRdi),
+    CcCcmTx(BridgeCfmCcCcmTx),
+    Other(DefaultNla),
+}
+
+impl Nla for BridgeCfmRequest {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
+        match self {
+            Self::MepCreate(v) => v.emit_nested(out),
+            Self::MepDelete(v) => v.emit_nested(out),
+            Self::MepConfig(v) => v.emit_nested(out),
+            Self::CcConfig(v) => v.emit_nested(out),
+            Self::CcPeerMepAdd(v) | Self::CcPeerMepRemove(v) => {
+                v.emit_nested(out)
+            }
+            Self::CcRdi(v) => v.emit_nested(out),
+            Self::CcCcmTx(v) => v.emit_nested(out),
+            Self::Other(nla) => {
+                append_bytes(out, nla.value());
+                Ok(())
+            }
+        }
+    }
+
+    fn kind(&self) -> u16 {
+        match self {
+            Self::MepCreate(_) => IFLA_BRIDGE_CFM_MEP_CREATE | NLA_F_NESTED,
+            Self::MepDelete(_) => IFLA_BRIDGE_CFM_MEP_DELETE | NLA_F_NESTED,
+            Self::MepConfig(_) => IFLA_BRIDGE_CFM_MEP_CONFIG | NLA_F_NESTED,
+            Self::CcConfig(_) => IFLA_BRIDGE_CFM_CC_CONFIG | NLA_F_NESTED,
+            Self::CcPeerMepAdd(_) => {
+                IFLA_BRIDGE_CFM_CC_PEER_MEP_ADD | NLA_F_NESTED
+            }
+            Self::CcPeerMepRemove(_) => {
+                IFLA_BRIDGE_CFM_CC_PEER_MEP_REMOVE | NLA_F_NESTED
+            }
+            Self::CcRdi(_) => IFLA_BRIDGE_CFM_CC_RDI | NLA_F_NESTED,
+            Self::CcCcmTx(_) => IFLA_BRIDGE_CFM_CC_CCM_TX | NLA_F_NESTED,
+            Self::Other(nla) => nla.kind(),
+        }
+    }
+}
+
+impl<'a> Parseable<NlaBuffer<'a>> for BridgeCfmRequest {
+    fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
+        Ok(match buf.kind_bare() {
+            IFLA_BRIDGE_CFM_MEP_CREATE => {
+                Self::MepCreate(BridgeCfmMepCreate::parse(buf)?)
+            }
+            IFLA_BRIDGE_CFM_MEP_DELETE => {
+                Self::MepDelete(BridgeCfmMepDelete::parse(buf)?)
+            }
+            IFLA_BRIDGE_CFM_MEP_CONFIG => {
+                Self::MepConfig(BridgeCfmMepConfig::parse(buf)?)
+            }
+            IFLA_BRIDGE_CFM_CC_CONFIG => {
+                Self::CcConfig(BridgeCfmCcConfig::parse(buf)?)
+            }
+            IFLA_BRIDGE_CFM_CC_PEER_MEP_ADD => {
+                Self::CcPeerMepAdd(BridgeCfmCcPeerMep::parse(buf)?)
+            }
+            IFLA_BRIDGE_CFM_CC_PEER_MEP_REMOVE => {
+                Self::CcPeerMepRemove(BridgeCfmCcPeerMep::parse(buf)?)
+            }
+            IFLA_BRIDGE_CFM_CC_RDI => Self::CcRdi(BridgeCfmCcRdi::parse(buf)?),
+            IFLA_BRIDGE_CFM_CC_CCM_TX => {
+                Self::CcCcmTx(BridgeCfmCcCcmTx::parse(buf)?)
+            }
+            _ => Self::Other(DefaultNla::parse(buf)?),
+        })
+    }
+}
+
+/// Attributes of an `IFLA_BRIDGE_CFM` info reply (`RTM_NEWLINK` dump).
+#[derive(Debug, PartialEq, Eq, Clone)]
+#[non_exhaustive]
+pub enum BridgeCfmInfo {
     MepCreate(BridgeCfmMepCreate),
     MepConfig(BridgeCfmMepConfig),
     CcConfig(BridgeCfmCcConfig),
@@ -296,7 +399,7 @@ pub enum BridgeCfm {
     Other(DefaultNla),
 }
 
-impl Nla for BridgeCfm {
+impl Nla for BridgeCfmInfo {
     fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
             Self::MepCreate(v) => v.emit_nested(out),
@@ -339,7 +442,7 @@ impl Nla for BridgeCfm {
     }
 }
 
-impl<'a> Parseable<NlaBuffer<'a>> for BridgeCfm {
+impl<'a> Parseable<NlaBuffer<'a>> for BridgeCfmInfo {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         Ok(match buf.kind_bare() {
             IFLA_BRIDGE_CFM_MEP_CREATE_INFO => {
@@ -403,6 +506,28 @@ impl Emitable for BridgeCfmMepCreate {
         append_nla_u32(out, 2, self.domain.into());
         append_nla_u32(out, 3, self.direction.into());
         append_nla_u32(out, 4, self.ifindex);
+        Ok(())
+    }
+}
+
+impl BridgeCfmMepDelete {
+    fn parse(buf: &NlaBuffer<'_>) -> Result<Self, DecodeError> {
+        let mut instance = None;
+        for nla in buf.nlas()? {
+            if nla.kind_bare() == 1 {
+                instance = Some(parse_u32(nla.value())?);
+            }
+        }
+        Ok(Self {
+            instance: instance
+                .ok_or_else(|| DecodeError::from("missing instance"))?,
+        })
+    }
+}
+
+impl Emitable for BridgeCfmMepDelete {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
+        append_nla_u32(out, 1, self.instance);
         Ok(())
     }
 }

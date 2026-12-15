@@ -9,17 +9,18 @@ use crate::{
     link::{
         link_flag::LinkFlags, AfSpecBridge, AfSpecInet, AfSpecInet6,
         AfSpecUnspec, BridgeBooleanOptionFlags, BridgeBooleanOptions,
-        BridgeCfm, BridgeCfmCcCcmTx, BridgeCfmCcConfig, BridgeCfmCcPeerMep,
+        BridgeCfmCcCcmTx, BridgeCfmCcConfig, BridgeCfmCcPeerMep,
         BridgeCfmCcPeerStatus, BridgeCfmCcRdi, BridgeCfmCcmInterval,
-        BridgeCfmDomain, BridgeCfmMepConfig, BridgeCfmMepCreate,
-        BridgeCfmMepDirection, BridgeCfmMepStatus, BridgeFlags,
-        BridgeGroupFwdMask, BridgeId, BridgeMode, BridgeMrp, BridgeMrpInRole,
-        BridgeMrpInRoleType, BridgeMrpInState, BridgeMrpInStateType,
-        BridgeMrpInfo, BridgeMrpInstance, BridgeMrpPortRole,
-        BridgeMrpPortRoleType, BridgeMrpPortState, BridgeMrpPortStateType,
-        BridgeMrpRingRole, BridgeMrpRingRoleType, BridgeMrpRingState,
-        BridgeMrpRingStateType, BridgeMrpStartInTest, BridgeMrpStartTest,
-        BridgeMstEntry, BridgeMulticastIgmpVersion, BridgeMulticastMldVersion,
+        BridgeCfmDomain, BridgeCfmInfo, BridgeCfmMepConfig, BridgeCfmMepCreate,
+        BridgeCfmMepDelete, BridgeCfmMepDirection, BridgeCfmMepStatus,
+        BridgeCfmRequest, BridgeFlags, BridgeGroupFwdMask, BridgeId,
+        BridgeMode, BridgeMrp, BridgeMrpInRole, BridgeMrpInRoleType,
+        BridgeMrpInState, BridgeMrpInStateType, BridgeMrpInfo,
+        BridgeMrpInstance, BridgeMrpPortRole, BridgeMrpPortRoleType,
+        BridgeMrpPortState, BridgeMrpPortStateType, BridgeMrpRingRole,
+        BridgeMrpRingRoleType, BridgeMrpRingState, BridgeMrpRingStateType,
+        BridgeMrpStartInTest, BridgeMrpStartTest, BridgeMstEntry,
+        BridgeMulticastIgmpVersion, BridgeMulticastMldVersion,
         BridgeMulticastRouterType, BridgePortState, BridgeStpMode,
         BridgeStpState, BridgeVlanInfo, BridgeVlanInfoFlags,
         BridgeVlanTunnelInfo, In6AddrGenMode, Inet6CacheInfo, Inet6DevConf,
@@ -2006,30 +2007,30 @@ fn test_parsing_bridge_cfm() {
     let parsed = AfSpecBridge::parse(&NlaBuffer::new(&raw).unwrap()).unwrap();
     assert_eq!(
         parsed,
-        AfSpecBridge::Cfm(vec![
-            BridgeCfm::MepCreate(BridgeCfmMepCreate {
+        AfSpecBridge::CfmInfo(vec![
+            BridgeCfmInfo::MepCreate(BridgeCfmMepCreate {
                 instance: 1,
                 domain: BridgeCfmDomain::Port,
                 direction: BridgeCfmMepDirection::Down,
                 ifindex: 11,
             }),
-            BridgeCfm::MepConfig(BridgeCfmMepConfig {
+            BridgeCfmInfo::MepConfig(BridgeCfmMepConfig {
                 instance: 1,
                 unicast_mac: [0x02, 0, 0, 0, 0, 1],
                 mdlevel: 2,
                 mepid: 0x123,
             }),
-            BridgeCfm::CcConfig(BridgeCfmCcConfig {
+            BridgeCfmInfo::CcConfig(BridgeCfmCcConfig {
                 instance: 1,
                 enable: true,
                 exp_interval: BridgeCfmCcmInterval::Sec1,
                 exp_maid: core::array::from_fn(|i| i as u8),
             }),
-            BridgeCfm::CcRdi(BridgeCfmCcRdi {
+            BridgeCfmInfo::CcRdi(BridgeCfmCcRdi {
                 instance: 1,
                 rdi: true,
             }),
-            BridgeCfm::CcCcmTx(BridgeCfmCcCcmTx {
+            BridgeCfmInfo::CcCcmTx(BridgeCfmCcCcmTx {
                 instance: 1,
                 dmac: [0x00, 0x11, 0x22, 0x33, 0x44, 0x55],
                 seq_no_update: true,
@@ -2039,17 +2040,17 @@ fn test_parsing_bridge_cfm() {
                 port_tlv: true,
                 port_tlv_value: 2,
             }),
-            BridgeCfm::CcPeerMep(BridgeCfmCcPeerMep {
+            BridgeCfmInfo::CcPeerMep(BridgeCfmCcPeerMep {
                 instance: 1,
                 mepid: 0x124,
             }),
-            BridgeCfm::MepStatus(BridgeCfmMepStatus {
+            BridgeCfmInfo::MepStatus(BridgeCfmMepStatus {
                 instance: 1,
                 opcode_unexp_seen: true,
                 version_unexp_seen: true,
                 rx_level_low_seen: true,
             }),
-            BridgeCfm::CcPeerStatus(BridgeCfmCcPeerStatus {
+            BridgeCfmInfo::CcPeerStatus(BridgeCfmCcPeerStatus {
                 instance: 1,
                 peer_mepid: 0x124,
                 ccm_defect: true,
@@ -2109,23 +2110,23 @@ fn test_bridge_cfm_value_enums() {
 #[test]
 fn test_bridge_cfm_unknown_values_and_bool_round_trip() {
     let values = vec![
-        BridgeCfm::MepCreate(BridgeCfmMepCreate {
+        BridgeCfmInfo::MepCreate(BridgeCfmMepCreate {
             instance: 1,
             domain: BridgeCfmDomain::Other(9),
             direction: BridgeCfmMepDirection::Other(8),
             ifindex: 2,
         }),
-        BridgeCfm::CcConfig(BridgeCfmCcConfig {
+        BridgeCfmInfo::CcConfig(BridgeCfmCcConfig {
             instance: 1,
             enable: true,
             exp_interval: BridgeCfmCcmInterval::Other(99),
             exp_maid: [0; 48],
         }),
-        BridgeCfm::CcRdi(BridgeCfmCcRdi {
+        BridgeCfmInfo::CcRdi(BridgeCfmCcRdi {
             instance: 1,
             rdi: true,
         }),
-        BridgeCfm::CcCcmTx(BridgeCfmCcCcmTx {
+        BridgeCfmInfo::CcCcmTx(BridgeCfmCcCcmTx {
             instance: 1,
             dmac: [1; 6],
             seq_no_update: true,
@@ -2135,13 +2136,13 @@ fn test_bridge_cfm_unknown_values_and_bool_round_trip() {
             port_tlv: false,
             port_tlv_value: 6,
         }),
-        BridgeCfm::MepStatus(BridgeCfmMepStatus {
+        BridgeCfmInfo::MepStatus(BridgeCfmMepStatus {
             instance: 1,
             opcode_unexp_seen: true,
             version_unexp_seen: false,
             rx_level_low_seen: true,
         }),
-        BridgeCfm::CcPeerStatus(BridgeCfmCcPeerStatus {
+        BridgeCfmInfo::CcPeerStatus(BridgeCfmCcPeerStatus {
             instance: 1,
             peer_mepid: 2,
             ccm_defect: true,
@@ -2156,9 +2157,213 @@ fn test_bridge_cfm_unknown_values_and_bool_round_trip() {
     for value in values {
         let mut raw = Vec::new();
         value.emit(&mut raw).unwrap();
-        let parsed = BridgeCfm::parse(&NlaBuffer::new(&raw).unwrap()).unwrap();
+        let parsed =
+            BridgeCfmInfo::parse(&NlaBuffer::new(&raw).unwrap()).unwrap();
         assert_eq!(parsed, value);
     }
+}
+
+// nlmon capture of an `RTM_SETLINK` request (netlink header and
+// `IFLA_AF_SPEC`/`IFLA_BRIDGE_FLAGS` removed) on Linux 7.3.8-arch1-1.
+//
+// The request created MEP instance 1, configured it, added peer MEP 0x124,
+// set RDI, and configured CCM TX. Only the `IFLA_BRIDGE_CFM` attribute is
+// kept.
+#[cfg(not(target_endian = "big"))]
+#[test]
+fn test_parsing_bridge_cfm_request() {
+    let raw = vec![
+        0x10, 0x01, 0x05, 0x80, 0x24, 0x00, 0x01, 0x80, 0x08, 0x00, 0x01, 0x00,
+        0x01, 0x00, 0x00, 0x00, 0x08, 0x00, 0x02, 0x00, 0x00, 0x00, 0x00, 0x00,
+        0x08, 0x00, 0x03, 0x00, 0x00, 0x00, 0x00, 0x00, 0x08, 0x00, 0x04, 0x00,
+        0x0f, 0x00, 0x00, 0x00, 0x28, 0x00, 0x03, 0x80, 0x08, 0x00, 0x01, 0x00,
+        0x01, 0x00, 0x00, 0x00, 0x0a, 0x00, 0x02, 0x00, 0x02, 0x00, 0x00, 0x00,
+        0x00, 0x01, 0x00, 0x00, 0x08, 0x00, 0x03, 0x00, 0x02, 0x00, 0x00, 0x00,
+        0x08, 0x00, 0x04, 0x00, 0x23, 0x01, 0x00, 0x00, 0x50, 0x00, 0x04, 0x80,
+        0x08, 0x00, 0x01, 0x00, 0x01, 0x00, 0x00, 0x00, 0x08, 0x00, 0x02, 0x00,
+        0x01, 0x00, 0x00, 0x00, 0x08, 0x00, 0x03, 0x00, 0x04, 0x00, 0x00, 0x00,
+        0x34, 0x00, 0x04, 0x00, 0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07,
+        0x08, 0x09, 0x0a, 0x0b, 0x0c, 0x0d, 0x0e, 0x0f, 0x10, 0x11, 0x12, 0x13,
+        0x14, 0x15, 0x16, 0x17, 0x18, 0x19, 0x1a, 0x1b, 0x1c, 0x1d, 0x1e, 0x1f,
+        0x20, 0x21, 0x22, 0x23, 0x24, 0x25, 0x26, 0x27, 0x28, 0x29, 0x2a, 0x2b,
+        0x2c, 0x2d, 0x2e, 0x2f, 0x14, 0x00, 0x05, 0x80, 0x08, 0x00, 0x01, 0x00,
+        0x01, 0x00, 0x00, 0x00, 0x08, 0x00, 0x02, 0x00, 0x24, 0x01, 0x00, 0x00,
+        0x14, 0x00, 0x07, 0x80, 0x08, 0x00, 0x01, 0x00, 0x01, 0x00, 0x00, 0x00,
+        0x08, 0x00, 0x02, 0x00, 0x01, 0x00, 0x00, 0x00, 0x48, 0x00, 0x08, 0x80,
+        0x08, 0x00, 0x01, 0x00, 0x01, 0x00, 0x00, 0x00, 0x0a, 0x00, 0x02, 0x00,
+        0x00, 0x11, 0x22, 0x33, 0x44, 0x55, 0x00, 0x00, 0x08, 0x00, 0x03, 0x00,
+        0x01, 0x00, 0x00, 0x00, 0x08, 0x00, 0x04, 0x00, 0x00, 0x00, 0x00, 0x00,
+        0x08, 0x00, 0x05, 0x00, 0x01, 0x00, 0x00, 0x00, 0x05, 0x00, 0x06, 0x00,
+        0x03, 0x00, 0x00, 0x00, 0x08, 0x00, 0x07, 0x00, 0x01, 0x00, 0x00, 0x00,
+        0x05, 0x00, 0x08, 0x00, 0x02, 0x00, 0x00, 0x00,
+    ];
+
+    let parsed = AfSpecBridge::parse(&NlaBuffer::new(&raw).unwrap()).unwrap();
+    assert_eq!(
+        parsed,
+        AfSpecBridge::CfmRequest(vec![
+            BridgeCfmRequest::MepCreate(BridgeCfmMepCreate {
+                instance: 1,
+                domain: BridgeCfmDomain::Port,
+                direction: BridgeCfmMepDirection::Down,
+                ifindex: 15,
+            }),
+            BridgeCfmRequest::MepConfig(BridgeCfmMepConfig {
+                instance: 1,
+                unicast_mac: [0x02, 0, 0, 0, 0, 1],
+                mdlevel: 2,
+                mepid: 0x123,
+            }),
+            BridgeCfmRequest::CcConfig(BridgeCfmCcConfig {
+                instance: 1,
+                enable: true,
+                exp_interval: BridgeCfmCcmInterval::Sec1,
+                exp_maid: core::array::from_fn(|i| i as u8),
+            }),
+            BridgeCfmRequest::CcPeerMepAdd(BridgeCfmCcPeerMep {
+                instance: 1,
+                mepid: 0x124,
+            }),
+            BridgeCfmRequest::CcRdi(BridgeCfmCcRdi {
+                instance: 1,
+                rdi: true,
+            }),
+            BridgeCfmRequest::CcCcmTx(BridgeCfmCcCcmTx {
+                instance: 1,
+                dmac: [0x00, 0x11, 0x22, 0x33, 0x44, 0x55],
+                seq_no_update: true,
+                period: 0,
+                if_tlv: true,
+                if_tlv_value: 3,
+                port_tlv: true,
+                port_tlv_value: 2,
+            }),
+        ])
+    );
+
+    let mut emitted = Vec::new();
+    parsed.emit(&mut emitted).unwrap();
+    assert_eq!(emitted, raw);
+}
+
+// nlmon captures of the `RTM_SETLINK` requests removing peer MEP 0x124 and
+// deleting MEP instance 1 (netlink header and `IFLA_AF_SPEC` removed).
+#[cfg(not(target_endian = "big"))]
+#[test]
+fn test_parsing_bridge_cfm_peer_remove_and_delete() {
+    let raw_remove = vec![
+        0x18, 0x00, 0x05, 0x80, 0x14, 0x00, 0x06, 0x80, 0x08, 0x00, 0x01, 0x00,
+        0x01, 0x00, 0x00, 0x00, 0x08, 0x00, 0x02, 0x00, 0x24, 0x01, 0x00, 0x00,
+    ];
+    let parsed =
+        AfSpecBridge::parse(&NlaBuffer::new(&raw_remove).unwrap()).unwrap();
+    assert_eq!(
+        parsed,
+        AfSpecBridge::CfmRequest(vec![BridgeCfmRequest::CcPeerMepRemove(
+            BridgeCfmCcPeerMep {
+                instance: 1,
+                mepid: 0x124,
+            }
+        )])
+    );
+    let mut emitted = Vec::new();
+    parsed.emit(&mut emitted).unwrap();
+    assert_eq!(emitted, raw_remove);
+
+    let raw_delete = vec![
+        0x10, 0x00, 0x05, 0x80, 0x0c, 0x00, 0x02, 0x80, 0x08, 0x00, 0x01, 0x00,
+        0x01, 0x00, 0x00, 0x00,
+    ];
+    let parsed =
+        AfSpecBridge::parse(&NlaBuffer::new(&raw_delete).unwrap()).unwrap();
+    assert_eq!(
+        parsed,
+        AfSpecBridge::CfmRequest(vec![BridgeCfmRequest::MepDelete(
+            BridgeCfmMepDelete { instance: 1 }
+        )])
+    );
+    let mut emitted = Vec::new();
+    parsed.emit(&mut emitted).unwrap();
+    assert_eq!(emitted, raw_delete);
+}
+
+#[test]
+fn test_bridge_cfm_request_round_trip() {
+    let values = vec![
+        BridgeCfmRequest::MepCreate(BridgeCfmMepCreate {
+            instance: 1,
+            domain: BridgeCfmDomain::Other(9),
+            direction: BridgeCfmMepDirection::Other(8),
+            ifindex: 2,
+        }),
+        BridgeCfmRequest::MepDelete(BridgeCfmMepDelete { instance: 1 }),
+        BridgeCfmRequest::MepConfig(BridgeCfmMepConfig {
+            instance: 1,
+            unicast_mac: [1; 6],
+            mdlevel: 2,
+            mepid: 3,
+        }),
+        BridgeCfmRequest::CcConfig(BridgeCfmCcConfig {
+            instance: 1,
+            enable: true,
+            exp_interval: BridgeCfmCcmInterval::Other(99),
+            exp_maid: [0; 48],
+        }),
+        BridgeCfmRequest::CcPeerMepAdd(BridgeCfmCcPeerMep {
+            instance: 1,
+            mepid: 2,
+        }),
+        BridgeCfmRequest::CcPeerMepRemove(BridgeCfmCcPeerMep {
+            instance: 1,
+            mepid: 2,
+        }),
+        BridgeCfmRequest::CcRdi(BridgeCfmCcRdi {
+            instance: 1,
+            rdi: true,
+        }),
+        BridgeCfmRequest::CcCcmTx(BridgeCfmCcCcmTx {
+            instance: 1,
+            dmac: [1; 6],
+            seq_no_update: true,
+            period: 10,
+            if_tlv: true,
+            if_tlv_value: 5,
+            port_tlv: false,
+            port_tlv_value: 6,
+        }),
+    ];
+    for value in values {
+        let mut raw = Vec::new();
+        value.emit(&mut raw).unwrap();
+        let parsed =
+            BridgeCfmRequest::parse(&NlaBuffer::new(&raw).unwrap()).unwrap();
+        assert_eq!(parsed, value);
+    }
+}
+
+#[test]
+fn test_parsing_bridge_cfm_mixed_attributes_as_other() {
+    // A request attribute (MEP_DELETE, 2) and an info attribute
+    // (MEP_STATUS_INFO, 15) cannot be represented by either direction type.
+    let raw = vec![
+        0x34, 0x00, 0x05, 0x80, // IFLA_BRIDGE_CFM, length 52
+        0x0c, 0x00, 0x02, 0x80, // IFLA_BRIDGE_CFM_MEP_DELETE
+        0x08, 0x00, 0x01, 0x00, 0x01, 0x00, 0x00, 0x00, // instance = 1
+        0x24, 0x00, 0x0f, 0x80, // IFLA_BRIDGE_CFM_MEP_STATUS_INFO
+        0x08, 0x00, 0x01, 0x00, 0x01, 0x00, 0x00, 0x00, // instance = 1
+        0x08, 0x00, 0x02, 0x00, 0x01, 0x00, 0x00,
+        0x00, // opcode_unexp_seen
+        0x08, 0x00, 0x03, 0x00, 0x01, 0x00, 0x00,
+        0x00, // version_unexp_seen
+        0x08, 0x00, 0x04, 0x00, 0x01, 0x00, 0x00,
+        0x00, // rx_level_low_seen
+    ];
+    let parsed = AfSpecBridge::parse(&NlaBuffer::new(&raw).unwrap()).unwrap();
+    assert!(matches!(parsed, AfSpecBridge::Other(_)));
+
+    let mut emitted = Vec::new();
+    parsed.emit(&mut emitted).unwrap();
+    assert_eq!(emitted, raw);
 }
 
 // Synthetic kernel-shaped `IFLA_BRIDGE_MRP` + `IFLA_BRIDGE_MRP_INFO`

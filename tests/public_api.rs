@@ -10,17 +10,18 @@ use netlink_packet_route::{
     link::{
         BridgeCfmCcCcmTx, BridgeCfmCcConfig, BridgeCfmCcPeerMep,
         BridgeCfmCcPeerStatus, BridgeCfmCcRdi, BridgeCfmCcmInterval,
-        BridgeCfmDomain, BridgeCfmMepConfig, BridgeCfmMepCreate,
-        BridgeCfmMepDirection, BridgeCfmMepStatus, BridgeFlags,
-        BridgeMrpInRoleType, BridgeMrpInStateType, BridgeMrpPortRoleType,
-        BridgeMrpPortStateType, BridgeMrpRingRoleType, BridgeMrpRingStateType,
-        BridgeMstEntry, BridgePortState, BridgeVlanInfoFlags, ErSpanDir,
-        ErSpanVersion, GreIoFlags, In6AddrGenMode, Inet6CacheInfo,
-        Inet6IfaceFlags, InfoBareUdp, InfoBridge, InfoBridgePort, InfoGre,
-        InfoGre6, InfoGtp, InfoIpTunnel, InfoIpoib, InfoNetkit, InfoVxlan,
-        Ip6TunnelFlags, IpTunnelFlags, LacpState, LinkAttribute, LinkExtMask,
-        LinkFlags, LinkPhysId, LinkXdp, MctpPhysBinding, NetkitPairing,
-        TunnelEncapFlags, XdpFlags,
+        BridgeCfmDomain, BridgeCfmInfo, BridgeCfmMepConfig, BridgeCfmMepCreate,
+        BridgeCfmMepDelete, BridgeCfmMepDirection, BridgeCfmMepStatus,
+        BridgeCfmRequest, BridgeFlags, BridgeMrpInRoleType,
+        BridgeMrpInStateType, BridgeMrpPortRoleType, BridgeMrpPortStateType,
+        BridgeMrpRingRoleType, BridgeMrpRingStateType, BridgeMstEntry,
+        BridgePortState, BridgeVlanInfoFlags, ErSpanDir, ErSpanVersion,
+        GreIoFlags, In6AddrGenMode, Inet6CacheInfo, Inet6IfaceFlags,
+        InfoBareUdp, InfoBridge, InfoBridgePort, InfoGre, InfoGre6, InfoGtp,
+        InfoIpTunnel, InfoIpoib, InfoNetkit, InfoVxlan, Ip6TunnelFlags,
+        IpTunnelFlags, LacpState, LinkAttribute, LinkExtMask, LinkFlags,
+        LinkPhysId, LinkXdp, MctpPhysBinding, NetkitPairing, TunnelEncapFlags,
+        XdpFlags,
     },
     neighbour::{
         NeighbourCacheInfo, NeighbourFdbActivityNotifyFlags, NeighbourState,
@@ -80,6 +81,11 @@ fn public_values_are_constructible() {
     let _: BridgeCfmCcPeerMep = Default::default();
     let _: BridgeCfmMepStatus = Default::default();
     let _: BridgeCfmCcPeerStatus = Default::default();
+    let _: BridgeCfmMepDelete = Default::default();
+    let _ = BridgeCfmRequest::MepDelete(BridgeCfmMepDelete::default());
+    let _ = BridgeCfmRequest::CcPeerMepRemove(BridgeCfmCcPeerMep::default());
+    let _ = BridgeCfmInfo::MepCreate(BridgeCfmMepCreate::default());
+    let _ = BridgeCfmInfo::MepStatus(BridgeCfmMepStatus::default());
     let _ = BridgeMstEntry::new(0, BridgePortState::Disabled);
     let mut mep = BridgeCfmMepCreate::default();
     mep.domain = BridgeCfmDomain::Port;

@@ -22,10 +22,11 @@ pub use self::{
         BridgeVlanTunnelInfo,
     },
     bridge_cfm::{
-        BridgeCfm, BridgeCfmCcCcmTx, BridgeCfmCcConfig, BridgeCfmCcPeerMep,
+        BridgeCfmCcCcmTx, BridgeCfmCcConfig, BridgeCfmCcPeerMep,
         BridgeCfmCcPeerStatus, BridgeCfmCcRdi, BridgeCfmCcmInterval,
-        BridgeCfmDomain, BridgeCfmMepConfig, BridgeCfmMepCreate,
-        BridgeCfmMepDirection, BridgeCfmMepStatus,
+        BridgeCfmDomain, BridgeCfmInfo, BridgeCfmMepConfig, BridgeCfmMepCreate,
+        BridgeCfmMepDelete, BridgeCfmMepDirection, BridgeCfmMepStatus,
+        BridgeCfmRequest,
     },
     bridge_mrp::{
         BridgeMrp, BridgeMrpInRole, BridgeMrpInRoleType, BridgeMrpInState,
