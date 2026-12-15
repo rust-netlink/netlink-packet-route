@@ -82,7 +82,7 @@ pub use self::{
     },
     mac_vlan::{
         InfoMacVlan, InfoMacVtap, MacVlanBcCutoff, MacVlanFlags,
-        MacVlanMacAddressMode, MacVlanMode, MacVtapFlags,
+        MacVlanMacAddr, MacVlanMacAddressMode, MacVlanMode, MacVtapFlags,
         MacVtapMacAddressMode, MacVtapMode,
     },
     macsec::{InfoMacSec, MacSecCipherId, MacSecOffload, MacSecValidate},

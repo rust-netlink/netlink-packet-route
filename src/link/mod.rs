@@ -76,9 +76,9 @@ pub use self::link_info::{
     InfoXfrm, Ip6TunnelFlags, IpTunnelFlags, IpVlanFlags, IpVlanMode,
     IpVtapFlags, IpVtapMode, IpoibMode, LacpState, LinkInfo, LinkXstats,
     MacSecCipherId, MacSecOffload, MacSecValidate, MacVlanBcCutoff,
-    MacVlanFlags, MacVlanMacAddressMode, MacVlanMode, MacVtapFlags,
-    MacVtapMacAddressMode, MacVtapMode, MiiStatus, NetkitMode, NetkitPairing,
-    NetkitPolicy, NetkitScrub, OvpnMode, RmNetFlags, SitFlags,
+    MacVlanFlags, MacVlanMacAddr, MacVlanMacAddressMode, MacVlanMode,
+    MacVtapFlags, MacVtapMacAddressMode, MacVtapMode, MiiStatus, NetkitMode,
+    NetkitPairing, NetkitPolicy, NetkitScrub, OvpnMode, RmNetFlags, SitFlags,
     TunnelEncapFlags, TunnelEncapType, VlanFlags, VlanQosMapping, VxlanDf,
     VxlanLabelPolicy,
 };
