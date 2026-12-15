@@ -612,7 +612,7 @@ pub enum TcPoliceOption {
     Rate(Vec<u8>),
     PeakRate(Vec<u8>),
     AvRate(u32),
-    Result(u32),
+    Result(TcActionType),
     Tm(TcTimestamp),
     Rate64(u64),
     PeakRate64(u64),
@@ -626,7 +626,8 @@ impl Nla for TcPoliceOption {
         match self {
             Self::Tbf(v) => v.emit_nested(out)?,
             Self::Rate(v) | Self::PeakRate(v) => append_bytes(out, v),
-            Self::AvRate(v) | Self::Result(v) => append_u32(out, *v),
+            Self::AvRate(v) => append_u32(out, *v),
+            Self::Result(v) => append_u32(out, i32::from(*v) as u32),
             Self::Tm(v) => v.emit_nested(out)?,
             Self::Rate64(v)
             | Self::PeakRate64(v)
@@ -668,10 +669,10 @@ impl<'a> Parseable<NlaBuffer<'a>> for TcPoliceOption {
                 parse_u32(payload)
                     .context("invalid TCA_POLICE_AVRATE value")?,
             ),
-            TCA_POLICE_RESULT => Self::Result(
-                parse_u32(payload)
-                    .context("invalid TCA_POLICE_RESULT value")?,
-            ),
+            TCA_POLICE_RESULT => Self::Result(TcActionType::from(
+                parse_u32(payload).context("invalid TCA_POLICE_RESULT value")?
+                    as i32,
+            )),
             TCA_POLICE_TM => Self::Tm(
                 TcTimestamp::parse(payload)
                     .context("invalid TCA_POLICE_TM value")?,
