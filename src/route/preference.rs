@@ -10,9 +10,9 @@ const ICMPV6_ROUTER_PREF_INVALID: u8 = 0x2;
 #[derive(Default)]
 pub enum RoutePreference {
     Low,
+    #[default]
     Medium,
     High,
-    #[default]
     Invalid,
     Other(u8),
 }
@@ -38,5 +38,16 @@ impl From<u8> for RoutePreference {
             ICMPV6_ROUTER_PREF_INVALID => Self::Invalid,
             _ => Self::Other(d),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::RoutePreference;
+
+    #[test]
+    fn default_is_medium() {
+        assert_eq!(RoutePreference::default(), RoutePreference::Medium);
+        assert_eq!(u8::from(RoutePreference::default()), 0);
     }
 }
