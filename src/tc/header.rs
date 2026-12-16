@@ -44,12 +44,12 @@ pub struct TcHeader {
 }
 
 impl TcHeader {
-    pub const TCM_IFINDEX_MAGIC_BLOCK: u32 = 0xFFFFFFFF;
+    pub const TCM_IFINDEX_MAGIC_BLOCK: i32 = -1;
 
     /// Whether the interface index refers to the shared filter block.
     #[must_use]
     pub fn is_magic_block(&self) -> bool {
-        self.index == Self::TCM_IFINDEX_MAGIC_BLOCK as i32
+        self.index == Self::TCM_IFINDEX_MAGIC_BLOCK
     }
 
     pub fn parse(payload: &[u8]) -> Result<Self, DecodeError> {
