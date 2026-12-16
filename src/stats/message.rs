@@ -80,23 +80,45 @@ impl ParseableParametrized<[u8], StatsMessageType> for StatsMessage {
     }
 }
 
-impl Emitable for StatsMessage {
-    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
+impl StatsMessage {
+    fn validate_attributes(
+        &self,
+        message_type: StatsMessageType,
+    ) -> Result<(), EncodeError> {
         for (index, attribute) in self.attributes.iter().enumerate() {
             if let Some(required_type) = attribute.required_message_type() {
-                if required_type != self.message_type {
+                if required_type != message_type {
                     return Err(EncodeError::new(
                         EncodeErrorKind::InvalidValue,
                         format!(
                             "stats attribute at index {index} requires \
-                             {required_type:?}, not {:?}",
-                            self.message_type
+                             {required_type:?}, not {message_type:?}"
                         ),
                     ));
                 }
             }
         }
+        Ok(())
+    }
+
+    /// Emit this message using the attribute namespace of `message_type`.
+    ///
+    /// This is used when the stats payload is wrapped in a
+    /// `RouteNetlinkMessage`, whose variant determines the actual `RTM_*`
+    /// message type.
+    pub(crate) fn emit_with_type(
+        &self,
+        message_type: StatsMessageType,
+        out: &mut EmitWriter<'_>,
+    ) -> Result<(), EncodeError> {
+        self.validate_attributes(message_type)?;
         self.header.emit_nested(out)?;
         self.attributes.emit_nested(out)
+    }
+}
+
+impl Emitable for StatsMessage {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
+        self.emit_with_type(self.message_type, out)
     }
 }

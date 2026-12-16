@@ -206,18 +206,26 @@ fn test_stats_message_constructors_set_namespace() {
 }
 
 #[test]
-fn test_wrapped_stats_message_namespace_must_match() {
+fn test_wrapped_stats_message_uses_enclosing_namespace() {
     let message = RouteNetlinkMessage::GetStats(StatsMessage::default());
+    let mut buffer = Vec::new();
+    message.emit(&mut buffer).unwrap();
+
+    let mut stats = StatsMessage::default();
+    stats.attributes.push(StatsAttribute::GetFilters(vec![]));
+    let message = RouteNetlinkMessage::GetStats(stats);
+    let mut buffer = Vec::new();
+    message.emit(&mut buffer).unwrap();
+
+    let mut stats = StatsMessage::default();
+    stats
+        .attributes
+        .push(StatsAttribute::Link64(Default::default()));
+    let message = RouteNetlinkMessage::GetStats(stats);
     let mut buffer = Vec::new();
     let error = message.emit(&mut buffer).unwrap_err();
     assert_eq!(error.kind(), EncodeErrorKind::InvalidValue);
     assert!(buffer.is_empty());
-
-    let message = RouteNetlinkMessage::GetStats(StatsMessage::new(
-        StatsMessageType::GetStats,
-    ));
-    let mut buffer = Vec::new();
-    message.emit(&mut buffer).unwrap();
 }
 
 #[test]

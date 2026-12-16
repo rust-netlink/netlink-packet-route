@@ -3,8 +3,6 @@ use netlink_packet_core::{
     DecodeError, DefaultMessage, EmitWriter, EncodeError,
     NetlinkDeserializable, NetlinkHeader, ParseableParametrized,
 };
-#[cfg(feature = "stats")]
-use netlink_packet_core::{Emitable, EncodeErrorKind};
 #[cfg(has_message_family)]
 use netlink_packet_core::{ErrorContext, Parseable};
 
@@ -32,20 +30,10 @@ use crate::stats::{StatsMessage, StatsMessageType};
 #[cfg(feature = "stats")]
 fn emit_stats_message(
     message: &StatsMessage,
-    expected_type: StatsMessageType,
+    message_type: StatsMessageType,
     out: &mut EmitWriter<'_>,
 ) -> Result<(), EncodeError> {
-    if message.message_type() != expected_type {
-        return Err(EncodeError::new(
-            EncodeErrorKind::InvalidValue,
-            format!(
-                "stats message type {:?} does not match enclosing message \
-                 type {expected_type:?}",
-                message.message_type()
-            ),
-        ));
-    }
-    message.emit_nested(out)
+    message.emit_with_type(message_type, out)
 }
 
 #[cfg(feature = "tc")]
