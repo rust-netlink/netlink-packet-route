@@ -4,7 +4,7 @@ use std::{fmt::Debug, net::Ipv6Addr};
 use netlink_packet_core::{
     append_bytes, append_u16_be, append_u32, append_u32_be, parse_u16_be,
     parse_u32, parse_u32_be, parse_u8, DecodeError, DefaultNla, EmitWriter,
-    EncodeError, ErrorContext, Nla, NlaBuffer, Parseable,
+    EncodeError, EncodeErrorKind, ErrorContext, Nla, NlaBuffer, Parseable,
 };
 
 use crate::ip::parse_ipv6_addr;
@@ -70,20 +70,35 @@ impl std::fmt::Display for Ioam6Mode {
 #[non_exhaustive]
 pub struct Ioam6TraceHdr {
     pub namespace_id: u16,
+    /// Per-node data length in four-octet words (5 bits).
     pub nodelen: u8,
     pub overflow: bool,
-    /// Trace data size in 4 octet words.
+    /// Remaining trace data space in four-octet words (7 bits).
     pub remlen: u8,
-    /// The trace type as shown by `iproute2`, the low 8 bits of the on wire
-    /// `type_be32` are not included.
+    /// The 24-bit trace type as shown by `iproute2`, excluding the low
+    /// 8 bits of the on-wire `type_be32`.
     pub trace_type: u32,
 }
 
 impl Nla for Ioam6TraceHdr {
     fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
+        for (field, value, bits) in [
+            ("nodelen", u32::from(self.nodelen), 5),
+            ("remlen", u32::from(self.remlen), 7),
+            ("trace_type", self.trace_type, 24),
+        ] {
+            if value >= 1 << bits {
+                return Err(EncodeError::new(
+                    EncodeErrorKind::InvalidValue,
+                    format!(
+                        "IOAM6 {field} {value} does not fit in {bits} bits"
+                    ),
+                ));
+            }
+        }
         append_u16_be(out, self.namespace_id);
-        out.push(((self.nodelen & 0x1f) << 3) | (u8::from(self.overflow) << 2));
-        out.push(self.remlen & 0x7f);
+        out.push((self.nodelen << 3) | (u8::from(self.overflow) << 2));
+        out.push(self.remlen);
         append_u32_be(out, self.trace_type << 8);
         Ok(())
     }
@@ -138,7 +153,7 @@ impl std::fmt::Display for RouteIoam6Tunnel {
                 "trace prealloc type {:#08x} ns {} size {}",
                 trace.trace_type,
                 trace.namespace_id,
-                trace.remlen * 4
+                u16::from(trace.remlen) * 4
             ),
             Self::FreqK(freq) => write!(f, "freq {freq}"),
             Self::FreqN(freq) => write!(f, "/{freq}"),
