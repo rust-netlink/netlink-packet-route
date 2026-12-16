@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 use netlink_packet_core::{
-    append_bytes, DecodeError, EmitWriter, Emitable, EncodeError,
+    append_bytes, DecodeError, DecodeErrorKind, EmitWriter, Emitable,
+    EncodeError,
 };
 use zerocopy::{FromBytes, Immutable, IntoBytes, KnownLayout, Unaligned};
 
@@ -16,9 +17,9 @@ pub struct VfInfoMac {
 }
 
 impl VfInfoMac {
-    pub fn new(vf_id: u32, mac: &[u8]) -> Result<Self, DecodeError> {
+    pub fn new(vf_id: u32, mac: &[u8]) -> Result<Self, EncodeError> {
         if mac.len() > MAX_ADDR_LEN {
-            return Err(DecodeError::from(format!(
+            return Err(EncodeError::too_large(format!(
                 "VF MAC address length {} exceeds the maximum of {} bytes",
                 mac.len(),
                 MAX_ADDR_LEN
@@ -56,7 +57,9 @@ impl VfInfoMac {
             VfInfoMacBuffer::ref_from_prefix(payload).map_err(|_| {
                 DecodeError::buffer_too_small(payload.len(), VF_INFO_MAC_LEN)
             })?;
-        Self::new(raw.vf_id, &raw.mac)
+        Self::new(raw.vf_id, &raw.mac).map_err(|err| {
+            DecodeError::new(DecodeErrorKind::InvalidValue, err.to_string())
+        })
     }
 }
 

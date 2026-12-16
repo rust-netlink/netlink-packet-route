@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 use netlink_packet_core::{
-    append_bytes, DecodeError, EmitWriter, Emitable, EncodeError, Parseable,
+    append_bytes, DecodeError, DecodeErrorKind, EmitWriter, Emitable,
+    EncodeError, Parseable,
 };
 
 const MAX_PHYS_ITEM_ID_LEN: usize = 32;
@@ -14,10 +15,10 @@ pub struct LinkPhysId {
 
 impl LinkPhysId {
     /// Create a physical ID from its raw bytes.
-    pub fn new(id: impl AsRef<[u8]>) -> Result<Self, DecodeError> {
+    pub fn new(id: impl AsRef<[u8]>) -> Result<Self, EncodeError> {
         let id = id.as_ref();
         if id.len() > MAX_PHYS_ITEM_ID_LEN {
-            return Err(DecodeError::from(format!(
+            return Err(EncodeError::too_large(format!(
                 "physical id length {} exceeds the maximum of {} bytes",
                 id.len(),
                 MAX_PHYS_ITEM_ID_LEN
@@ -49,7 +50,9 @@ impl LinkPhysId {
 
 impl Parseable<[u8]> for LinkPhysId {
     fn parse(buf: &[u8]) -> Result<Self, DecodeError> {
-        Self::new(buf)
+        Self::new(buf).map_err(|err| {
+            DecodeError::new(DecodeErrorKind::InvalidLength, err.to_string())
+        })
     }
 }
 
@@ -62,13 +65,14 @@ impl Emitable for LinkPhysId {
 
 #[cfg(test)]
 mod tests {
-    use netlink_packet_core::{Emitable, Parseable};
+    use netlink_packet_core::{Emitable, EncodeErrorKind, Parseable};
 
     use super::*;
 
     #[test]
     fn rejects_length_beyond_storage() {
-        assert!(LinkPhysId::new([0; MAX_PHYS_ITEM_ID_LEN + 1]).is_err());
+        let error = LinkPhysId::new([0; MAX_PHYS_ITEM_ID_LEN + 1]).unwrap_err();
+        assert_eq!(error.kind(), EncodeErrorKind::TooLarge);
         assert!(LinkPhysId::parse(&[0; MAX_PHYS_ITEM_ID_LEN + 1]).is_err());
     }
 
