@@ -2,7 +2,7 @@
 use netlink_packet_core::{Nla, NlaBuffer, ParseableParametrized};
 
 use crate::{
-    route::{RouteAttribute, RouteDelReason, RouteLwEncapType, RouteType},
+    route::{RouteAttribute, RouteDelReason, RouteLwEncapType},
     AddressFamily,
 };
 
@@ -26,11 +26,7 @@ fn test_route_del_reason() {
         ];
         let parsed = RouteAttribute::parse_with_param(
             &NlaBuffer::new(&raw).unwrap(),
-            (
-                AddressFamily::Inet6,
-                RouteType::Unicast,
-                RouteLwEncapType::None,
-            ),
+            (AddressFamily::Inet6, RouteLwEncapType::None),
         )
         .unwrap();
         assert_eq!(parsed, RouteAttribute::DelReason(expected));
