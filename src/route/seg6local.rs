@@ -191,7 +191,7 @@ impl Default for Seg6LocalSrh {
 
 impl Nla for Seg6LocalSrh {
     fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
-        let count = srh_segment_count(&self.segments)?;
+        let count = srh_segment_count(&self.segments, 0)?;
         let first_segment = count - 1;
         if self.segments_left > first_segment {
             return Err(EncodeError::new(
