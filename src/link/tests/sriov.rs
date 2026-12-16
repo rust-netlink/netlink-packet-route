@@ -271,12 +271,11 @@ fn test_vf_address_constructors_reject_oversized_input() {
 //
 //      ip link set dev eni1np1 vf 0 node_guid 00:11:22:33:44:55:66:77
 //
-// `struct ifla_vf_guid` is `{ __u32 vf; __u64 guid; }`; on 64-bit ABIs
-// the compiler inserts 4 bytes of padding, so the attribute payload is 16
-// bytes and `guid` is at offset 8. The padding bytes in this capture are
+// `struct ifla_vf_guid` is `{ __u32 vf; __u64 guid; }`; except on i386 the
+// compiler inserts 4 bytes of padding, so the attribute payload is 16 bytes
+// and `guid` is at offset 8. The padding bytes in this capture are
 // uninitialized (`ff 7f 00 00`), so only the parsed value and a re-emitted
 // message are compared.
-#[cfg(not(target_pointer_width = "32"))]
 #[test]
 fn test_create_vf_node_guid() {
     let raw = vec![
@@ -303,9 +302,39 @@ fn test_create_vf_node_guid() {
 
     let mut buf = Vec::new();
     expected.emit(&mut buf).unwrap();
-    assert_eq!(buf.len(), raw.len());
-    assert_eq!(&buf[28..32], &raw[28..32]);
-    assert_eq!(&buf[32..36], &[0, 0, 0, 0]);
-    assert_eq!(&buf[36..44], &raw[36..44]);
     assert_eq!(LinkMessage::parse(&buf).unwrap(), expected);
+    // All 64-bit ABIs share the layout of this capture.
+    #[cfg(target_pointer_width = "64")]
+    {
+        assert_eq!(buf.len(), raw.len());
+        assert_eq!(&buf[28..32], &raw[28..32]);
+        assert_eq!(&buf[32..36], &[0, 0, 0, 0]);
+        assert_eq!(&buf[36..44], &raw[36..44]);
+    }
+}
+
+// Synthetic IFLA_VF_IB_NODE_GUID of an i386 kernel, which has no padding in
+// `struct ifla_vf_guid` as its C ABI aligns `__u64` to 4 bytes.
+#[cfg(target_endian = "little")]
+#[test]
+fn test_vf_node_guid_without_padding() {
+    let raw = vec![
+        0x10, 0x00, 0x0a, 0x00, // IFLA_VF_IB_NODE_GUID
+        0x01, 0x00, 0x00, 0x00, // vf 1
+        0x77, 0x66, 0x55, 0x44, 0x33, 0x22, 0x11, 0x00, // guid
+    ];
+    let expected =
+        VfInfo::IbNodeGuid(VfInfoGuid::new(1, 0x0011_2233_4455_6677));
+
+    assert_eq!(
+        VfInfo::parse(&NlaBuffer::new(&raw).unwrap()).unwrap(),
+        expected
+    );
+
+    #[cfg(target_arch = "x86")]
+    {
+        let mut buf = Vec::new();
+        expected.emit(&mut buf).unwrap();
+        assert_eq!(buf, raw);
+    }
 }
