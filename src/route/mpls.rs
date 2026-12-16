@@ -72,13 +72,12 @@ const MPLS_LS_TC_SHIFT: u32 = 9;
 const MPLS_LS_S_MASK: u32 = 0x00000100;
 const MPLS_LS_S_SHIFT: u32 = 8;
 const MPLS_LS_TTL_MASK: u32 = 0x000000FF;
-const MPLS_LS_TTL_SHIFT: u32 = 0;
 
 #[derive(Debug, PartialEq, Eq, Clone, Copy)]
 #[non_exhaustive]
 /// MPLS label defined in RFC 3032 and updated by RFC 5462
 pub struct MplsLabel {
-    /// label, 20 bytes
+    /// Label, 20 bits
     pub label: u32,
     /// Traffic Class, 3 bits
     pub traffic_class: u8,
@@ -121,25 +120,7 @@ impl MplsLabel {
 
 impl Emitable for MplsLabel {
     fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
-        if self.label > MPLS_LS_LABEL_MAX {
-            return Err(EncodeError::new(
-                EncodeErrorKind::InvalidValue,
-                format!(
-                    "MPLS label {} exceeds the 20-bit maximum {}",
-                    self.label, MPLS_LS_LABEL_MAX
-                ),
-            ));
-        }
-        if self.traffic_class > MPLS_LS_TC_MAX {
-            return Err(EncodeError::new(
-                EncodeErrorKind::InvalidValue,
-                format!(
-                    "MPLS traffic class {} exceeds the 3-bit maximum {}",
-                    self.traffic_class, MPLS_LS_TC_MAX
-                ),
-            ));
-        }
-        append_u32_be(out, u32::from(*self));
+        append_u32_be(out, u32::try_from(*self)?);
         Ok(())
     }
 }
@@ -159,12 +140,32 @@ impl From<u32> for MplsLabel {
     }
 }
 
-impl From<MplsLabel> for u32 {
-    fn from(v: MplsLabel) -> u32 {
-        ((v.label << MPLS_LS_LABEL_SHIFT) & MPLS_LS_LABEL_MASK)
-            | (((v.traffic_class as u32) << MPLS_LS_TC_SHIFT) & MPLS_LS_TC_MASK)
-            | (((v.bottom_of_stack as u32) << MPLS_LS_S_SHIFT) & MPLS_LS_S_MASK)
-            | (((v.ttl as u32) << MPLS_LS_TTL_SHIFT) & MPLS_LS_TTL_MASK)
+impl TryFrom<MplsLabel> for u32 {
+    type Error = EncodeError;
+
+    fn try_from(value: MplsLabel) -> Result<Self, Self::Error> {
+        if value.label > MPLS_LS_LABEL_MAX {
+            return Err(EncodeError::new(
+                EncodeErrorKind::InvalidValue,
+                format!(
+                    "MPLS label {} exceeds the 20-bit maximum {}",
+                    value.label, MPLS_LS_LABEL_MAX
+                ),
+            ));
+        }
+        if value.traffic_class > MPLS_LS_TC_MAX {
+            return Err(EncodeError::new(
+                EncodeErrorKind::InvalidValue,
+                format!(
+                    "MPLS traffic class {} exceeds the 3-bit maximum {}",
+                    value.traffic_class, MPLS_LS_TC_MAX
+                ),
+            ));
+        }
+        Ok((value.label << MPLS_LS_LABEL_SHIFT)
+            | (u32::from(value.traffic_class) << MPLS_LS_TC_SHIFT)
+            | (u32::from(value.bottom_of_stack) << MPLS_LS_S_SHIFT)
+            | u32::from(value.ttl))
     }
 }
 
