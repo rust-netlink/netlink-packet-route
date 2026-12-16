@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: MIT
-use std::net::Ipv4Addr;
+use std::net::{Ipv4Addr, Ipv6Addr};
 
-use netlink_packet_core::{Emitable, Parseable};
+use netlink_packet_core::{
+    Emitable, NlaBuffer, Parseable, ParseableParametrized,
+};
 
 use crate::{
     link::{
@@ -13,6 +15,26 @@ use crate::{
     },
     AddressFamily,
 };
+
+#[test]
+fn test_vti_address_family_must_match_kind() {
+    let raw_v4 = [0x08, 0x00, 0x04, 0x00, 192, 168, 1, 1];
+    let nla = NlaBuffer::new(&raw_v4).unwrap();
+    assert!(InfoVti::parse_with_param(&nla, InfoKind::Vti6).is_err());
+    assert_eq!(
+        InfoVti::parse_with_param(&nla, InfoKind::Vti).unwrap(),
+        InfoVti::Local(Ipv4Addr::new(192, 168, 1, 1))
+    );
+
+    let mut raw_v6 = vec![0x14, 0x00, 0x04, 0x00];
+    raw_v6.extend_from_slice(&Ipv6Addr::LOCALHOST.octets());
+    let nla = NlaBuffer::new(&raw_v6).unwrap();
+    assert!(InfoVti::parse_with_param(&nla, InfoKind::Vti).is_err());
+    assert_eq!(
+        InfoVti::parse_with_param(&nla, InfoKind::Vti6).unwrap(),
+        InfoVti::Local6(Ipv6Addr::LOCALHOST)
+    );
+}
 
 #[test]
 fn test_parsing_link_vti() {
@@ -137,8 +159,8 @@ fn test_parsing_link_vti() {
                     InfoVti::Link(0),
                     InfoVti::IKey(100),
                     InfoVti::OKey(100),
-                    InfoVti::Local(Ipv4Addr::new(192, 168, 1, 1).into()),
-                    InfoVti::Remote(Ipv4Addr::new(10, 0, 0, 1).into()),
+                    InfoVti::Local(Ipv4Addr::new(192, 168, 1, 1)),
+                    InfoVti::Remote(Ipv4Addr::new(10, 0, 0, 1)),
                     InfoVti::FwMark(0),
                 ])),
             ]),
@@ -347,18 +369,12 @@ fn test_parsing_link_vti6() {
                 LinkInfo::Kind(InfoKind::Vti6),
                 LinkInfo::Data(InfoData::Vti(vec![
                     InfoVti::Link(0),
-                    InfoVti::Local(
-                        std::net::Ipv6Addr::new(
-                            0x2001, 0xdb8, 0, 0, 0, 0, 0, 2,
-                        )
-                        .into(),
-                    ),
-                    InfoVti::Remote(
-                        std::net::Ipv6Addr::new(
-                            0x2001, 0xdb8, 0, 0, 0, 0, 0, 1,
-                        )
-                        .into(),
-                    ),
+                    InfoVti::Local6(std::net::Ipv6Addr::new(
+                        0x2001, 0xdb8, 0, 0, 0, 0, 0, 2,
+                    )),
+                    InfoVti::Remote6(std::net::Ipv6Addr::new(
+                        0x2001, 0xdb8, 0, 0, 0, 0, 0, 1,
+                    )),
                     InfoVti::IKey(100),
                     InfoVti::OKey(100),
                     InfoVti::FwMark(0),

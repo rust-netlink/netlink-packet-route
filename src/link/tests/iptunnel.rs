@@ -57,6 +57,26 @@ fn test_parsing_iptunnel_ipv4_flags_preserves_unknown_bits() {
 }
 
 #[test]
+fn test_iptunnel_address_family_must_match_kind() {
+    let raw_v4 = [0x08, 0x00, 0x02, 0x00, 192, 168, 1, 1];
+    let nla = NlaBuffer::new(&raw_v4).unwrap();
+    assert!(InfoIpTunnel::parse_with_param(&nla, InfoKind::Ip6Tnl).is_err());
+    assert_eq!(
+        InfoIpTunnel::parse_with_param(&nla, InfoKind::IpIp).unwrap(),
+        InfoIpTunnel::Local(Ipv4Addr::new(192, 168, 1, 1))
+    );
+
+    let mut raw_v6 = vec![0x14, 0x00, 0x02, 0x00];
+    raw_v6.extend_from_slice(&Ipv6Addr::LOCALHOST.octets());
+    let nla = NlaBuffer::new(&raw_v6).unwrap();
+    assert!(InfoIpTunnel::parse_with_param(&nla, InfoKind::IpIp).is_err());
+    assert_eq!(
+        InfoIpTunnel::parse_with_param(&nla, InfoKind::Ip6Tnl).unwrap(),
+        InfoIpTunnel::Local6(Ipv6Addr::LOCALHOST)
+    );
+}
+
+#[test]
 fn test_iptunnel_ipip_link_info() {
     let raw: Vec<u8> = vec![
         0x00, 0x00, // AF_UNSPEC and reserved
@@ -90,12 +110,12 @@ fn test_iptunnel_ipip_link_info() {
             LinkInfo::Kind(InfoKind::IpIp),
             LinkInfo::Data(InfoData::IpTunnel(vec![
                 InfoIpTunnel::Link(0),
-                InfoIpTunnel::Local(std::net::IpAddr::V4(
+                InfoIpTunnel::Local(
                     Ipv4Addr::from_str("192.168.122.183").unwrap(),
-                )),
-                InfoIpTunnel::Remote(std::net::IpAddr::V4(
+                ),
+                InfoIpTunnel::Remote(
                     Ipv4Addr::from_str("10.255.254.2").unwrap(),
-                )),
+                ),
                 InfoIpTunnel::Ttl(0),
                 InfoIpTunnel::Tos(0),
                 InfoIpTunnel::Protocol(IpProtocol::Ipip),
@@ -155,12 +175,12 @@ fn test_iptunnel_ipip6_link_info() {
             LinkInfo::Kind(InfoKind::Ip6Tnl),
             LinkInfo::Data(InfoData::IpTunnel(vec![
                 InfoIpTunnel::Link(0),
-                InfoIpTunnel::Local(std::net::IpAddr::V6(
+                InfoIpTunnel::Local6(
                     Ipv6Addr::from_str("2001:db8:1::1").unwrap(),
-                )),
-                InfoIpTunnel::Remote(std::net::IpAddr::V6(
+                ),
+                InfoIpTunnel::Remote6(
                     Ipv6Addr::from_str("2001:db8:1::2").unwrap(),
-                )),
+                ),
                 InfoIpTunnel::Ttl(64),
                 InfoIpTunnel::EncapLimit(4),
                 InfoIpTunnel::FlowInfo(0),
@@ -223,12 +243,12 @@ fn test_iptunnel_ip6ip6_link_info() {
             LinkInfo::Kind(InfoKind::Ip6Tnl),
             LinkInfo::Data(InfoData::IpTunnel(vec![
                 InfoIpTunnel::Link(0),
-                InfoIpTunnel::Local(std::net::IpAddr::V6(
+                InfoIpTunnel::Local6(
                     Ipv6Addr::from_str("2001:db8:1::1").unwrap(),
-                )),
-                InfoIpTunnel::Remote(std::net::IpAddr::V6(
+                ),
+                InfoIpTunnel::Remote6(
                     Ipv6Addr::from_str("2001:db8:1::2").unwrap(),
-                )),
+                ),
                 InfoIpTunnel::Ttl(64),
                 InfoIpTunnel::EncapLimit(4),
                 InfoIpTunnel::FlowInfo(0),
@@ -289,12 +309,12 @@ fn test_iptunnel_sit_link_info() {
             LinkInfo::Kind(InfoKind::SitTun),
             LinkInfo::Data(InfoData::IpTunnel(vec![
                 InfoIpTunnel::Link(0),
-                InfoIpTunnel::Local(std::net::IpAddr::V4(
+                InfoIpTunnel::Local(
                     Ipv4Addr::from_str("192.168.122.183").unwrap(),
-                )),
-                InfoIpTunnel::Remote(std::net::IpAddr::V4(
+                ),
+                InfoIpTunnel::Remote(
                     Ipv4Addr::from_str("10.255.254.2").unwrap(),
-                )),
+                ),
                 InfoIpTunnel::Ttl(64),
                 InfoIpTunnel::Tos(0),
                 InfoIpTunnel::PmtuDisc(true),
