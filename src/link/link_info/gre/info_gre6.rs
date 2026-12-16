@@ -16,8 +16,7 @@ use super::{
         IFLA_GRE_ERSPAN_DIR, IFLA_GRE_ERSPAN_HWID, IFLA_GRE_ERSPAN_INDEX,
         IFLA_GRE_ERSPAN_VER, IFLA_GRE_FLOWINFO, IFLA_GRE_FWMARK,
         IFLA_GRE_IFLAGS, IFLA_GRE_IKEY, IFLA_GRE_LINK, IFLA_GRE_LOCAL,
-        IFLA_GRE_OFLAGS, IFLA_GRE_OKEY, IFLA_GRE_REMOTE, IFLA_GRE_TOS,
-        IFLA_GRE_TTL,
+        IFLA_GRE_OFLAGS, IFLA_GRE_OKEY, IFLA_GRE_REMOTE, IFLA_GRE_TTL,
     },
     ErSpanDir, ErSpanVersion, GreIoFlags,
 };
@@ -36,7 +35,7 @@ pub enum InfoGre6 {
     Ttl(u8),
     EncapLimit(u8),
     /// `IFLA_GRE_FLOWINFO`: IPv6 traffic class (bits 20-27) and flow label
-    /// (bits 0-19).
+    /// (bits 0-19). The kernel ignores `IFLA_GRE_TOS` for IPv6 GRE.
     FlowInfo(u32),
     EncapType(TunnelEncapType),
     EncapFlags(TunnelEncapFlags),
@@ -44,9 +43,6 @@ pub enum InfoGre6 {
     DestinationPort(u16),
     CollectMetadata,
     FwMark(u32),
-    /// The kernel ignores `IFLA_GRE_TOS` for IPv6 GRE interfaces and uses
-    /// the traffic class in [`Self::FlowInfo`] instead.
-    Tos(u8),
     ErSpanIndex(u32),
     ErSpanVer(ErSpanVersion),
     ErSpanDir(ErSpanDir),
@@ -98,10 +94,6 @@ impl Nla for InfoGre6 {
                 append_u32(out, *fw_mark);
                 Ok(())
             }
-            Self::Tos(value) => {
-                out.push(*value);
-                Ok(())
-            }
             Self::ErSpanIndex(idx) => {
                 append_u32(out, *idx);
                 Ok(())
@@ -143,7 +135,6 @@ impl Nla for InfoGre6 {
             Self::DestinationPort(_) => IFLA_GRE_ENCAP_DPORT,
             Self::CollectMetadata => IFLA_GRE_COLLECT_METADATA,
             Self::FwMark(_) => IFLA_GRE_FWMARK,
-            Self::Tos(_) => IFLA_GRE_TOS,
             Self::ErSpanIndex(_) => IFLA_GRE_ERSPAN_INDEX,
             Self::ErSpanVer(_) => IFLA_GRE_ERSPAN_VER,
             Self::ErSpanDir(_) => IFLA_GRE_ERSPAN_DIR,
@@ -214,9 +205,6 @@ impl<'a> Parseable<NlaBuffer<'a>> for InfoGre6 {
             IFLA_GRE_COLLECT_METADATA => Self::CollectMetadata,
             IFLA_GRE_FWMARK => Self::FwMark(
                 parse_u32(payload).context("invalid IFLA_GRE_FWMARK value")?,
-            ),
-            IFLA_GRE_TOS => Self::Tos(
-                parse_u8(payload).context("invalid IFLA_GRE_TOS value")?,
             ),
             IFLA_GRE_ERSPAN_INDEX => Self::ErSpanIndex(
                 parse_u32(payload)
