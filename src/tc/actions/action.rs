@@ -116,10 +116,107 @@ const TCA_ACT_INDEX: u16 = 3;
 const TCA_ACT_STATS: u16 = 4;
 // const TCA_ACT_PAD: u16 = 5;
 const TCA_ACT_COOKIE: u16 = 6;
-// const TCA_ACT_FLAGS: u16 = 7;
-// const TCA_ACT_HW_STATS: u16 = 8;
-// const TCA_ACT_USED_HW_STATS: u16 = 9;
+const TCA_ACT_FLAGS: u16 = 7;
+const TCA_ACT_HW_STATS: u16 = 8;
+const TCA_ACT_USED_HW_STATS: u16 = 9;
 const TCA_ACT_IN_HW_COUNT: u16 = 10;
+
+const TCA_ACT_FLAGS_NO_PERCPU_STATS: u32 = 1 << 0;
+const TCA_ACT_FLAGS_SKIP_HW: u32 = 1 << 1;
+const TCA_ACT_FLAGS_SKIP_SW: u32 = 1 << 2;
+
+bitflags! {
+    /// Flags carried by `TCA_ACT_FLAGS`.
+    #[derive(Debug, PartialEq, Eq, Clone, Copy, Default)]
+    #[non_exhaustive]
+    pub struct TcActionFlags: u32 {
+        const NoPercpuStats = TCA_ACT_FLAGS_NO_PERCPU_STATS;
+        const SkipHw = TCA_ACT_FLAGS_SKIP_HW;
+        const SkipSw = TCA_ACT_FLAGS_SKIP_SW;
+        const _ = !0;
+    }
+}
+
+/// A `TCA_ACT_FLAGS` bitfield32 value.
+#[derive(Debug, PartialEq, Eq, Clone, Copy, Default)]
+#[non_exhaustive]
+pub struct TcActionFlagsWithSelector {
+    pub flags: TcActionFlags,
+    pub selector: TcActionFlags,
+}
+
+impl TcActionFlagsWithSelector {
+    pub fn new(flags: TcActionFlags) -> Self {
+        Self {
+            flags,
+            selector: flags,
+        }
+    }
+
+    pub fn new_with_selector(
+        flags: TcActionFlags,
+        selector: TcActionFlags,
+    ) -> Self {
+        Self { flags, selector }
+    }
+}
+
+const TCA_ACT_HW_STATS_IMMEDIATE: u32 = 1 << 0;
+const TCA_ACT_HW_STATS_DELAYED: u32 = 1 << 1;
+
+bitflags! {
+    /// Hardware statistics flags carried by `TCA_ACT_HW_STATS` and
+    /// `TCA_ACT_USED_HW_STATS`.
+    #[derive(Debug, PartialEq, Eq, Clone, Copy, Default)]
+    #[non_exhaustive]
+    pub struct TcActionHwStatsFlags: u32 {
+        const Immediate = TCA_ACT_HW_STATS_IMMEDIATE;
+        const Delayed = TCA_ACT_HW_STATS_DELAYED;
+        const _ = !0;
+    }
+}
+
+/// A `TCA_ACT_HW_STATS` or `TCA_ACT_USED_HW_STATS` bitfield32 value.
+#[derive(Debug, PartialEq, Eq, Clone, Copy, Default)]
+#[non_exhaustive]
+pub struct TcActionHwStatsWithSelector {
+    pub flags: TcActionHwStatsFlags,
+    pub selector: TcActionHwStatsFlags,
+}
+
+impl TcActionHwStatsWithSelector {
+    pub fn new(flags: TcActionHwStatsFlags) -> Self {
+        Self {
+            flags,
+            selector: flags,
+        }
+    }
+
+    pub fn new_with_selector(
+        flags: TcActionHwStatsFlags,
+        selector: TcActionHwStatsFlags,
+    ) -> Self {
+        Self { flags, selector }
+    }
+}
+
+fn parse_bitfield32(
+    payload: &[u8],
+    attribute: &str,
+) -> Result<(u32, u32), DecodeError> {
+    if payload.len() != 8 {
+        return Err(DecodeError::from(format!(
+            "invalid {attribute} length {}, expecting 8 bytes",
+            payload.len()
+        )));
+    }
+    Ok((
+        parse_u32(&payload[..4])
+            .with_context(|| format!("invalid {attribute} value"))?,
+        parse_u32(&payload[4..])
+            .with_context(|| format!("invalid {attribute} selector"))?,
+    ))
+}
 
 /// Attributes of a traffic control action.
 #[derive(Debug, PartialEq, Eq, Clone)]
@@ -166,6 +263,12 @@ pub enum TcActionAttribute {
     ///
     /// [`Cookie`]: #variant.Cookie
     Cookie(Vec<u8>),
+    /// Flags associated with the action.
+    Flags(TcActionFlagsWithSelector),
+    /// Hardware statistics requested for the action.
+    HwStats(TcActionHwStatsWithSelector),
+    /// Hardware statistics currently used by the action.
+    UsedHwStats(TcActionHwStatsWithSelector),
     /// Number of times the action has been installed in hardware.
     InHwCount(u32),
     /// Other attributes unknown at the time of writing or not yet supported by
@@ -186,6 +289,14 @@ impl Nla for TcActionAttribute {
                 append_u32(out, *value);
             }
             Self::Stats(s) => (s).emit_nested(out)?,
+            Self::Flags(v) => {
+                append_u32(out, v.flags.bits());
+                append_u32(out, v.selector.bits());
+            }
+            Self::HwStats(v) | Self::UsedHwStats(v) => {
+                append_u32(out, v.flags.bits());
+                append_u32(out, v.selector.bits());
+            }
             Self::Other(attr) => append_bytes(out, attr.value()),
         }
         Ok(())
@@ -198,6 +309,9 @@ impl Nla for TcActionAttribute {
             Self::Index(_) => TCA_ACT_INDEX,
             Self::Stats(_) => TCA_ACT_STATS,
             Self::Cookie(_) => TCA_ACT_COOKIE,
+            Self::Flags(_) => TCA_ACT_FLAGS,
+            Self::HwStats(_) => TCA_ACT_HW_STATS,
+            Self::UsedHwStats(_) => TCA_ACT_USED_HW_STATS,
             Self::InHwCount(_) => TCA_ACT_IN_HW_COUNT,
             Self::Other(nla) => nla.kind(),
         }
@@ -243,6 +357,36 @@ where
                     .collect::<Result<Vec<_>, _>>()?,
             ),
             TCA_ACT_COOKIE => TcActionAttribute::Cookie(buf.value().to_vec()),
+            TCA_ACT_FLAGS => {
+                let (flags, selector) =
+                    parse_bitfield32(buf.value(), "TCA_ACT_FLAGS")?;
+                TcActionAttribute::Flags(
+                    TcActionFlagsWithSelector::new_with_selector(
+                        TcActionFlags::from_bits_retain(flags),
+                        TcActionFlags::from_bits_retain(selector),
+                    ),
+                )
+            }
+            TCA_ACT_HW_STATS => {
+                let (flags, selector) =
+                    parse_bitfield32(buf.value(), "TCA_ACT_HW_STATS")?;
+                TcActionAttribute::HwStats(
+                    TcActionHwStatsWithSelector::new_with_selector(
+                        TcActionHwStatsFlags::from_bits_retain(flags),
+                        TcActionHwStatsFlags::from_bits_retain(selector),
+                    ),
+                )
+            }
+            TCA_ACT_USED_HW_STATS => {
+                let (flags, selector) =
+                    parse_bitfield32(buf.value(), "TCA_ACT_USED_HW_STATS")?;
+                TcActionAttribute::UsedHwStats(
+                    TcActionHwStatsWithSelector::new_with_selector(
+                        TcActionHwStatsFlags::from_bits_retain(flags),
+                        TcActionHwStatsFlags::from_bits_retain(selector),
+                    ),
+                )
+            }
             TCA_ACT_IN_HW_COUNT => TcActionAttribute::InHwCount(
                 parse_u32(buf.value())
                     .context("failed to parse TCA_ACT_IN_HW_COUNT")?,

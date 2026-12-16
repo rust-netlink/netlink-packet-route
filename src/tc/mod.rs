@@ -14,8 +14,9 @@ mod stats;
 pub(crate) use self::{actions::TcActionList, options::VecTcOption};
 pub use self::{
     actions::{
-        TcAction, TcActionAttribute, TcActionGeneric, TcActionMessage,
-        TcActionMessageAttribute, TcActionMessageFlags,
+        TcAction, TcActionAttribute, TcActionFlags, TcActionFlagsWithSelector,
+        TcActionGeneric, TcActionHwStatsFlags, TcActionHwStatsWithSelector,
+        TcActionMessage, TcActionMessageAttribute, TcActionMessageFlags,
         TcActionMessageFlagsWithSelector, TcActionMessageHeader,
         TcActionMirror, TcActionMirrorOption, TcActionNat, TcActionNatOption,
         TcActionOption, TcActionTunnelKey, TcActionTunnelKeyOption,
