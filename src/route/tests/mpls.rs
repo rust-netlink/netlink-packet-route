@@ -378,11 +378,7 @@ fn test_reject_malformed_route_mpls_label_stack() {
         assert!(
             RouteAttribute::parse_with_param(
                 &nla,
-                (
-                    AddressFamily::Mpls,
-                    RouteType::Unicast,
-                    RouteLwEncapType::None,
-                ),
+                (AddressFamily::Mpls, RouteLwEncapType::None),
             )
             .is_err(),
             "accepted RTA_NEWDST payload of {payload_len} bytes"

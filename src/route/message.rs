@@ -28,12 +28,11 @@ impl Parseable<[u8]> for RouteMessage {
         let header = RouteHeader::parse(buf)
             .context("failed to parse route message header")?;
         let address_family = header.address_family;
-        let route_type = header.kind;
         Ok(RouteMessage {
             header,
             attributes: VecRouteAttribute::parse_with_param(
                 &buf[ROUTE_HEADER_LEN..],
-                (address_family, route_type),
+                address_family,
             )
             .context("failed to parse route message NLAs")?
             .0,
