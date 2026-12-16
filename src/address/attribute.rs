@@ -30,7 +30,11 @@ const IPV6_ADDR_LEN: usize = 16;
 #[derive(Debug, PartialEq, Eq, Clone)]
 #[non_exhaustive]
 pub enum AddressAttribute {
+    /// The `u8` address of `AF_MCTP` and `AF_PHONET` is kept as
+    /// [`Self::Other`].
     Address(IpAddr),
+    /// The `u8` address of `AF_MCTP` and `AF_PHONET` is kept as
+    /// [`Self::Other`].
     Local(IpAddr),
     Label(String),
     /// IPv4 only
@@ -99,38 +103,20 @@ impl<'a> Parseable<NlaBuffer<'a>> for AddressAttribute {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
         Ok(match buf.kind_bare() {
-            IFA_ADDRESS => {
-                if payload.len() == IPV4_ADDR_LEN {
-                    let mut data = [0u8; IPV4_ADDR_LEN];
-                    data.copy_from_slice(&payload[0..IPV4_ADDR_LEN]);
-                    Self::Address(IpAddr::from(data))
-                } else if payload.len() == IPV6_ADDR_LEN {
-                    let mut data = [0u8; IPV6_ADDR_LEN];
-                    data.copy_from_slice(&payload[0..IPV6_ADDR_LEN]);
-                    Self::Address(IpAddr::from(data))
-                } else {
-                    return Err(DecodeError::from(format!(
-                        "Invalid IFA_LOCAL, got unexpected length of payload \
-                         {payload:?}"
-                    )));
-                }
-            }
-            IFA_LOCAL => {
-                if payload.len() == IPV4_ADDR_LEN {
-                    let mut data = [0u8; IPV4_ADDR_LEN];
-                    data.copy_from_slice(&payload[0..IPV4_ADDR_LEN]);
-                    Self::Local(IpAddr::from(data))
-                } else if payload.len() == IPV6_ADDR_LEN {
-                    let mut data = [0u8; IPV6_ADDR_LEN];
-                    data.copy_from_slice(&payload[0..IPV6_ADDR_LEN]);
-                    Self::Local(IpAddr::from(data))
-                } else {
-                    return Err(DecodeError::from(format!(
-                        "Invalid IFA_LOCAL, got unexpected length of payload \
-                         {payload:?}"
-                    )));
-                }
-            }
+            IFA_ADDRESS => match parse_ip_addr(payload) {
+                Some(addr) => Self::Address(addr),
+                None => Self::Other(
+                    DefaultNla::parse(buf)
+                        .context("invalid IFA_ADDRESS value")?,
+                ),
+            },
+            IFA_LOCAL => match parse_ip_addr(payload) {
+                Some(addr) => Self::Local(addr),
+                None => Self::Other(
+                    DefaultNla::parse(buf)
+                        .context("invalid IFA_LOCAL value")?,
+                ),
+            },
             IFA_LABEL => Self::Label(
                 parse_string(payload).context("invalid IFA_LABEL value")?,
             ),
@@ -196,6 +182,18 @@ impl<'a> Parseable<NlaBuffer<'a>> for AddressAttribute {
                     .with_context(|| format!("unknown NLA type {kind}"))?,
             ),
         })
+    }
+}
+
+// Returns `None` for payloads which are not an IPv4 or IPv6 address, like the
+// `u8` address of `AF_MCTP` and `AF_PHONET`.
+fn parse_ip_addr(payload: &[u8]) -> Option<IpAddr> {
+    if let Ok(data) = <[u8; IPV4_ADDR_LEN]>::try_from(payload) {
+        Some(IpAddr::from(data))
+    } else if let Ok(data) = <[u8; IPV6_ADDR_LEN]>::try_from(payload) {
+        Some(IpAddr::from(data))
+    } else {
+        None
     }
 }
 
