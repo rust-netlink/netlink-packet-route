@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 use netlink_packet_core::{
     append_bytes, parse_u16, parse_u32, DecodeError, DefaultNla, EmitWriter,
-    Emitable, EncodeError, Nla, NlaBuffer, Parseable,
+    Emitable, EncodeError, Nla, NlaBuffer, Parseable, NLA_F_NESTED,
 };
 
 use super::bridge::{append_nla_u16, append_nla_u32};
@@ -470,16 +470,19 @@ impl Nla for BridgeMrp {
 
     fn kind(&self) -> u16 {
         match self {
-            Self::Instance(_) => IFLA_BRIDGE_MRP_INSTANCE,
-            Self::PortState(_) => IFLA_BRIDGE_MRP_PORT_STATE,
-            Self::PortRole(_) => IFLA_BRIDGE_MRP_PORT_ROLE,
-            Self::RingState(_) => IFLA_BRIDGE_MRP_RING_STATE,
-            Self::RingRole(_) => IFLA_BRIDGE_MRP_RING_ROLE,
-            Self::StartTest(_) => IFLA_BRIDGE_MRP_START_TEST,
+            Self::Instance(_) => IFLA_BRIDGE_MRP_INSTANCE | NLA_F_NESTED,
+            Self::PortState(_) => IFLA_BRIDGE_MRP_PORT_STATE | NLA_F_NESTED,
+            Self::PortRole(_) => IFLA_BRIDGE_MRP_PORT_ROLE | NLA_F_NESTED,
+            Self::RingState(_) => IFLA_BRIDGE_MRP_RING_STATE | NLA_F_NESTED,
+            Self::RingRole(_) => IFLA_BRIDGE_MRP_RING_ROLE | NLA_F_NESTED,
+            Self::StartTest(_) => IFLA_BRIDGE_MRP_START_TEST | NLA_F_NESTED,
+            // Only dumped by the kernel, which does not flag it as nested.
             Self::Info(_) => IFLA_BRIDGE_MRP_INFO,
-            Self::InRole(_) => IFLA_BRIDGE_MRP_IN_ROLE,
-            Self::InState(_) => IFLA_BRIDGE_MRP_IN_STATE,
-            Self::StartInTest(_) => IFLA_BRIDGE_MRP_START_IN_TEST,
+            Self::InRole(_) => IFLA_BRIDGE_MRP_IN_ROLE | NLA_F_NESTED,
+            Self::InState(_) => IFLA_BRIDGE_MRP_IN_STATE | NLA_F_NESTED,
+            Self::StartInTest(_) => {
+                IFLA_BRIDGE_MRP_START_IN_TEST | NLA_F_NESTED
+            }
             Self::Other(nla) => nla.kind(),
         }
     }

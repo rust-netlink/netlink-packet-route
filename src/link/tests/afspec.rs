@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-use netlink_packet_core::{Emitable, Parseable};
+use netlink_packet_core::{Emitable, Parseable, NLA_F_NESTED};
 
 use crate::{
     link::{
@@ -228,11 +228,16 @@ fn test_af_spec_mctp_net() {
 
     assert_eq!(expected, LinkMessage::parse(&raw).unwrap());
 
+    // The kernel dumps `AF_MCTP` without `NLA_F_NESTED`, which it requires in
+    // requests.
+    let mut normalized = raw.clone();
+    normalized[30..32].copy_from_slice(&(45 | NLA_F_NESTED).to_ne_bytes());
+
     let mut buf = Vec::new();
 
     expected.emit(&mut buf).unwrap();
 
-    assert_eq!(buf, raw);
+    assert_eq!(buf, normalized);
 }
 
 #[test]
@@ -267,6 +272,52 @@ fn test_af_spec_mctp_binding() {
                 AfSpecMctp::PhysBinding(MctpPhysBinding::Smbus),
             ])]),
         ],
+    };
+
+    assert_eq!(expected, LinkMessage::parse(&raw).unwrap());
+
+    // The kernel dumps `AF_MCTP` without `NLA_F_NESTED`, which it requires in
+    // requests.
+    let mut normalized = raw.clone();
+    normalized[30..32].copy_from_slice(&(45 | NLA_F_NESTED).to_ne_bytes());
+
+    let mut buf = Vec::new();
+
+    expected.emit(&mut buf).unwrap();
+
+    assert_eq!(buf, normalized);
+}
+
+// Synthetic `RTM_SETLINK` request setting the MCTP network of `lo` to 2, as
+// iproute2 cannot set it. Linux 7.3.8-arch1-1 applies it, but rejects it with
+// `EINVAL` if `AF_MCTP` lacks `NLA_F_NESTED`.
+#[test]
+fn test_af_spec_mctp_net_request() {
+    #[rustfmt::skip]
+    let raw = vec![
+        0x00, // interface family AF_UNSPEC
+        0x00, // reserved 1
+        0x00, 0x00, // link layer type
+        0x01, 0x00, 0x00, 0x00, // interface index = 1
+        0x00, 0x00, 0x00, 0x00, // flags
+        0x00, 0x00, 0x00, 0x00, // change mask
+        // attributes
+        0x10, 0x00, 0x1a, 0x00, // IFLA_AF_SPEC
+            0x0c, 0x00, 0x2d, 0x80, // AF_MCTP | NLA_F_NESTED
+                0x08, 0x00, 0x01, 0x00, // IFLA_MCTP_NET
+                0x02, 0x00, 0x00, 0x00, //   = 2
+    ];
+    let expected = LinkMessage {
+        header: LinkHeader {
+            interface_family: AddressFamily::Unspec,
+            index: 1,
+            link_layer_type: LinkLayerType::Netrom,
+            flags: LinkFlags::empty(),
+            change_mask: LinkFlags::empty(),
+        },
+        attributes: vec![LinkAttribute::AfSpecUnspec(vec![
+            AfSpecUnspec::Mctp(vec![AfSpecMctp::Net(2)]),
+        ])],
     };
 
     assert_eq!(expected, LinkMessage::parse(&raw).unwrap());

@@ -1,4 +1,10 @@
 // SPDX-License-Identifier: MIT
+#[cfg(any(
+    target_os = "linux",
+    target_os = "fuchsia",
+    target_os = "android"
+))]
+use netlink_packet_core::NLA_F_NESTED;
 use netlink_packet_core::{
     append_bytes, DecodeError, DefaultNla, EmitWriter, Emitable, EncodeError,
     ErrorContext, Nla, NlaBuffer, Parseable,
@@ -110,7 +116,9 @@ impl Nla for AfSpecUnspec {
                 target_os = "fuchsia",
                 target_os = "android"
             ))]
-            Self::Mctp(_) => u8::from(AddressFamily::Mctp) as u16,
+            Self::Mctp(_) => {
+                u8::from(AddressFamily::Mctp) as u16 | NLA_F_NESTED
+            }
             Self::Other(ref nla) => nla.kind(),
         }
     }
