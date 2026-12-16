@@ -1,14 +1,62 @@
 // SPDX-License-Identifier: MIT
 #![cfg(not(target_endian = "big"))]
-use netlink_packet_core::{DefaultNla, Emitable, Parseable};
+use netlink_packet_core::{DefaultNla, Emitable, Nla, NlaBuffer, Parseable};
 
 use crate::{
     link::{
-        InfoData, InfoDsa, InfoKind, InfoOvpn, InfoPpp, InfoTun, LinkAttribute,
-        LinkFlags, LinkHeader, LinkInfo, LinkLayerType, LinkMessage, OvpnMode,
+        InfoData, InfoDsa, InfoKind, InfoOvpn, InfoPpp, InfoTun, InfoVeth,
+        InfoVxcan, LinkAttribute, LinkFlags, LinkHeader, LinkInfo,
+        LinkLayerType, LinkMessage, OvpnMode,
     },
     AddressFamily,
 };
+
+// IFLA_INFO_DATA from nlmon captures of raw RTM_NEWLINK requests accepted by
+// Linux 7.3.8. Attribute 42 was sent after the veth peer and before the
+// vxcan peer. Both kinds also accepted an empty list.
+#[test]
+fn test_veth_and_vxcan_info_data() {
+    let veth = [
+        0x20, 0x00, 0x02, 0x00, 0x14, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00,
+        0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+        0x06, 0x00, 0x2a, 0x00, 0xab, 0xcd, 0x00, 0x00,
+    ];
+    let vxcan = [
+        0x20, 0x00, 0x02, 0x00, 0x06, 0x00, 0x2a, 0x00, 0xab, 0xcd, 0x00, 0x00,
+        0x14, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+        0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+    ];
+    let empty = [0x04, 0x00, 0x02, 0x00];
+    let other = DefaultNla::new(42, vec![0xab, 0xcd]);
+
+    for (raw, kind, expected) in [
+        (
+            veth.as_slice(),
+            InfoKind::Veth,
+            InfoData::Veth(vec![
+                InfoVeth::Peer(LinkMessage::default()),
+                InfoVeth::Other(other.clone()),
+            ]),
+        ),
+        (
+            vxcan.as_slice(),
+            InfoKind::Vxcan,
+            InfoData::Vxcan(vec![
+                InfoVxcan::Other(other),
+                InfoVxcan::Peer(LinkMessage::default()),
+            ]),
+        ),
+        (&empty, InfoKind::Veth, InfoData::Veth(vec![])),
+        (&empty, InfoKind::Vxcan, InfoData::Vxcan(vec![])),
+    ] {
+        let nla = NlaBuffer::new(raw).unwrap();
+        assert_eq!(expected, InfoData::parse_with_param(&nla, &kind).unwrap());
+
+        let mut buf = Vec::new();
+        expected.emit(&mut buf).unwrap();
+        assert_eq!(buf, raw);
+    }
+}
 
 // nlmon capture of the kernel `RTM_NEWLINK` notification (netlink header
 // removed) on Linux 7.2.14 after:
