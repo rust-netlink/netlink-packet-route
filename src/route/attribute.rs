@@ -12,7 +12,7 @@ use super::{
     next_hops::parse_multipath_next_hops, MplsLabel, RouteAddress,
     RouteCacheInfo, RouteDelReason, RouteLwEncapType, RouteLwTunnelEncap,
     RouteMetric, RouteMfcStats, RouteMplsTtlPropagation, RouteNextHop,
-    RoutePreference, RouteRealm, RouteType, RouteVia,
+    RoutePreference, RouteRealm, RouteVia,
 };
 use crate::IpProtocol;
 const RTA_DST: u16 = 1;
@@ -212,19 +212,12 @@ impl Nla for RouteAttribute {
     }
 }
 
-impl<'a>
-    ParseableParametrized<
-        NlaBuffer<'a>,
-        (AddressFamily, RouteType, RouteLwEncapType),
-    > for RouteAttribute
+impl<'a> ParseableParametrized<NlaBuffer<'a>, (AddressFamily, RouteLwEncapType)>
+    for RouteAttribute
 {
     fn parse_with_param(
         buf: &NlaBuffer<'a>,
-        (address_family, route_type, encap_type): (
-            AddressFamily,
-            RouteType,
-            RouteLwEncapType,
-        ),
+        (address_family, encap_type): (AddressFamily, RouteLwEncapType),
     ) -> Result<Self, DecodeError> {
         let payload = buf.value();
         Ok(match buf.kind_bare() {
@@ -343,7 +336,7 @@ impl<'a>
             RTA_MULTIPATH => Self::MultiPath(
                 parse_multipath_next_hops(
                     payload,
-                    (address_family, route_type, encap_type),
+                    (address_family, encap_type),
                 )
                 .context("invalid RTA_MULTIPATH value")?,
             ),
@@ -376,12 +369,10 @@ impl<'a>
 
 pub(crate) struct VecRouteAttribute(pub(crate) Vec<RouteAttribute>);
 
-impl ParseableParametrized<[u8], (AddressFamily, RouteType)>
-    for VecRouteAttribute
-{
+impl ParseableParametrized<[u8], AddressFamily> for VecRouteAttribute {
     fn parse_with_param(
         buf: &[u8],
-        (address_family, route_type): (AddressFamily, RouteType),
+        address_family: AddressFamily,
     ) -> Result<Self, DecodeError> {
         let mut encap_type = RouteLwEncapType::None;
         // The RTA_ENCAP_TYPE is provided __after__ RTA_ENCAP, we should find
@@ -392,7 +383,7 @@ impl ParseableParametrized<[u8], (AddressFamily, RouteType)>
                 if let Ok(RouteAttribute::EncapType(v)) =
                     RouteAttribute::parse_with_param(
                         nla,
-                        (address_family, route_type, encap_type),
+                        (address_family, encap_type),
                     )
                 {
                     encap_type = v;
@@ -404,31 +395,9 @@ impl ParseableParametrized<[u8], (AddressFamily, RouteType)>
         for nla in &nlas {
             attributes.push(RouteAttribute::parse_with_param(
                 nla,
-                (address_family, route_type, encap_type),
+                (address_family, encap_type),
             )?);
         }
         Ok(Self(attributes))
-    }
-}
-
-impl ParseableParametrized<[u8], (AddressFamily, RouteType, RouteLwEncapType)>
-    for VecRouteAttribute
-{
-    fn parse_with_param(
-        buf: &[u8],
-        (address_family, route_type, encap_type): (
-            AddressFamily,
-            RouteType,
-            RouteLwEncapType,
-        ),
-    ) -> Result<Self, DecodeError> {
-        let mut nlas = vec![];
-        for nla_buf in NlasIterator::new(buf)? {
-            nlas.push(RouteAttribute::parse_with_param(
-                &nla_buf,
-                (address_family, route_type, encap_type),
-            )?);
-        }
-        Ok(Self(nlas))
     }
 }

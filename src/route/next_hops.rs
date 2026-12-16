@@ -16,7 +16,7 @@ use super::{
     lwtunnel::tunnel_encap_is_nested,
     mpls::VecMplsLabel,
     MplsLabel, RouteAddress, RouteLwEncapType, RouteLwTunnelEncap, RouteRealm,
-    RouteType, RouteVia,
+    RouteVia,
 };
 
 pub(crate) const RTNH_F_DEAD: u8 = 1;
@@ -265,16 +265,12 @@ pub struct RouteNextHop {
     pub attributes: Vec<RouteNextHopAttribute>,
 }
 
-impl ParseableParametrized<[u8], (AddressFamily, RouteType, RouteLwEncapType)>
+impl ParseableParametrized<[u8], (AddressFamily, RouteLwEncapType)>
     for RouteNextHop
 {
     fn parse_with_param(
         buf: &[u8],
-        (address_family, _route_type, encap_type): (
-            AddressFamily,
-            RouteType,
-            RouteLwEncapType,
-        ),
+        (address_family, encap_type): (AddressFamily, RouteLwEncapType),
     ) -> Result<RouteNextHop, DecodeError> {
         let err = "cannot parse route attributes in next-hop";
         let nh_buf = RouteNextHopBuffer::new_checked(buf).context(err)?;
@@ -351,11 +347,7 @@ fn parse_next_hop_attributes(
 // `rtnexthop` entries, each carrying its own total length.
 pub(crate) fn parse_multipath_next_hops(
     buf: &[u8],
-    (address_family, route_type, encap_type): (
-        AddressFamily,
-        RouteType,
-        RouteLwEncapType,
-    ),
+    params: (AddressFamily, RouteLwEncapType),
 ) -> Result<Vec<RouteNextHop>, DecodeError> {
     let mut next_hops = vec![];
     let mut buf = buf;
@@ -364,10 +356,7 @@ pub(crate) fn parse_multipath_next_hops(
     }
     loop {
         let length = RouteNextHopBuffer::new_checked(buf)?.length as usize;
-        next_hops.push(RouteNextHop::parse_with_param(
-            buf,
-            (address_family, route_type, encap_type),
-        )?);
+        next_hops.push(RouteNextHop::parse_with_param(buf, params)?);
         if buf.len() == length {
             break;
         }
@@ -380,12 +369,8 @@ pub(crate) fn parse_multipath_next_hops(
 mod tests {
     use super::*;
 
-    fn params() -> (AddressFamily, RouteType, RouteLwEncapType) {
-        (
-            AddressFamily::Inet,
-            RouteType::Unicast,
-            RouteLwEncapType::None,
-        )
+    fn params() -> (AddressFamily, RouteLwEncapType) {
+        (AddressFamily::Inet, RouteLwEncapType::None)
     }
 
     #[test]
