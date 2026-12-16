@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 use netlink_packet_core::{
-    Emitable, Nla, NlaBuffer, Parseable, ParseableParametrized,
+    Emitable, EncodeErrorKind, Nla, NlaBuffer, Parseable, ParseableParametrized,
 };
 
 use crate::{
@@ -215,8 +215,14 @@ fn test_parsing_empty_link_sriov_vf_info() {
 
 #[test]
 fn test_vf_address_constructors_reject_oversized_input() {
-    assert!(VfInfoMac::new(0, &[0; 33]).is_err());
-    assert!(VfInfoBroadcast::new(&[0; 33]).is_err());
+    assert_eq!(
+        VfInfoMac::new(0, &[0; 33]).unwrap_err().kind(),
+        EncodeErrorKind::TooLarge
+    );
+    assert_eq!(
+        VfInfoBroadcast::new(&[0; 33]).unwrap_err().kind(),
+        EncodeErrorKind::TooLarge
+    );
 
     let mac = VfInfoMac::new(1, &[0xaa; 32]).unwrap();
     assert_eq!(mac.mac, [0xaa; 32]);

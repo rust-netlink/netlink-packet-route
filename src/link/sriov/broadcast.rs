@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 use netlink_packet_core::{
-    append_bytes, DecodeError, EmitWriter, Emitable, EncodeError,
+    append_bytes, DecodeError, DecodeErrorKind, EmitWriter, Emitable,
+    EncodeError,
 };
 use zerocopy::{FromBytes, Immutable, IntoBytes, KnownLayout, Unaligned};
 
@@ -13,9 +14,9 @@ pub struct VfInfoBroadcast {
 }
 
 impl VfInfoBroadcast {
-    pub fn new(addr: &[u8]) -> Result<Self, DecodeError> {
+    pub fn new(addr: &[u8]) -> Result<Self, EncodeError> {
         if addr.len() > VF_INFO_BROADCAST_LEN {
-            return Err(DecodeError::from(format!(
+            return Err(EncodeError::too_large(format!(
                 "VF broadcast address length {} exceeds the maximum of {} \
                  bytes",
                 addr.len(),
@@ -53,7 +54,9 @@ impl VfInfoBroadcast {
                     VF_INFO_BROADCAST_LEN,
                 )
             })?;
-        Self::new(&raw.addr)
+        Self::new(&raw.addr).map_err(|err| {
+            DecodeError::new(DecodeErrorKind::InvalidValue, err.to_string())
+        })
     }
 }
 
