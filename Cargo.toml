@@ -109,5 +109,5 @@ name = "new_rule"
 required-features = ["rule"]
 
 [dev-dependencies]
-netlink-sys = { version = "1.0.0-rc2" }
+netlink-sys = { version = "1.0.0-rc3" }
 pretty_assertions = "1.4.1"
