@@ -61,7 +61,7 @@ impl Nla for AfSpecBridge {
             Self::Mode(_) => IFLA_BRIDGE_MODE,
             Self::VlanInfo(_) => IFLA_BRIDGE_VLAN_INFO,
             Self::VlanTunnelInfo(_) => IFLA_BRIDGE_VLAN_TUNNEL_INFO,
-            Self::Mrp(_) => IFLA_BRIDGE_MRP,
+            Self::Mrp(_) => IFLA_BRIDGE_MRP | NLA_F_NESTED,
             Self::CfmRequest(_) | Self::CfmInfo(_) => {
                 IFLA_BRIDGE_CFM | NLA_F_NESTED
             }
@@ -185,7 +185,7 @@ impl Nla for BridgeMstEntry {
     }
 
     fn kind(&self) -> u16 {
-        IFLA_BRIDGE_MST_ENTRY
+        IFLA_BRIDGE_MST_ENTRY | NLA_F_NESTED
     }
 }
 
