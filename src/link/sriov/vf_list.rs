@@ -10,27 +10,7 @@ use crate::link::{
     VfStats, VfVlan,
 };
 
-const IFLA_VF_INFO: u16 = 1;
-
-#[derive(Debug, Clone, Eq, PartialEq)]
-pub(crate) struct VecLinkVfInfo(pub(crate) Vec<LinkVfInfo>);
-
-impl<'a> Parseable<NlaBuffer<'a>> for VecLinkVfInfo {
-    fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
-        Ok(Self(buf.parse_nlas_with(|nla| {
-            if nla.kind_bare() == IFLA_VF_INFO {
-                Ok(Some(LinkVfInfo::parse(&nla)?))
-            } else {
-                log::warn!(
-                    "BUG: Expecting IFLA_VF_INFO in IFLA_VFINFO_LIST, but got \
-                     {}",
-                    nla.kind()
-                );
-                Ok(None)
-            }
-        })?))
-    }
-}
+pub(crate) const IFLA_VF_INFO: u16 = 1;
 
 #[derive(Debug, Clone, Default, Eq, PartialEq)]
 #[non_exhaustive]

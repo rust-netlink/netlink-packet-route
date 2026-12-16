@@ -4,26 +4,7 @@ use netlink_packet_core::{
     ErrorContext, Nla, NlaBuffer, Parseable,
 };
 
-#[derive(Debug, Clone, Eq, PartialEq)]
-pub(crate) struct VecLinkVfPort(pub(crate) Vec<LinkVfPort>);
-
-impl<'a> Parseable<NlaBuffer<'a>> for VecLinkVfPort {
-    fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
-        Ok(Self(buf.parse_nlas_with(|nla| {
-            if nla.kind_bare() == IFLA_VF_PORT {
-                Ok(Some(LinkVfPort::parse(&nla)?))
-            } else {
-                log::warn!(
-                    "BUG: Expecting IFLA_VF_PORT in IFLA_VF_PORTS, but got {}",
-                    nla.kind()
-                );
-                Ok(None)
-            }
-        })?))
-    }
-}
-
-const IFLA_VF_PORT: u16 = 1;
+pub(crate) const IFLA_VF_PORT: u16 = 1;
 
 #[derive(Debug, Clone, Default, Eq, PartialEq)]
 #[non_exhaustive]
