@@ -5,8 +5,9 @@ pub use nat_flag::TcNatFlags;
 pub(crate) use self::action::{TcActionGenericBuffer, TcActionList};
 pub use self::{
     action::{
-        TcAction, TcActionAttribute, TcActionGeneric, TcActionOption,
-        TcActionType, TcTimestamp,
+        TcAction, TcActionAttribute, TcActionFlags, TcActionFlagsWithSelector,
+        TcActionGeneric, TcActionHwStatsFlags, TcActionHwStatsWithSelector,
+        TcActionOption, TcActionType, TcTimestamp,
     },
     header::TcActionMessageHeader,
     message::{
