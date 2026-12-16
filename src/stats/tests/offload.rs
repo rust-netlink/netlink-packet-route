@@ -1,10 +1,13 @@
 // SPDX-License-Identifier: MIT
-use netlink_packet_core::{Emitable, ParseableParametrized};
+use netlink_packet_core::{
+    DefaultNla, Emitable, Nla, NlaBuffer, Parseable, ParseableParametrized,
+    NLA_F_NESTED,
+};
 
 use crate::{
     stats::{
-        HwStats64, HwStatsInfo, OffloadXstat, StatsAttribute, StatsFilterMask,
-        StatsHeader, StatsMessage, StatsMessageType,
+        HwStats64, HwStatsInfo, HwStatsInfoEntry, OffloadXstat, StatsAttribute,
+        StatsFilterMask, StatsHeader, StatsMessage, StatsMessageType,
     },
     AddressFamily,
 };
@@ -32,10 +35,12 @@ fn test_parsing_offload_xstats() {
                 | StatsFilterMask::AfSpec,
         },
         attributes: vec![StatsAttribute::LinkOffloadXstats(vec![
-            OffloadXstat::HwStatsInfo(HwStatsInfo {
-                request: Some(false),
-                used: Some(false),
-            }),
+            OffloadXstat::HwStatsInfo(vec![HwStatsInfoEntry::L3Stats(
+                HwStatsInfo {
+                    request: Some(false),
+                    used: Some(false),
+                },
+            )]),
         ])],
         message_type: StatsMessageType::NewStats,
     };
@@ -49,6 +54,77 @@ fn test_parsing_offload_xstats() {
     let mut buf = Vec::new();
     expected.emit(&mut buf).unwrap();
     assert_eq!(buf, raw);
+}
+
+// Linux 7.3.8 nlmon reply to `ip stats show dev dummy0 group offload
+// subgroup hw_stats_info` with l3_stats on. Add a second, unknown index
+// and adjust the two enclosing lengths.
+#[cfg(not(target_endian = "big"))]
+#[test]
+fn test_parsing_hw_stats_info_with_unknown_entry() {
+    let raw = vec![
+        0x00, 0x00, 0x00, 0x00, 0x06, 0x00, 0x00, 0x00, 0x08, 0x00, 0x00, 0x00,
+        0x28, 0x00, 0x04, 0x00, // IFLA_STATS_LINK_OFFLOAD_XSTATS
+        0x24, 0x00, 0x02, 0x80, // IFLA_OFFLOAD_XSTATS_HW_S_INFO
+        0x14, 0x00, 0x03, 0x80, // IFLA_OFFLOAD_XSTATS_L3_STATS
+        0x05, 0x00, 0x01, 0x00, 0x01, 0x00, 0x00, 0x00, // request
+        0x05, 0x00, 0x02, 0x00, 0x00, 0x00, 0x00, 0x00, // used
+        0x0c, 0x00, 0x04, 0x80, // unknown offload type
+        0x05, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00,
+    ];
+    let expected = StatsMessage {
+        header: StatsHeader {
+            family: AddressFamily::Unspec,
+            ifindex: 6,
+            filter_mask: StatsFilterMask::LinkOffloadXstats,
+        },
+        attributes: vec![StatsAttribute::LinkOffloadXstats(vec![
+            OffloadXstat::HwStatsInfo(vec![
+                HwStatsInfoEntry::L3Stats(HwStatsInfo {
+                    request: Some(true),
+                    used: Some(false),
+                }),
+                HwStatsInfoEntry::Other(DefaultNla::new(
+                    4 | NLA_F_NESTED,
+                    raw[44..].to_vec(),
+                )),
+            ]),
+        ])],
+        message_type: StatsMessageType::NewStats,
+    };
+
+    let parsed =
+        StatsMessage::parse_with_param(&raw, StatsMessageType::NewStats)
+            .unwrap();
+    assert_eq!(parsed, expected);
+    let mut buf = Vec::new();
+    parsed.emit(&mut buf).unwrap();
+    assert_eq!(buf, raw);
+}
+
+#[cfg(not(target_endian = "big"))]
+#[test]
+fn test_hw_stats_info_preserves_unsupported_l3_fields() {
+    // Replace USED in the captured L3 entry with a duplicate or unknown field.
+    let mut raw = [
+        0x14, 0x00, 0x03, 0x80, 0x05, 0x00, 0x01, 0x00, 0x01, 0x00, 0x00, 0x00,
+        0x05, 0x00, 0x02, 0x00, 0x00, 0x00, 0x00, 0x00,
+    ];
+    for kind in [1, 4] {
+        raw[14] = kind;
+        let parsed =
+            HwStatsInfoEntry::parse(&NlaBuffer::new(&raw).unwrap()).unwrap();
+        assert_eq!(
+            parsed,
+            HwStatsInfoEntry::Other(DefaultNla::new(
+                3 | NLA_F_NESTED,
+                raw[4..].to_vec(),
+            ))
+        );
+        let mut buf = Vec::new();
+        parsed.emit(&mut buf).unwrap();
+        assert_eq!(buf, raw);
+    }
 }
 
 // Synthetic data matching kernel layout: RTM_NEWSTATS

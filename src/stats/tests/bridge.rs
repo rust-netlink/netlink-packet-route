@@ -5,8 +5,9 @@ use crate::{
     link::BridgeVlanInfoFlags,
     stats::{
         AfSpecStats, BridgeMcastStats, BridgeStpXstats, BridgeVlanXstats,
-        BridgeXstat, HwStatsInfo, LinkXstatGroup, OffloadXstat, StatsAttribute,
-        StatsFilterMask, StatsHeader, StatsMessage, StatsMessageType,
+        BridgeXstat, HwStatsInfo, HwStatsInfoEntry, LinkXstatGroup,
+        OffloadXstat, StatsAttribute, StatsFilterMask, StatsHeader,
+        StatsMessage, StatsMessageType,
     },
     AddressFamily,
 };
@@ -183,10 +184,10 @@ fn test_parsing_bridge_port_xstats() {
                 }),
             ])]),
             StatsAttribute::LinkOffloadXstats(vec![OffloadXstat::HwStatsInfo(
-                HwStatsInfo {
+                vec![HwStatsInfoEntry::L3Stats(HwStatsInfo {
                     request: Some(false),
                     used: Some(false),
-                },
+                })],
             )]),
             StatsAttribute::AfSpec(AfSpecStats(vec![])),
         ],

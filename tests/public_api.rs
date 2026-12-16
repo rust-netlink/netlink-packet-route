@@ -42,7 +42,10 @@ use netlink_packet_route::{
         Seg6LocalSrh, Seg6LocalSrhFlags,
     },
     rule::{RuleAction, RuleAttribute},
-    stats::{Bond3AdStats, StatsGetFilter},
+    stats::{
+        Bond3AdStats, HwStatsInfo, HwStatsInfoEntry, OffloadXstat,
+        StatsGetFilter,
+    },
     tc::{
         TcAction, TcActionMirror, TcActionMirrorOption, TcActionNat,
         TcActionNatOption, TcActionTunnelKey, TcActionTunnelKeyOption,
@@ -78,6 +81,9 @@ fn public_values_are_constructible() {
     let _ = LinkPhysId::new([0xaa; 32]).unwrap();
     let _: NsIdMessage = Default::default();
     let _ = StatsGetFilter::LinkXstatsPort(0);
+    let _ = OffloadXstat::HwStatsInfo(vec![HwStatsInfoEntry::L3Stats(
+        HwStatsInfo::default(),
+    )]);
     let _ = AddressAttribute::CacheInfo(Default::default());
     let _ = AddressAttribute::Protocol(AddressProtocol::Unspec);
     let _: u8 = AddressProtocol::Unspec.into();
