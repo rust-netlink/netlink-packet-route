@@ -56,7 +56,12 @@ pub struct LinkHeader {
     /// The [AddressFamily] has `From<u8>` and `From<AddressFamily> for u8`
     /// implemented.
     pub interface_family: AddressFamily,
-    /// Link index.
+    /// Interface index.
+    ///
+    /// The Linux kernel declares `ifi_index` as `int`, but it never emits a
+    /// negative value and a negative value never matches an interface, hence
+    /// `u32` is used. When sending to the kernel, make sure the value does not
+    /// exceed [`i32::MAX`].
     pub index: u32,
     /// Link type. It should be set to one of the `ARPHRD_*`
     /// constants. The most common value is [LinkLayerType::Ether] for
