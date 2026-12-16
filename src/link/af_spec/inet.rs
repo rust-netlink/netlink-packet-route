@@ -4,7 +4,7 @@ use std::mem::size_of;
 use netlink_packet_core::{
     append_bytes, append_i32, append_u32, parse_i32, parse_u32, DecodeError,
     DefaultNla, EmitWriter, Emitable, EncodeError, ErrorContext, Nla,
-    NlaBuffer, Parseable, NLA_F_NESTED,
+    NlaBuffer, NlasIterator, Parseable, NLA_F_NESTED,
 };
 use zerocopy::{FromBytes, Immutable, IntoBytes, KnownLayout, Unaligned};
 
@@ -54,6 +54,11 @@ pub enum AfSpecInet {
     /// This is used for parsing kernel dump
     DevConf(InetDevConf),
     /// This is used for sending request to kernel for making changes.
+    ///
+    /// Always emitted with `NLA_F_NESTED`. When parsing, an `IFLA_INET_CONF`
+    /// lacking that flag, as sent by keepalived 2.4.3 and older, is decoded
+    /// as this variant when its payload is a non-empty list of settings with
+    /// 4-byte values, otherwise as [`AfSpecInet::DevConf`].
     DevConfRequest(Vec<InetDevConfRequest>),
     Other(DefaultNla),
 }
@@ -83,10 +88,14 @@ impl<'a> Parseable<NlaBuffer<'a>> for AfSpecInet {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
         Ok(match buf.kind_bare() {
-            IFLA_INET_CONF if buf.is_nested() => Self::DevConfRequest(
-                Vec::<InetDevConfRequest>::parse(buf)
-                    .context("invalid IFLA_INET_CONF request")?,
-            ),
+            IFLA_INET_CONF
+                if buf.is_nested() || is_devconf_request(payload) =>
+            {
+                Self::DevConfRequest(
+                    Vec::<InetDevConfRequest>::parse(buf)
+                        .context("invalid IFLA_INET_CONF request")?,
+                )
+            }
             IFLA_INET_CONF => Self::DevConf(InetDevConf::parse(
                 expand_buffer_if_small(
                     payload,
@@ -100,6 +109,25 @@ impl<'a> Parseable<NlaBuffer<'a>> for AfSpecInet {
             })?),
         })
     }
+}
+
+/// Whether an `IFLA_INET_CONF` payload without `NLA_F_NESTED` is a request.
+///
+/// keepalived 2.4.3 and older send requests without the flag, which
+/// `inet_validate_link_af()` in `net/ipv4/devinet.c` accepts as it uses
+/// `nla_parse_nested_deprecated()` and `nla_parse()`. As the kernel dump is a
+/// bare `u32` array without any marker, tell them apart by content: a request
+/// only holds settings with a non-zero type and a 4-byte value, as the kernel
+/// requires. A dump does not match since its first value, `forwarding` (0 or
+/// 1), reads as an NLA length below 4.
+fn is_devconf_request(payload: &[u8]) -> bool {
+    !payload.is_empty()
+        && NlasIterator::new(payload).is_ok_and(|mut settings| {
+            settings.all(|setting| {
+                setting.kind_bare() != 0
+                    && setting.value_length() == size_of::<u32>()
+            })
+        })
 }
 
 /// One sparse setting in an `IFLA_INET_CONF` request.
