@@ -6,3 +6,7 @@ mod display;
 mod ipv4;
 #[cfg(test)]
 mod ipv6;
+#[cfg(test)]
+mod mctp;
+#[cfg(test)]
+mod phonet;
