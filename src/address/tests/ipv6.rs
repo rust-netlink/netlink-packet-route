@@ -4,7 +4,9 @@ use std::{
     str::FromStr,
 };
 
-use netlink_packet_core::{Emitable, Nla, NlaBuffer, Parseable};
+use netlink_packet_core::{
+    Emitable, Nla, NlaBuffer, Parseable, ParseableParametrized,
+};
 
 use crate::{
     address::{
@@ -119,7 +121,9 @@ fn test_addr_flag_stable_privacy() {
     ];
 
     let nla_buffer = NlaBuffer::new(&raw).unwrap();
-    let parsed = AddressAttribute::parse(&nla_buffer).unwrap();
+    let parsed =
+        AddressAttribute::parse_with_param(&nla_buffer, AddressFamily::Inet6)
+            .unwrap();
     assert_eq!(parsed, nla);
 
     let mut buffer = Vec::new();
@@ -219,8 +223,11 @@ fn test_address_mc_users_and_global_flag() {
         0x0c, 0x00, // type 12 = IFA_MC_USERS
         0x03, 0x00, 0x00, 0x00, // 3 users
     ];
-    let parsed =
-        AddressAttribute::parse(&NlaBuffer::new(&raw).unwrap()).unwrap();
+    let parsed = AddressAttribute::parse_with_param(
+        &NlaBuffer::new(&raw).unwrap(),
+        AddressFamily::Inet6,
+    )
+    .unwrap();
     assert_eq!(parsed, AddressAttribute::McUsers(3));
 
     let mut emitted = Vec::new();

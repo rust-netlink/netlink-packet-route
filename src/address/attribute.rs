@@ -4,10 +4,13 @@ use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
 use netlink_packet_core::{
     append_bytes, append_i32, append_u32, parse_i32, parse_string, parse_u32,
     parse_u8, DecodeError, DefaultNla, EmitWriter, Emitable, EncodeError,
-    ErrorContext, Nla, NlaBuffer, Parseable,
+    ErrorContext, Nla, NlaBuffer, Parseable, ParseableParametrized,
 };
 
-use crate::address::{AddressCacheInfo, AddressFlags};
+use crate::{
+    address::{AddressCacheInfo, AddressFlags},
+    AddressFamily,
+};
 
 const IFA_ADDRESS: u16 = 1;
 const IFA_LOCAL: u16 = 2;
@@ -30,12 +33,17 @@ const IPV6_ADDR_LEN: usize = 16;
 #[derive(Debug, PartialEq, Eq, Clone)]
 #[non_exhaustive]
 pub enum AddressAttribute {
-    /// The `u8` address of `AF_MCTP` and `AF_PHONET` is kept as
-    /// [`Self::Other`].
+    /// `IFA_ADDRESS` of IP families, `AF_MCTP` uses [`Self::MctpAddress`].
     Address(IpAddr),
-    /// The `u8` address of `AF_MCTP` and `AF_PHONET` is kept as
-    /// [`Self::Other`].
+    /// `IFA_LOCAL` of IP families, `AF_MCTP` and `AF_PHONET` use
+    /// [`Self::MctpLocal`] and [`Self::PhonetLocal`].
     Local(IpAddr),
+    /// `IFA_ADDRESS` of `AF_MCTP`: the MCTP endpoint ID (EID).
+    MctpAddress(u8),
+    /// `IFA_LOCAL` of `AF_MCTP`: the MCTP endpoint ID (EID).
+    MctpLocal(u8),
+    /// `IFA_LOCAL` of `AF_PHONET`: the Phonet device address.
+    PhonetLocal(u8),
     Label(String),
     /// IPv4 only
     Broadcast(Ipv4Addr),
@@ -65,6 +73,9 @@ impl Nla for AddressAttribute {
                 IpAddr::V4(addr4) => append_bytes(out, &addr4.octets()),
                 IpAddr::V6(addr6) => append_bytes(out, &addr6.octets()),
             },
+            Self::MctpAddress(v)
+            | Self::MctpLocal(v)
+            | Self::PhonetLocal(v) => out.push(*v),
             Self::Label(ref string) => {
                 append_bytes(out, string.as_bytes());
                 out.push(0);
@@ -82,8 +93,10 @@ impl Nla for AddressAttribute {
 
     fn kind(&self) -> u16 {
         match *self {
-            Self::Address(_) => IFA_ADDRESS,
-            Self::Local(_) => IFA_LOCAL,
+            Self::Address(_) | Self::MctpAddress(_) => IFA_ADDRESS,
+            Self::Local(_) | Self::MctpLocal(_) | Self::PhonetLocal(_) => {
+                IFA_LOCAL
+            }
             Self::Label(_) => IFA_LABEL,
             Self::Broadcast(_) => IFA_BROADCAST,
             Self::Anycast(_) => IFA_ANYCAST,
@@ -99,10 +112,37 @@ impl Nla for AddressAttribute {
     }
 }
 
-impl<'a> Parseable<NlaBuffer<'a>> for AddressAttribute {
-    fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
+impl<'a> ParseableParametrized<NlaBuffer<'a>, AddressFamily>
+    for AddressAttribute
+{
+    // Only `AF_MCTP` and `AF_PHONET` need the address family.
+    #[cfg_attr(
+        not(any(
+            target_os = "linux",
+            target_os = "fuchsia",
+            target_os = "android"
+        )),
+        allow(unused_variables)
+    )]
+    fn parse_with_param(
+        buf: &NlaBuffer<'a>,
+        address_family: AddressFamily,
+    ) -> Result<Self, DecodeError> {
         let payload = buf.value();
         Ok(match buf.kind_bare() {
+            #[cfg(any(
+                target_os = "linux",
+                target_os = "fuchsia",
+                target_os = "android"
+            ))]
+            IFA_ADDRESS | IFA_LOCAL
+                if matches!(
+                    address_family,
+                    AddressFamily::Mctp | AddressFamily::Phonet
+                ) =>
+            {
+                parse_u8_address(buf, address_family)?
+            }
             IFA_ADDRESS => match parse_ip_addr(payload) {
                 Some(addr) => Self::Address(addr),
                 None => Self::Other(
@@ -185,8 +225,33 @@ impl<'a> Parseable<NlaBuffer<'a>> for AddressAttribute {
     }
 }
 
-// Returns `None` for payloads which are not an IPv4 or IPv6 address, like the
-// `u8` address of `AF_MCTP` and `AF_PHONET`.
+// The kernel emits the `u8` EID of `AF_MCTP` in both `IFA_LOCAL` and
+// `IFA_ADDRESS` (`mctp_fill_addrinfo()`), but the `u8` address of `AF_PHONET`
+// only in `IFA_LOCAL` (`fill_addr()` of `net/phonet/pn_netlink.c`).
+#[cfg(any(target_os = "linux", target_os = "fuchsia", target_os = "android"))]
+fn parse_u8_address(
+    buf: &NlaBuffer<'_>,
+    address_family: AddressFamily,
+) -> Result<AddressAttribute, DecodeError> {
+    Ok(match (address_family, buf.kind_bare(), buf.value()) {
+        (AddressFamily::Mctp, IFA_ADDRESS, [eid]) => {
+            AddressAttribute::MctpAddress(*eid)
+        }
+        (AddressFamily::Mctp, IFA_LOCAL, [eid]) => {
+            AddressAttribute::MctpLocal(*eid)
+        }
+        (AddressFamily::Phonet, IFA_LOCAL, [addr]) => {
+            AddressAttribute::PhonetLocal(*addr)
+        }
+        (_, kind, _) => AddressAttribute::Other(
+            DefaultNla::parse(buf).with_context(|| {
+                format!("invalid {address_family} address of NLA type {kind}")
+            })?,
+        ),
+    })
+}
+
+// Returns `None` for payloads which are neither an IPv4 nor an IPv6 address.
 fn parse_ip_addr(payload: &[u8]) -> Option<IpAddr> {
     if let Ok(data) = <[u8; IPV4_ADDR_LEN]>::try_from(payload) {
         Some(IpAddr::from(data))
