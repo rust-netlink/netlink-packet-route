@@ -191,9 +191,33 @@ fn test_parsing_unknown_stats_attribute() {
 #[test]
 fn test_stats_message_default_uses_new_stats_namespace() {
     assert_eq!(
-        StatsMessage::default().message_type,
+        StatsMessage::default().message_type(),
         StatsMessageType::NewStats
     );
+}
+
+#[test]
+fn test_stats_message_constructors_set_namespace() {
+    let message = StatsMessage::new(StatsMessageType::GetStats);
+    assert_eq!(message.message_type(), StatsMessageType::GetStats);
+
+    let message = message.with_message_type(StatsMessageType::SetStats);
+    assert_eq!(message.message_type(), StatsMessageType::SetStats);
+}
+
+#[test]
+fn test_wrapped_stats_message_namespace_must_match() {
+    let message = RouteNetlinkMessage::GetStats(StatsMessage::default());
+    let mut buffer = Vec::new();
+    let error = message.emit(&mut buffer).unwrap_err();
+    assert_eq!(error.kind(), EncodeErrorKind::InvalidValue);
+    assert!(buffer.is_empty());
+
+    let message = RouteNetlinkMessage::GetStats(StatsMessage::new(
+        StatsMessageType::GetStats,
+    ));
+    let mut buffer = Vec::new();
+    message.emit(&mut buffer).unwrap();
 }
 
 #[test]

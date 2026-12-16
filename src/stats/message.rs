@@ -25,16 +25,34 @@ pub struct StatsMessage {
     pub header: StatsHeader,
     pub attributes: Vec<StatsAttribute>,
     /// The rtnetlink message type whose attribute namespace applies.
-    pub message_type: StatsMessageType,
+    pub(crate) message_type: StatsMessageType,
 }
 
 impl Default for StatsMessage {
     fn default() -> Self {
+        Self::new(StatsMessageType::NewStats)
+    }
+}
+
+impl StatsMessage {
+    /// Create an empty stats message for the given attribute namespace.
+    pub fn new(message_type: StatsMessageType) -> Self {
         Self {
             header: StatsHeader::default(),
             attributes: Vec::new(),
-            message_type: StatsMessageType::NewStats,
+            message_type,
         }
+    }
+
+    /// Return the rtnetlink message type whose attribute namespace applies.
+    pub fn message_type(&self) -> StatsMessageType {
+        self.message_type
+    }
+
+    /// Set the rtnetlink message type whose attribute namespace applies.
+    pub fn with_message_type(mut self, message_type: StatsMessageType) -> Self {
+        self.message_type = message_type;
+        self
     }
 }
 
