@@ -19,7 +19,7 @@ use super::{
 use super::{link_info::VecLinkInfo, LinkInfo};
 #[cfg(feature = "link-sriov")]
 use super::{
-    sriov::{VecLinkVfInfo, VecLinkVfPort},
+    sriov::{IFLA_VF_INFO, IFLA_VF_PORT},
     LinkVfInfo, LinkVfPort,
 };
 #[cfg(feature = "link-af-spec")]
@@ -391,23 +391,23 @@ impl<'a> ParseableParametrized<NlaBuffer<'a>, AddressFamily> for LinkAttribute {
     ) -> Result<Self, DecodeError> {
         let payload = buf.value();
         Ok(match buf.kind_bare() {
+            // Unknown wrappers cannot be represented in the typed VF lists.
+            // Let the entire attribute fall through to Other in that case.
             #[cfg(feature = "link-sriov")]
-            IFLA_VFINFO_LIST => {
-                let err = || format!("invalid IFLA_VFINFO_LIST {payload:?}");
-                if !payload.is_empty() {
-                    Self::VfInfoList(
-                        VecLinkVfInfo::parse(buf).with_context(err)?.0,
-                    )
-                } else {
-                    // Empty IFLA_VFINFO_LIST, this is likely a netdevsim device
-                    // no need to parse it, it is empty
-                    Self::VfInfoList(vec![])
-                }
+            IFLA_VFINFO_LIST
+                if buf.nlas()?.all(|nla| nla.kind_bare() == IFLA_VF_INFO) =>
+            {
+                Self::VfInfoList(Vec::<LinkVfInfo>::parse(buf).with_context(
+                    || format!("invalid IFLA_VFINFO_LIST {payload:?}"),
+                )?)
             }
             #[cfg(feature = "link-sriov")]
-            IFLA_VF_PORTS => {
-                let err = || format!("invalid IFLA_VF_PORTS {payload:?}");
-                Self::VfPorts(VecLinkVfPort::parse(buf).with_context(err)?.0)
+            IFLA_VF_PORTS
+                if buf.nlas()?.all(|nla| nla.kind_bare() == IFLA_VF_PORT) =>
+            {
+                Self::VfPorts(Vec::<LinkVfPort>::parse(buf).with_context(
+                    || format!("invalid IFLA_VF_PORTS {payload:?}"),
+                )?)
             }
             #[cfg(feature = "link-sriov")]
             IFLA_PORT_SELF => {

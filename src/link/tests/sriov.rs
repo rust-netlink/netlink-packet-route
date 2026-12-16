@@ -214,6 +214,42 @@ fn test_parsing_empty_link_sriov_vf_info() {
     );
 }
 
+// IFLA_VFINFO_LIST and IFLA_VF_PORTS from raw RTM_SETLINK requests captured
+// with nlmon on Linux 7.3.8. Unknown type 42 follows IFLA_VF_INFO and
+// precedes IFLA_VF_PORT.
+#[cfg(not(target_endian = "big"))]
+#[test]
+fn test_sriov_preserves_unknown_list_children() {
+    let info = vec![
+        0x1c, 0x00, 0x16, 0x80, 0x10, 0x00, 0x01, 0x00, 0x0c, 0x00, 0x09, 0x00,
+        0x00, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x06, 0x00, 0x2a, 0x00,
+        0xab, 0xcd, 0x00, 0x00,
+    ];
+    let ports = vec![
+        0x20, 0x00, 0x18, 0x80, 0x06, 0x00, 0x2a, 0x00, 0xab, 0xcd, 0x00, 0x00,
+        0x14, 0x00, 0x01, 0x00, 0x08, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00,
+        0x05, 0x00, 0x06, 0x00, 0x02, 0x00, 0x00, 0x00,
+    ];
+
+    for (mut raw, unknown_type_offset) in [(info, 22), (ports, 6)] {
+        let nla = NlaBuffer::new(&raw).unwrap();
+        let parsed =
+            LinkAttribute::parse_with_param(&nla, AddressFamily::Unspec)
+                .unwrap();
+        assert!(matches!(parsed, LinkAttribute::Other(_)));
+
+        let mut buf = Vec::new();
+        parsed.emit(&mut buf).unwrap();
+        assert_eq!(buf, raw);
+
+        // The same two-byte value is malformed under a known wrapper.
+        raw[unknown_type_offset] = 1;
+        let nla = NlaBuffer::new(&raw).unwrap();
+        assert!(LinkAttribute::parse_with_param(&nla, AddressFamily::Unspec)
+            .is_err());
+    }
+}
+
 // Synthetic data: only the enic driver implements `ndo_get_vf_port()`.
 // `enic_get_vf_port()` puts the IFLA_PORT_* attributes directly into
 // IFLA_PORT_SELF (`rtnl_port_self_fill()`), here IFLA_PORT_REQUEST of

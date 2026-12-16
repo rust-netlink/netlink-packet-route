@@ -33,4 +33,4 @@ pub use self::{
     vf_vlan::{VfVlan, VfVlanInfo},
     vlan::VfInfoVlan,
 };
-pub(crate) use self::{vf_list::VecLinkVfInfo, vf_port::VecLinkVfPort};
+pub(crate) use self::{vf_list::IFLA_VF_INFO, vf_port::IFLA_VF_PORT};
