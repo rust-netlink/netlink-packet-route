@@ -19,6 +19,11 @@ impl TcQdiscFqCodel {
 const TCA_FQ_CODEL_XSTATS_QDISC: u32 = 0;
 const TCA_FQ_CODEL_XSTATS_CLASS: u32 = 1;
 
+// `struct tc_fq_codel_xstats` holds a union of the qdisc and class stats, and
+// the kernel always copies the whole struct.
+const TC_FQ_CODEL_CL_STATS_PADDING_LEN: usize =
+    size_of::<TcFqCodelQdStatsBuffer>() - size_of::<TcFqCodelClStatsBuffer>();
+
 #[derive(Debug, PartialEq, Eq, Clone)]
 #[non_exhaustive]
 pub enum TcFqCodelXstats {
@@ -61,7 +66,8 @@ impl Emitable for TcFqCodelXstats {
             }
             Self::Class(v) => {
                 append_u32(out, TCA_FQ_CODEL_XSTATS_CLASS);
-                v.emit_nested(out)
+                v.emit_nested(out)?;
+                out.append_zeroed(TC_FQ_CODEL_CL_STATS_PADDING_LEN)
             }
             Self::Other(v) => {
                 append_bytes(out, v.as_slice());
