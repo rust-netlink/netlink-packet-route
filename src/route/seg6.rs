@@ -54,9 +54,8 @@ impl From<u32> for Seg6Mode {
 const SEG6_IPTUNNEL_SRH: u16 = 1;
 // `tunsrc` of the `encap seg6` command.
 const SEG6_IPTUNNEL_SRC: u16 = 2;
-// `lookup` of the `encap seg6` command. This attribute is defined in the copy
-// of the uapi header shipped by `iproute2`, the kernel ignores it, therefore
-// it is not part of the netlink dump of a seg6 route.
+// `lookup` of the `encap seg6` command. The kernel parses and dumps it since
+// Linux 7.3, older kernels drop it.
 const SEG6_IPTUNNEL_TABLE: u16 = 3;
 
 // `SR6_FLAG1_HMAC` and `SR6_TLV_HMAC` of `include/uapi/linux/seg6.h`.
