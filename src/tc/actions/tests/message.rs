@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 use netlink_packet_core::{
-    DefaultNla, EmitWriter, Emitable, Nla, NlaBuffer, Parseable,
+    DefaultNla, EmitWriter, Emitable, NetlinkHeader, NetlinkMessage,
+    NetlinkPayload, Nla, NlaBuffer, Parseable, NLM_F_ROOT,
 };
 
 use crate::{
@@ -16,9 +17,9 @@ use crate::{
             TcActionMessageHeader,
         },
         TcAction,
-        TcActionAttribute::{Cookie, Index, Kind},
+        TcActionAttribute::{Cookie, FlushCount, Index, Kind},
     },
-    AddressFamily,
+    AddressFamily, RouteNetlinkMessage,
 };
 
 mod mirror {
@@ -469,4 +470,65 @@ fn tc_action_root_ext_warn_msg_is_nul_terminated() {
             .unwrap(),
         attr
     );
+}
+
+// nlmon capture of the kernel `RTM_DELACTION` reply on Linux 7.3.8 for
+// `tc -echo actions flush action gact`, after:
+//
+//      tc actions add action gact pass index 1 cookie aabbccdd
+//      tc actions add action gact drop index 2
+//      tc actions del action gact index 2
+#[test]
+#[cfg(not(target_endian = "big"))]
+fn test_parsing_action_flush_reply() {
+    let raw = vec![
+        0x30, 0x00, 0x00, 0x00, // length 48
+        0x31, 0x00, // RTM_DELACTION 49
+        0x00, 0x01, // flags NLM_F_ROOT
+        0x3f, 0x25, 0x22, 0x6b, // sequence number
+        0x01, 0xbd, 0x04, 0x00, // port number
+        0x00, 0x00, 0x00, 0x00, // AF_UNSPEC and padding
+        0x1c, 0x00, // length 28
+        0x01, 0x00, // TCA_ACT_TAB 1
+        0x18, 0x00, // length 24
+        0x00, 0x00, // action slot 0
+        0x09, 0x00, // length 9
+        0x01, 0x00, // TCA_KIND 1
+        0x67, 0x61, 0x63, 0x74, 0x00, // 'gact\0'
+        0x00, 0x00, 0x00, // padding
+        0x08, 0x00, // length 8
+        0x06, 0x00, // TCA_FCNT 6
+        0x01, 0x00, 0x00, 0x00, // 1 action flushed
+    ];
+
+    let mut header = NetlinkHeader::default();
+    header.length = 48;
+    header.message_type = 49;
+    header.flags = NLM_F_ROOT;
+    header.sequence_number = 0x6b22_253f;
+    header.port_number = 0x0004_bd01;
+
+    let expected = NetlinkMessage::new(
+        header,
+        NetlinkPayload::from(RouteNetlinkMessage::DelAction(TcActionMessage {
+            header: TcActionMessageHeader {
+                family: AddressFamily::Unspec,
+            },
+            attributes: vec![Actions(vec![TcAction {
+                attributes: vec![Kind("gact".into()), FlushCount(1)],
+            }])],
+        })),
+    );
+
+    assert_eq!(expected, NetlinkMessage::deserialize(&raw).unwrap());
+
+    // The flush reply uses slot 0; emission assigns 1-based slots.
+    let mut normalized = raw.clone();
+    normalized[26..28].copy_from_slice(&1u16.to_ne_bytes());
+
+    let mut buf = Vec::new();
+
+    expected.emit(&mut buf).unwrap();
+
+    assert_eq!(buf, normalized);
 }

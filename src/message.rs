@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: MIT
+#[cfg(feature = "tc")]
+use netlink_packet_core::NLM_F_ROOT;
 use netlink_packet_core::{
     DecodeError, DefaultMessage, EmitWriter, EncodeError,
     NetlinkDeserializable, NetlinkHeader, ParseableParametrized,
@@ -901,6 +903,16 @@ impl NetlinkDeserializable for RouteNetlinkMessage {
         header: &NetlinkHeader,
         payload: &[u8],
     ) -> Result<Self, DecodeError> {
+        // Only `RTM_DELACTION` with `NLM_F_ROOT` (an action flush) needs
+        // special handling, see `TcActionMessage::parse_flush()`.
+        #[cfg(feature = "tc")]
+        if header.message_type == RTM_DELACTION
+            && header.flags & NLM_F_ROOT != 0
+        {
+            return TcActionMessage::parse_flush(payload)
+                .context("invalid tc action message")
+                .map(RouteNetlinkMessage::DelAction);
+        }
         RouteNetlinkMessage::parse_with_param(payload, header.message_type)
     }
 }

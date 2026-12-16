@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: MIT
 use netlink_packet_core::{
     append_bytes, append_u32, parse_string, parse_u32, DecodeError, DefaultNla,
-    EmitWriter, Emitable, EncodeError, ErrorContext, Nla, NlaBuffer, Parseable,
+    EmitWriter, Emitable, EncodeError, ErrorContext, Nla, NlaBuffer,
+    NlasIterator, Parseable,
 };
 
 use crate::tc::{
@@ -148,11 +149,20 @@ pub enum TcActionMessageAttribute {
 
 impl<'a> Parseable<NlaBuffer<'a>> for TcActionMessageAttribute {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
+        Self::parse_with_flush(buf, false)
+    }
+}
+
+impl TcActionMessageAttribute {
+    fn parse_with_flush(
+        buf: &NlaBuffer<'_>,
+        flush: bool,
+    ) -> Result<Self, DecodeError> {
         Ok(match buf.kind_bare() {
             TCA_ACT_TAB => {
                 let actions = buf
                     .nlas()?
-                    .map(|nla| TcAction::parse(&nla))
+                    .map(|nla| TcAction::parse_entry(&nla, flush))
                     .collect::<Result<Vec<_>, _>>()?;
                 Self::Actions(actions)
             }
@@ -211,11 +221,33 @@ impl Nla for TcActionMessageAttribute {
 
 impl Parseable<[u8]> for TcActionMessage {
     fn parse(buf: &[u8]) -> Result<Self, DecodeError> {
+        Self::parse_with_flush(buf, false)
+    }
+}
+
+impl TcActionMessage {
+    /// Parses the payload of an action flush.
+    ///
+    /// Only an `RTM_DELACTION` message with `NLM_F_ROOT` set in its netlink
+    /// header needs this special handling: its action entries carry `TCA_FCNT`
+    /// with the NLA type of `TCA_ACT_COOKIE`. Other tc action messages,
+    /// including `RTM_DELACTION` without `NLM_F_ROOT`, use
+    /// `TcActionMessage::parse()`.
+    pub(crate) fn parse_flush(buf: &[u8]) -> Result<Self, DecodeError> {
+        Self::parse_with_flush(buf, true)
+    }
+
+    fn parse_with_flush(buf: &[u8], flush: bool) -> Result<Self, DecodeError> {
         let header = TcActionMessageHeader::parse(buf)
             .context("failed to parse tc message header")?;
-        let attributes =
-            Vec::<TcActionMessageAttribute>::parse(&buf[TCA_HEADER_LEN..])
-                .context("failed to parse tc action message NLAs")?;
+        let attributes = NlasIterator::new(&buf[TCA_HEADER_LEN..])
+            .and_then(|nlas| {
+                nlas.map(|nla| {
+                    TcActionMessageAttribute::parse_with_flush(&nla, flush)
+                })
+                .collect::<Result<Vec<_>, _>>()
+            })
+            .context("failed to parse tc action message NLAs")?;
         Ok(Self { header, attributes })
     }
 }

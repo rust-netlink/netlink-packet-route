@@ -68,6 +68,17 @@ impl Emitable for TcActionList<'_> {
 
 impl<'a> Parseable<NlaBuffer<'a>> for TcAction {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
+        Self::parse_entry(buf, false)
+    }
+}
+
+impl TcAction {
+    /// Parses an action-list entry. In an action flush (`flush`), type 6 is
+    /// `TCA_FCNT` instead of `TCA_ACT_COOKIE`.
+    pub(crate) fn parse_entry(
+        buf: &NlaBuffer<'_>,
+        flush: bool,
+    ) -> Result<Self, DecodeError> {
         // We need to find the `Kind` attribute before we can parse the others,
         // as kind is used in calls to parse_with_param for the other
         // attributes.
@@ -103,7 +114,13 @@ impl<'a> Parseable<NlaBuffer<'a>> for TcAction {
 
         let attributes = buf
             .nlas()?
-            .map(|nla| TcActionAttribute::parse_with_param(&nla, kind.as_str()))
+            .map(|nla| match nla.kind_bare() {
+                TCA_FCNT if flush => Ok(TcActionAttribute::FlushCount(
+                    parse_u32(nla.value())
+                        .context("failed to parse TCA_FCNT")?,
+                )),
+                _ => TcActionAttribute::parse_with_param(&nla, kind.as_str()),
+            })
             .collect::<Result<Vec<_>, _>>()?;
 
         Ok(Self { attributes })
@@ -120,6 +137,8 @@ const TCA_ACT_FLAGS: u16 = 7;
 const TCA_ACT_HW_STATS: u16 = 8;
 const TCA_ACT_USED_HW_STATS: u16 = 9;
 const TCA_ACT_IN_HW_COUNT: u16 = 10;
+// From the qdisc `TCA_*` enum; action flushes reuse it for their entries.
+const TCA_FCNT: u16 = 6;
 
 const TCA_ACT_FLAGS_NO_PERCPU_STATS: u32 = 1 << 0;
 const TCA_ACT_FLAGS_SKIP_HW: u32 = 1 << 1;
@@ -271,6 +290,17 @@ pub enum TcActionAttribute {
     UsedHwStats(TcActionHwStatsWithSelector),
     /// Number of times the action has been installed in hardware.
     InHwCount(u32),
+    /// Number of actions removed by an action flush (`TCA_FCNT`).
+    ///
+    /// The kernel puts it in the `RTM_DELACTION` message, flagged
+    /// `NLM_F_ROOT`, that reports an action flush. As it shares NLA type 6
+    /// with [`Cookie`], it is only decoded when the netlink header is known,
+    /// i.e. by the `NetlinkDeserializable` implementation of
+    /// [`RouteNetlinkMessage`]; parsing the payload alone yields [`Cookie`].
+    ///
+    /// [`Cookie`]: #variant.Cookie
+    /// [`RouteNetlinkMessage`]: crate::RouteNetlinkMessage
+    FlushCount(u32),
     /// Other attributes unknown at the time of writing or not yet supported by
     /// this library.
     Other(DefaultNla),
@@ -285,7 +315,9 @@ impl Nla for TcActionAttribute {
                 out.push(0);
             }
             Self::Options(opt) => (opt).emit_nested(out)?,
-            Self::Index(value) | Self::InHwCount(value) => {
+            Self::Index(value)
+            | Self::InHwCount(value)
+            | Self::FlushCount(value) => {
                 append_u32(out, *value);
             }
             Self::Stats(s) => (s).emit_nested(out)?,
@@ -313,6 +345,7 @@ impl Nla for TcActionAttribute {
             Self::HwStats(_) => TCA_ACT_HW_STATS,
             Self::UsedHwStats(_) => TCA_ACT_USED_HW_STATS,
             Self::InHwCount(_) => TCA_ACT_IN_HW_COUNT,
+            Self::FlushCount(_) => TCA_FCNT,
             Self::Other(nla) => nla.kind(),
         }
     }
