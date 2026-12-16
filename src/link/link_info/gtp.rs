@@ -62,6 +62,14 @@ pub enum InfoGtp {
     Fd1(u32),
     PdpHashSize(u32),
     Role(GtpRole),
+    /// Let the kernel create the UDP sockets, bound to [`Self::Local6`],
+    /// [`Self::Local`] or any IPv4 address, instead of using [`Self::Fd0`]
+    /// and [`Self::Fd1`].
+    ///
+    /// The kernel only checks the presence of this attribute and ignores its
+    /// value: `CreateSockets(false)` still creates the sockets. Omit the
+    /// attribute to use [`Self::Fd0`] and [`Self::Fd1`] instead. The kernel
+    /// does not include it in link dumps.
     CreateSockets(bool),
     RestartCount(u8),
     Local(Ipv4Addr),
