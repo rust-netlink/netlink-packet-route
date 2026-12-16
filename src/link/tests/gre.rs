@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 use std::net::{Ipv4Addr, Ipv6Addr};
 
-use netlink_packet_core::{DefaultNla, Emitable, Parseable};
+use netlink_packet_core::{DefaultNla, Emitable, Nla, NlaBuffer, Parseable};
 
 use crate::{
     link::{
@@ -98,6 +98,24 @@ fn test_create_gre6tap_external() {
         ..Default::default()
     };
     assert_eq!(LinkMessage::parse(&raw).unwrap(), expected);
+    let mut buf = Vec::new();
+    expected.emit(&mut buf).unwrap();
+    assert_eq!(buf, raw);
+}
+
+// IFLA_GRE_FLOWINFO from the Linux 7.3.8 RTM_NEWLINK reply captured with
+// nlmon after `ip link add gr0 type ip6gre local 2001:db8::1 remote
+// 2001:db8::2 tclass 0xa5 flowlabel 0x12345`.
+#[test]
+fn test_gre6_flow_info() {
+    let raw = [0x08, 0x00, 0x0c, 0x00, 0x0a, 0x51, 0x23, 0x45];
+    let expected = InfoGre6::FlowInfo((0xa5 << 20) | 0x12345);
+
+    assert_eq!(
+        expected,
+        InfoGre6::parse(&NlaBuffer::new(&raw).unwrap()).unwrap()
+    );
+
     let mut buf = Vec::new();
     expected.emit(&mut buf).unwrap();
     assert_eq!(buf, raw);
@@ -214,7 +232,7 @@ fn test_create_gre6() {
                     )),
                     InfoGre6::Ttl(64),
                     InfoGre6::EncapLimit(2),
-                    InfoGre6::FlowLabel(0x42),
+                    InfoGre6::FlowInfo(0x42),
                     InfoGre6::Other(DefaultNla::new(13, vec![0; 4])),
                     InfoGre6::FwMark(0x1234),
                     InfoGre6::ErSpanVer(ErSpanVersion::V1),
@@ -340,7 +358,7 @@ fn test_create_gre6_with_link() {
                     InfoGre6::Link(1),
                     InfoGre6::Ttl(64),
                     InfoGre6::EncapLimit(4),
-                    InfoGre6::FlowLabel(0),
+                    InfoGre6::FlowInfo(0),
                     InfoGre6::Other(DefaultNla::new(13, vec![0; 4])),
                     InfoGre6::FwMark(0),
                     InfoGre6::ErSpanVer(ErSpanVersion::V1),
@@ -469,7 +487,7 @@ fn test_create_gre6tap() {
                     )),
                     InfoGre6::Ttl(64),
                     InfoGre6::EncapLimit(2),
-                    InfoGre6::FlowLabel(0x42),
+                    InfoGre6::FlowInfo(0x42),
                     InfoGre6::Other(DefaultNla::new(13, vec![0; 4])),
                     InfoGre6::FwMark(0),
                     InfoGre6::ErSpanVer(ErSpanVersion::V1),
@@ -1253,7 +1271,7 @@ fn test_create_ip6erspan_v1() {
                     )),
                     InfoGre6::Ttl(64),
                     InfoGre6::EncapLimit(4),
-                    InfoGre6::FlowLabel(0),
+                    InfoGre6::FlowInfo(0),
                     InfoGre6::Other(DefaultNla::new(13, vec![0; 4])),
                     InfoGre6::FwMark(0),
                     InfoGre6::ErSpanVer(ErSpanVersion::V1),
@@ -1385,7 +1403,7 @@ fn test_create_ip6erspan_v2() {
                     )),
                     InfoGre6::Ttl(64),
                     InfoGre6::EncapLimit(4),
-                    InfoGre6::FlowLabel(0),
+                    InfoGre6::FlowInfo(0),
                     InfoGre6::Other(DefaultNla::new(13, vec![0; 4])),
                     InfoGre6::FwMark(0),
                     InfoGre6::ErSpanVer(ErSpanVersion::V2),

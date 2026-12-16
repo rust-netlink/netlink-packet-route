@@ -187,7 +187,7 @@ fn corrected_api_names_and_types_are_public() {
         | LacpState::Expired;
 
     let _ = InfoGre::PathMtuDiscovery(true);
-    let _ = InfoGre6::FlowLabel(0);
+    let _ = InfoGre6::FlowInfo(0);
     let _ = InfoBridgePort::ProxyArp(false);
     let _ = InfoBridgePort::ProxyArpWifi(false);
     let _ = InfoBridgePort::MulticastEhtHostsCount(0);
