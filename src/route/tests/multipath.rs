@@ -130,16 +130,12 @@ fn test_route_multipath_zero_nexthops() {
         },
         attributes: vec![
             RouteAttribute::Table(254),
-            RouteAttribute::Source(RouteAddress::Other(vec![
-                // 2001:db8::1
-                0x20, 0x01, 0x0d, 0xb8, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
-                0x00, 0x00, 0x00, 0x00, 0x00, 0x01,
-            ])),
-            RouteAttribute::Destination(RouteAddress::Other(vec![
-                // ff0e::1
-                0xff, 0x0e, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
-                0x00, 0x00, 0x00, 0x00, 0x00, 0x01,
-            ])),
+            RouteAttribute::Source(
+                Ipv6Addr::new(0x2001, 0xdb8, 0, 0, 0, 0, 0, 1).into(),
+            ),
+            RouteAttribute::Destination(
+                Ipv6Addr::new(0xff0e, 0, 0, 0, 0, 0, 0, 1).into(),
+            ),
             RouteAttribute::Iif(1),
             RouteAttribute::MultiPath(vec![]),
             RouteAttribute::MfcStats(RouteMfcStats {

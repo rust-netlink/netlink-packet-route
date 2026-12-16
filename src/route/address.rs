@@ -5,6 +5,7 @@ use netlink_packet_core::{
     append_bytes, DecodeError, EmitWriter, Emitable, EncodeError,
 };
 
+use super::attribute::{RTNL_FAMILY_IP6MR, RTNL_FAMILY_IPMR};
 use crate::{
     ip::{parse_ipv4_addr, parse_ipv6_addr},
     route::MplsLabel,
@@ -35,8 +36,12 @@ impl RouteAddress {
         payload: &[u8],
     ) -> Result<Self, DecodeError> {
         Ok(match address_family {
-            AddressFamily::Inet => Self::Inet(parse_ipv4_addr(payload)?),
-            AddressFamily::Inet6 => Self::Inet6(parse_ipv6_addr(payload)?),
+            AddressFamily::Inet | AddressFamily::Other(RTNL_FAMILY_IPMR) => {
+                Self::Inet(parse_ipv4_addr(payload)?)
+            }
+            AddressFamily::Inet6 | AddressFamily::Other(RTNL_FAMILY_IP6MR) => {
+                Self::Inet6(parse_ipv6_addr(payload)?)
+            }
             #[cfg(any(target_os = "linux", target_os = "fuchsia"))]
             AddressFamily::Mpls => Self::Mpls(MplsLabel::parse(payload)?),
             _ => Self::Other(payload.to_vec()),
