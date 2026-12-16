@@ -81,6 +81,7 @@ bitflags! {
 const SIT_ISATAP: u16 = 0x0001;
 
 bitflags! {
+    /// SIT tunnel flags carried by `IFLA_IPTUN_FLAGS` in host byte order.
     #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
     #[non_exhaustive]
     pub struct SitFlags: u16 {
@@ -258,6 +259,9 @@ impl<'a> ParseableParametrized<NlaBuffer<'a>, InfoKind> for InfoIpTunnel {
                     ))
                 }
                 InfoKind::SitTun => {
+                    // SIT_ISATAP is the host order VTI_ISVTI bit OR'ed into
+                    // a __be16 by ip_tunnel_flags_to_be16(), so it is not big
+                    // endian on the wire.
                     InfoIpTunnel::Ipv6SitFlags(SitFlags::from_bits_retain(
                         parse_u16(payload)
                             .context("invalid IFLA_IPTUN_FLAGS for SIT")?,

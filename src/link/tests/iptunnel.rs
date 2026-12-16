@@ -17,25 +17,103 @@ use crate::{
     AddressFamily, IpProtocol,
 };
 
+// The kernel stores SIT_ISATAP as the host order VTI_ISVTI bit of a __be16, so
+// IFLA_IPTUN_FLAGS of ISATAP is 0x01 0x00 on little endian.
 #[cfg(not(target_endian = "big"))]
 #[test]
 fn test_parsing_iptunnel_sit_isatap_flags() {
-    // nlmon capture of IFLA_IPTUN_FLAGS from:
+    // Kernel RTM_NEWLINK reply (Linux 7.3) captured via nlmon, other link
+    // attributes are removed:
     //  ip link add sitcap0 type sit local 192.0.2.1 remote 192.0.2.2 isatap
-    let raw = vec![0x06, 0x00, 0x08, 0x00, 0x01, 0x00, 0x00, 0x00];
+    //  ip -d link show sitcap0
+    let raw: Vec<u8> = vec![
+        0x00, 0x00, // AF_UNSPEC and reserved
+        0x08, 0x03, // Link Layer Type SIT (776)
+        0x11, 0x00, 0x00, 0x00, // iface ifindex 17
+        0x90, 0x00, 0x00, 0x00, // flags NOARP | POINTOPOINT
+        0x00, 0x00, 0x00, 0x00, // changed flags
+        0xa4, 0x00, 0x12, 0x00, // IFLA_LINKINFO (18), length 164
+        0x08, 0x00, 0x01, 0x00, // IFLA_INFO_KIND (1), length 8
+        0x73, 0x69, 0x74, 0x00, // "sit\0"
+        0x98, 0x00, 0x02, 0x00, // IFLA_INFO_DATA (2), length 152
+        0x08, 0x00, 0x01, 0x00, // IFLA_IPTUN_LINK (1)
+        0x00, 0x00, 0x00, 0x00, // 0
+        0x08, 0x00, 0x02, 0x00, // IFLA_IPTUN_LOCAL (2)
+        0xc0, 0x00, 0x02, 0x01, // 192.0.2.1
+        0x08, 0x00, 0x03, 0x00, // IFLA_IPTUN_REMOTE (3)
+        0xc0, 0x00, 0x02, 0x02, // 192.0.2.2
+        0x05, 0x00, 0x04, 0x00, // IFLA_IPTUN_TTL (4)
+        0x00, 0x00, 0x00, 0x00, // 0 and padding
+        0x05, 0x00, 0x05, 0x00, // IFLA_IPTUN_TOS (5)
+        0x00, 0x00, 0x00, 0x00, // 0 and padding
+        0x05, 0x00, 0x0a, 0x00, // IFLA_IPTUN_PMTUDISC (10)
+        0x01, 0x00, 0x00, 0x00, // 1 and padding
+        0x05, 0x00, 0x09, 0x00, // IFLA_IPTUN_PROTO (9)
+        0x00, 0x00, 0x00, 0x00, // 0 and padding
+        0x06, 0x00, 0x08, 0x00, // IFLA_IPTUN_FLAGS (8)
+        0x01, 0x00, 0x00, 0x00, // SIT_ISATAP and padding
+        0x08, 0x00, 0x14, 0x00, // IFLA_IPTUN_FWMARK (20)
+        0x00, 0x00, 0x00, 0x00, // 0
+        0x14, 0x00, 0x0b, 0x00, // IFLA_IPTUN_6RD_PREFIX (11)
+        0x20, 0x02, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+        0x00, 0x00, 0x00, 0x00, // 2002::
+        0x08, 0x00, 0x0c, 0x00, // IFLA_IPTUN_6RD_RELAY_PREFIX (12)
+        0x00, 0x00, 0x00, 0x00, // 0.0.0.0
+        0x06, 0x00, 0x0d, 0x00, // IFLA_IPTUN_6RD_PREFIXLEN (13)
+        0x10, 0x00, 0x00, 0x00, // 16 and padding
+        0x06, 0x00, 0x0e, 0x00, // IFLA_IPTUN_6RD_RELAY_PREFIXLEN (14)
+        0x00, 0x00, 0x00, 0x00, // 0 and padding
+        0x06, 0x00, 0x0f, 0x00, // IFLA_IPTUN_ENCAP_TYPE (15)
+        0x00, 0x00, 0x00, 0x00, // TUNNEL_ENCAP_NONE and padding
+        0x06, 0x00, 0x11, 0x00, // IFLA_IPTUN_ENCAP_SPORT (17)
+        0x00, 0x00, 0x00, 0x00, // 0 and padding
+        0x06, 0x00, 0x12, 0x00, // IFLA_IPTUN_ENCAP_DPORT (18)
+        0x00, 0x00, 0x00, 0x00, // 0 and padding
+        0x06, 0x00, 0x10, 0x00, // IFLA_IPTUN_ENCAP_FLAGS (16)
+        0x00, 0x00, 0x00, 0x00, // 0 and padding
+    ];
 
-    let parsed = InfoIpTunnel::parse_with_param(
-        &NlaBuffer::new(&raw).unwrap(),
-        InfoKind::SitTun,
-    )
-    .unwrap();
+    let expected = LinkMessage {
+        header: LinkHeader {
+            interface_family: AddressFamily::Unspec,
+            index: 17,
+            link_layer_type: LinkLayerType::Sit,
+            flags: LinkFlags::NoArp | LinkFlags::PointToPoint,
+            change_mask: LinkFlags::empty(),
+        },
+        attributes: vec![LinkAttribute::LinkInfo(vec![
+            LinkInfo::Kind(InfoKind::SitTun),
+            LinkInfo::Data(InfoData::IpTunnel(vec![
+                InfoIpTunnel::Link(0),
+                InfoIpTunnel::Local(Ipv4Addr::new(192, 0, 2, 1)),
+                InfoIpTunnel::Remote(Ipv4Addr::new(192, 0, 2, 2)),
+                InfoIpTunnel::Ttl(0),
+                InfoIpTunnel::Tos(0),
+                InfoIpTunnel::PmtuDisc(true),
+                InfoIpTunnel::Protocol(IpProtocol::Hopopts),
+                InfoIpTunnel::Ipv6SitFlags(SitFlags::Isatap),
+                InfoIpTunnel::FwMark(0),
+                InfoIpTunnel::Ipv6RdPrefix(Ipv6Addr::new(
+                    0x2002, 0, 0, 0, 0, 0, 0, 0,
+                )),
+                InfoIpTunnel::Ipv6RdRelayPrefix(Ipv4Addr::UNSPECIFIED),
+                InfoIpTunnel::Ipv6RdPrefixLen(16),
+                InfoIpTunnel::Ipv6RdRelayPrefixLen(0),
+                InfoIpTunnel::EncapType(TunnelEncapType::None),
+                InfoIpTunnel::EncapSrcPort(0),
+                InfoIpTunnel::EncapDstPort(0),
+                InfoIpTunnel::EncapFlags(TunnelEncapFlags::empty()),
+            ])),
+        ])],
+    };
 
-    assert_eq!(parsed, InfoIpTunnel::Ipv6SitFlags(SitFlags::Isatap));
+    assert_eq!(expected, LinkMessage::parse(&raw).unwrap());
 
     let mut buf = Vec::new();
-    let mut writer = EmitWriter::new(&mut buf);
-    parsed.emit_value(&mut writer).unwrap();
-    assert_eq!(buf, raw[4..6]);
+
+    expected.emit(&mut buf).unwrap();
+
+    assert_eq!(buf, raw);
 }
 
 #[test]
