@@ -22,7 +22,7 @@ use crate::{
 };
 
 mod mirror {
-    use netlink_packet_core::{DefaultNla, Parseable};
+    use netlink_packet_core::Parseable;
 
     use crate::{
         tc::{
@@ -34,8 +34,8 @@ mod mirror {
                 TcActionMessageHeader,
             },
             TcAction,
-            TcActionAttribute::{InHwCount, Kind, Options, Other, Stats},
-            TcActionGeneric,
+            TcActionAttribute::{InHwCount, Kind, Options, Stats, UsedHwStats},
+            TcActionGeneric, TcActionHwStatsFlags, TcActionHwStatsWithSelector,
             TcActionMirrorOption::{Params, Tm},
             TcActionOption::Mirror,
             TcActionType::{Pipe, Stolen},
@@ -208,10 +208,11 @@ mod mirror {
                                     overlimits: 0,
                                 }),
                             ]),
-                            Other(DefaultNla::new(
-                                9,
-                                vec![0, 0, 0, 0, 3, 0, 0, 0],
-                            )),
+                            UsedHwStats(TcActionHwStatsWithSelector {
+                                flags: TcActionHwStatsFlags::empty(),
+                                selector: TcActionHwStatsFlags::Immediate
+                                    | TcActionHwStatsFlags::Delayed,
+                            }),
                             InHwCount(0),
                             Options(vec![
                                 Mirror(Params(TcMirror {
@@ -254,10 +255,11 @@ mod mirror {
                                     overlimits: 0,
                                 }),
                             ]),
-                            Other(DefaultNla::new(
-                                9,
-                                vec![0, 0, 0, 0, 3, 0, 0, 0],
-                            )),
+                            UsedHwStats(TcActionHwStatsWithSelector {
+                                flags: TcActionHwStatsFlags::empty(),
+                                selector: TcActionHwStatsFlags::Immediate
+                                    | TcActionHwStatsFlags::Delayed,
+                            }),
                             InHwCount(0),
                             Options(vec![
                                 Mirror(Params(TcMirror {
