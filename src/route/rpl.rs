@@ -9,7 +9,6 @@ use netlink_packet_core::{
 use super::{ipv6_routing::srh_segment_count, Ipv6RoutingType};
 use crate::ip::parse_ipv6_addr;
 
-const RPL_IPTUNNEL_UNSPEC: u16 = 0;
 const RPL_IPTUNNEL_SRH: u16 = 1;
 
 const RPL_SRH_FIXED_LEN: usize = 8;
@@ -142,11 +141,9 @@ impl<'a> Parseable<NlaBuffer<'a>> for RplSrh {
 
 /// Netlink attributes for `RTA_ENCAP` with `RTA_ENCAP_TYPE` set to
 /// `LWTUNNEL_ENCAP_RPL`.
-#[derive(Debug, PartialEq, Eq, Clone, Default)]
+#[derive(Debug, PartialEq, Eq, Clone)]
 #[non_exhaustive]
 pub enum RouteRplIpTunnel {
-    #[default]
-    Unspecified,
     Srh(RplSrh),
     Other(DefaultNla),
 }
@@ -154,7 +151,6 @@ pub enum RouteRplIpTunnel {
 impl std::fmt::Display for RouteRplIpTunnel {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Self::Unspecified => write!(f, "unspecified"),
             Self::Srh(srh) => write!(
                 f,
                 "srh segs {} [ {} ]",
@@ -173,7 +169,6 @@ impl std::fmt::Display for RouteRplIpTunnel {
 impl Nla for RouteRplIpTunnel {
     fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
-            Self::Unspecified => {}
             Self::Srh(srh) => srh.emit_value(out)?,
             Self::Other(other) => append_bytes(out, other.value()),
         }
@@ -182,7 +177,6 @@ impl Nla for RouteRplIpTunnel {
 
     fn kind(&self) -> u16 {
         match self {
-            Self::Unspecified => RPL_IPTUNNEL_UNSPEC,
             Self::Srh(srh) => srh.kind(),
             Self::Other(other) => other.kind(),
         }
@@ -192,7 +186,6 @@ impl Nla for RouteRplIpTunnel {
 impl<'a> Parseable<NlaBuffer<'a>> for RouteRplIpTunnel {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         Ok(match buf.kind_bare() {
-            RPL_IPTUNNEL_UNSPEC => Self::Unspecified,
             RPL_IPTUNNEL_SRH => match RplSrh::parse(buf) {
                 Ok(srh) => Self::Srh(srh),
                 Err(_) => Self::Other(DefaultNla::parse(buf)?),

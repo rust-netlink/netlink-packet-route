@@ -9,7 +9,6 @@ use netlink_packet_core::{
 
 use crate::ip::parse_ipv6_addr;
 
-const IOAM6_IPTUNNEL_UNSPEC: u16 = 0;
 const IOAM6_IPTUNNEL_MODE: u16 = 1;
 const IOAM6_IPTUNNEL_DST: u16 = 2;
 const IOAM6_IPTUNNEL_TRACE: u16 = 3;
@@ -117,11 +116,9 @@ impl<'a> Parseable<NlaBuffer<'a>> for Ioam6TraceHdr {
 
 /// Netlink attributes for `RTA_ENCAP` with `RTA_ENCAP_TYPE` set to
 /// `LWTUNNEL_ENCAP_IOAM6`.
-#[derive(Debug, PartialEq, Eq, Clone, Default)]
+#[derive(Debug, PartialEq, Eq, Clone)]
 #[non_exhaustive]
 pub enum RouteIoam6Tunnel {
-    #[default]
-    Unspecified,
     Mode(Ioam6Mode),
     Dst(Ipv6Addr),
     Trace(Ioam6TraceHdr),
@@ -134,7 +131,6 @@ pub enum RouteIoam6Tunnel {
 impl std::fmt::Display for RouteIoam6Tunnel {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Self::Unspecified => write!(f, "unspecified"),
             Self::Mode(mode) => write!(f, "mode {mode}"),
             Self::Dst(addr) => write!(f, "tundst {addr}"),
             Self::Trace(trace) => write!(
@@ -155,7 +151,6 @@ impl std::fmt::Display for RouteIoam6Tunnel {
 impl Nla for RouteIoam6Tunnel {
     fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
-            Self::Unspecified => {}
             Self::Mode(mode) => out.push(u8::from(*mode)),
             Self::Dst(addr) | Self::Src(addr) => {
                 append_bytes(out, &addr.octets())
@@ -169,7 +164,6 @@ impl Nla for RouteIoam6Tunnel {
 
     fn kind(&self) -> u16 {
         match self {
-            Self::Unspecified => IOAM6_IPTUNNEL_UNSPEC,
             Self::Mode(_) => IOAM6_IPTUNNEL_MODE,
             Self::Dst(_) => IOAM6_IPTUNNEL_DST,
             Self::Trace(_) => IOAM6_IPTUNNEL_TRACE,
@@ -185,7 +179,6 @@ impl<'a> Parseable<NlaBuffer<'a>> for RouteIoam6Tunnel {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
         Ok(match buf.kind_bare() {
-            IOAM6_IPTUNNEL_UNSPEC => Self::Unspecified,
             IOAM6_IPTUNNEL_MODE => Self::Mode(Ioam6Mode::from(
                 parse_u8(payload).context("invalid IOAM6_IPTUNNEL_MODE")?,
             )),
