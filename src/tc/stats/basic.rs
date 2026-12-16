@@ -16,8 +16,8 @@ pub struct TcStatsBasic {
     pub packets: u32,
 }
 
-// The real size is 12, but kernel aligns to 64 bits (8 bytes), hence the
-// trailing padding.
+// `struct gnet_stats_basic` without the 4 bytes tail padding, which is absent
+// on i386 as `__u64` is only 4-byte aligned there.
 #[derive(
     Debug,
     PartialEq,
@@ -33,8 +33,10 @@ pub struct TcStatsBasic {
 pub(crate) struct TcStatsBasicBuffer {
     bytes: u64,
     packets: u32,
-    _padding: [u8; 4],
 }
+
+// The tail padding of 64-bit ABIs, always emitted.
+const TC_STATS_BASIC_PADDING_LEN: usize = 4;
 
 impl TcStatsBasic {
     pub fn parse(payload: &[u8]) -> Result<Self, DecodeError> {
@@ -57,7 +59,6 @@ impl From<&TcStatsBasic> for TcStatsBasicBuffer {
         Self {
             bytes: value.bytes,
             packets: value.packets,
-            _padding: [0; 4],
         }
     }
 }
@@ -66,6 +67,6 @@ impl Emitable for TcStatsBasic {
     fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         let raw = TcStatsBasicBuffer::from(self);
         append_bytes(out, raw.as_bytes());
-        Ok(())
+        out.append_zeroed(TC_STATS_BASIC_PADDING_LEN)
     }
 }
