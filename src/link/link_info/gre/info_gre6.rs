@@ -35,15 +35,17 @@ pub enum InfoGre6 {
     Remote(Ipv6Addr),
     Ttl(u8),
     EncapLimit(u8),
-    FlowLabel(u32),
+    /// `IFLA_GRE_FLOWINFO`: IPv6 traffic class (bits 20-27) and flow label
+    /// (bits 0-19).
+    FlowInfo(u32),
     EncapType(TunnelEncapType),
     EncapFlags(TunnelEncapFlags),
     SourcePort(u16),
     DestinationPort(u16),
     CollectMetadata,
     FwMark(u32),
-    /// The kernel ignores `IFLA_GRE_TOS` of IPv6 GRE interfaces, the traffic
-    /// class is held by the `0x0ff00000` bits of [`Self::FlowLabel`] instead.
+    /// The kernel ignores `IFLA_GRE_TOS` for IPv6 GRE interfaces and uses
+    /// the traffic class in [`Self::FlowInfo`] instead.
     Tos(u8),
     ErSpanIndex(u32),
     ErSpanVer(ErSpanVersion),
@@ -79,7 +81,7 @@ impl Nla for InfoGre6 {
                 append_u16(out, flags.bits());
                 Ok(())
             }
-            Self::FlowLabel(value) => {
+            Self::FlowInfo(value) => {
                 append_u32_be(out, *value);
                 Ok(())
             }
@@ -134,7 +136,7 @@ impl Nla for InfoGre6 {
             Self::Remote(_) => IFLA_GRE_REMOTE,
             Self::Ttl(_) => IFLA_GRE_TTL,
             Self::EncapLimit(_) => IFLA_GRE_ENCAP_LIMIT,
-            Self::FlowLabel(_) => IFLA_GRE_FLOWINFO,
+            Self::FlowInfo(_) => IFLA_GRE_FLOWINFO,
             Self::EncapType(_) => IFLA_GRE_ENCAP_TYPE,
             Self::EncapFlags(_) => IFLA_GRE_ENCAP_FLAGS,
             Self::SourcePort(_) => IFLA_GRE_ENCAP_SPORT,
@@ -187,7 +189,7 @@ impl<'a> Parseable<NlaBuffer<'a>> for InfoGre6 {
                 parse_u8(payload)
                     .context("invalid IFLA_GRE_ENCAP_LIMIT value")?,
             ),
-            IFLA_GRE_FLOWINFO => Self::FlowLabel(
+            IFLA_GRE_FLOWINFO => Self::FlowInfo(
                 parse_u32_be(payload)
                     .context("invalid IFLA_GRE_FLOWINFO value")?,
             ),
