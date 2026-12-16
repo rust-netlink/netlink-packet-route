@@ -5,11 +5,10 @@ use netlink_packet_core::{DefaultNla, Emitable, Parseable};
 
 use crate::{
     route::{
-        flags::RouteFlags, MplsLabel, RouteAddress, RouteAttribute,
-        RouteHeader, RouteIpTunnel, RouteIpTunnelFlags, RouteLwEncapType,
-        RouteLwTunnelEncap, RouteMessage, RouteMfcStats, RouteNextHop,
-        RouteNextHopAttribute, RouteNextHopFlags, RouteProtocol, RouteRealm,
-        RouteScope, RouteType, RouteVia,
+        flags::RouteFlags, RouteAttribute, RouteHeader, RouteIpTunnel,
+        RouteIpTunnelFlags, RouteLwEncapType, RouteLwTunnelEncap, RouteMessage,
+        RouteMfcStats, RouteNextHop, RouteNextHopAttribute, RouteNextHopFlags,
+        RouteProtocol, RouteRealm, RouteScope, RouteType, RouteVia,
     },
     AddressFamily,
 };
@@ -345,68 +344,32 @@ fn test_route_multipath_encap_type_after_encap() {
     assert_eq!(emitted, raw);
 }
 
-// MPLS multipath next hops carry `RTA_VIA` and `RTA_NEWDST` rather than the
-// IPv4/IPv6 gateway attributes. The attribute payloads reuse the label and
-// via shapes from the real captures in `tests/mpls.rs`.
+// nlmon capture of the kernel RTM_NEWROUTE reply to `ip -f mpls route show`
+// on Linux 7.3.8, after:
+//   ip -f mpls route add 100 nexthop as 200 via inet6 2001:db8:1::2 dev mp0 \
+//       nexthop as 201/202 via inet 192.0.2.1 dev mp1
 #[cfg(any(target_os = "linux", target_os = "fuchsia"))]
+#[cfg(target_endian = "little")]
 #[test]
 fn test_route_multipath_mpls_next_hops() {
-    let mut first_hop = Vec::new();
-    first_hop.extend_from_slice(&0u16.to_ne_bytes()); // rtnh_len, patched below
-    first_hop.push(0); // rtnh_flags
-    first_hop.push(0); // rtnh_hops
-    first_hop.extend_from_slice(&7u32.to_ne_bytes()); // rtnh_ifindex
+    use crate::route::{MplsLabel, RouteAddress};
 
-    let ipv6_via = Ipv6Addr::new(0x2001, 0xdb8, 1, 0, 0, 0, 0, 2);
-    let mut ipv6_via_value = u16::from(u8::from(AddressFamily::Inet6))
-        .to_ne_bytes()
-        .to_vec();
-    ipv6_via_value.extend_from_slice(&ipv6_via.octets());
-    push_nla(&mut first_hop, 18, &ipv6_via_value); // RTA_VIA
-    let first_label = MplsLabel::new(200, 0, true, 0);
-    push_nla(&mut first_hop, 19, &u32::from(first_label).to_be_bytes()); // RTA_NEWDST
-
-    let first_hop_len = u16::try_from(first_hop.len()).unwrap();
-    first_hop[0..2].copy_from_slice(&first_hop_len.to_ne_bytes());
-
-    let mut second_hop = Vec::new();
-    // rtnh_len is patched below.
-    second_hop.extend_from_slice(&0u16.to_ne_bytes());
-    second_hop.push(0); // rtnh_flags
-    second_hop.push(0); // rtnh_hops
-    second_hop.extend_from_slice(&8u32.to_ne_bytes()); // rtnh_ifindex
-
-    let ipv4_via = Ipv4Addr::new(192, 0, 2, 1);
-    let mut ipv4_via_value = u16::from(u8::from(AddressFamily::Inet))
-        .to_ne_bytes()
-        .to_vec();
-    ipv4_via_value.extend_from_slice(&ipv4_via.octets());
-    push_nla(&mut second_hop, 18, &ipv4_via_value); // RTA_VIA
-    let second_labels = [
-        MplsLabel::new(201, 0, false, 0),
-        MplsLabel::new(202, 0, true, 0),
-    ];
-    let mut second_label_bytes = Vec::new();
-    for label in second_labels {
-        second_label_bytes.extend_from_slice(&u32::from(label).to_be_bytes());
-    }
-    push_nla(&mut second_hop, 19, &second_label_bytes); // RTA_NEWDST
-
-    let second_hop_len = u16::try_from(second_hop.len()).unwrap();
-    second_hop[0..2].copy_from_slice(&second_hop_len.to_ne_bytes());
-
-    let mut multipath = first_hop;
-    multipath.extend_from_slice(&second_hop);
-
-    let mut raw = vec![
-        // rtmsg: AF_MPLS(28), dst_len=20, table=main(254),
-        //        protocol=boot(3), scope=global(0), type=unicast(1)
+    #[rustfmt::skip]
+    let raw = vec![
         0x1c, 0x14, 0x00, 0x00, 0xfe, 0x03, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00,
+        0x08, 0x00, 0x01, 0x00, 0x00, 0x06, 0x41, 0x00, // RTA_DST 100
+        0x4c, 0x00, 0x09, 0x00, // RTA_MULTIPATH
+        0x28, 0x00, 0x00, 0x00, 0x07, 0x00, 0x00, 0x00, // mp0
+        0x08, 0x00, 0x13, 0x00, 0x00, 0x0c, 0x81, 0x00, // RTA_NEWDST 200
+        0x16, 0x00, 0x12, 0x00, 0x0a, 0x00, // RTA_VIA AF_INET6
+        0x20, 0x01, 0x0d, 0xb8, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+        0x00, 0x00, 0x00, 0x02, 0x00, 0x00,
+        0x20, 0x00, 0x00, 0x00, 0x08, 0x00, 0x00, 0x00, // mp1
+        0x0c, 0x00, 0x13, 0x00, // RTA_NEWDST 201/202
+        0x00, 0x0c, 0x90, 0x00, 0x00, 0x0c, 0xa1, 0x00,
+        0x0a, 0x00, 0x12, 0x00, 0x02, 0x00, // RTA_VIA AF_INET
+        0xc0, 0x00, 0x02, 0x01, 0x00, 0x00,
     ];
-    push_nla(&mut raw, 15, &254u32.to_ne_bytes()); // RTA_TABLE
-    let route_label = MplsLabel::new(100, 0, true, 0);
-    push_nla(&mut raw, 1, &u32::from(route_label).to_be_bytes()); // RTA_DST
-    push_nla(&mut raw, 9, &multipath); // RTA_MULTIPATH
 
     let expected = RouteMessage {
         header: RouteHeader {
@@ -421,18 +384,21 @@ fn test_route_multipath_mpls_next_hops() {
             flags: RouteFlags::empty(),
         },
         attributes: vec![
-            RouteAttribute::Table(254),
-            RouteAttribute::Destination(RouteAddress::Mpls(route_label)),
+            RouteAttribute::Destination(RouteAddress::Mpls(MplsLabel::new(
+                100, 0, true, 0,
+            ))),
             RouteAttribute::MultiPath(vec![
                 RouteNextHop {
                     flags: RouteNextHopFlags::empty(),
                     hops: 0,
                     interface_index: 7,
                     attributes: vec![
-                        RouteNextHopAttribute::Via(RouteVia::Inet6(ipv6_via)),
                         RouteNextHopAttribute::NewDestination(vec![
-                            first_label,
+                            MplsLabel::new(200, 0, true, 0),
                         ]),
+                        RouteNextHopAttribute::Via(RouteVia::Inet6(
+                            Ipv6Addr::new(0x2001, 0xdb8, 1, 0, 0, 0, 0, 2),
+                        )),
                     ],
                 },
                 RouteNextHop {
@@ -440,10 +406,13 @@ fn test_route_multipath_mpls_next_hops() {
                     hops: 0,
                     interface_index: 8,
                     attributes: vec![
-                        RouteNextHopAttribute::Via(RouteVia::Inet(ipv4_via)),
-                        RouteNextHopAttribute::NewDestination(
-                            second_labels.to_vec(),
-                        ),
+                        RouteNextHopAttribute::NewDestination(vec![
+                            MplsLabel::new(201, 0, false, 0),
+                            MplsLabel::new(202, 0, true, 0),
+                        ]),
+                        RouteNextHopAttribute::Via(RouteVia::Inet(
+                            Ipv4Addr::new(192, 0, 2, 1),
+                        )),
                     ],
                 },
             ]),
