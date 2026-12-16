@@ -2,8 +2,8 @@
 use std::mem::size_of;
 
 use netlink_packet_core::{
-    append_bytes, DecodeError, DefaultNla, EmitWriter, Emitable, EncodeError,
-    ErrorContext, Nla, NlaBuffer, Parseable, NLA_F_NESTED,
+    append_bytes, parse_u8, DecodeError, DefaultNla, EmitWriter, Emitable,
+    EncodeError, ErrorContext, Nla, NlaBuffer, Parseable, NLA_F_NESTED,
 };
 use zerocopy::{FromBytes, Immutable, IntoBytes, KnownLayout, Unaligned};
 
@@ -21,7 +21,7 @@ const IFLA_OFFLOAD_XSTATS_HW_S_INFO_USED: u16 = 2;
 #[non_exhaustive]
 pub enum OffloadXstat {
     CpuHit(Stats64),
-    HwStatsInfo(HwStatsInfo),
+    HwStatsInfo(Vec<HwStatsInfoEntry>),
     L3Stats(HwStats64),
     Other(DefaultNla),
 }
@@ -63,7 +63,8 @@ pub(crate) fn parse_offload_xstats_inner(
                 Stats64::parse(val).context("invalid cpu hit stats")?,
             ),
             IFLA_OFFLOAD_XSTATS_HW_S_INFO => OffloadXstat::HwStatsInfo(
-                HwStatsInfo::parse(&nla).context("invalid hw stats info")?,
+                Vec::<HwStatsInfoEntry>::parse(&nla)
+                    .context("invalid hw stats info")?,
             ),
             IFLA_OFFLOAD_XSTATS_L3_STATS => OffloadXstat::L3Stats(
                 HwStats64::parse(val).context("invalid l3 stats")?,
@@ -165,7 +166,43 @@ impl Emitable for HwStats64 {
     }
 }
 
-/// Parsed HW stats info nest (`IFLA_OFFLOAD_XSTATS_HW_S_INFO`).
+/// One entry in `IFLA_OFFLOAD_XSTATS_HW_S_INFO`, indexed by offload type.
+#[derive(Debug, PartialEq, Eq, Clone)]
+#[non_exhaustive]
+pub enum HwStatsInfoEntry {
+    L3Stats(HwStatsInfo),
+    Other(DefaultNla),
+}
+
+impl Nla for HwStatsInfoEntry {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
+        match self {
+            Self::L3Stats(info) => info.emit_nested(out)?,
+            Self::Other(nla) => append_bytes(out, nla.value()),
+        }
+        Ok(())
+    }
+
+    fn kind(&self) -> u16 {
+        match self {
+            Self::L3Stats(_) => IFLA_OFFLOAD_XSTATS_L3_STATS | NLA_F_NESTED,
+            Self::Other(nla) => nla.kind(),
+        }
+    }
+}
+
+impl<'a> Parseable<NlaBuffer<'a>> for HwStatsInfoEntry {
+    fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
+        if buf.kind_bare() == IFLA_OFFLOAD_XSTATS_L3_STATS {
+            if let Some(info) = HwStatsInfo::parse_supported(buf)? {
+                return Ok(Self::L3Stats(info));
+            }
+        }
+        Ok(Self::Other(DefaultNla::parse(buf)?))
+    }
+}
+
+/// Hardware stats request and usage for a single offload type.
 #[derive(Debug, PartialEq, Eq, Clone, Default)]
 #[non_exhaustive]
 pub struct HwStatsInfo {
@@ -175,67 +212,49 @@ pub struct HwStatsInfo {
 
 impl HwStatsInfo {
     pub fn parse(buf: &NlaBuffer<'_>) -> Result<Self, DecodeError> {
-        let mut info = HwStatsInfo::default();
+        Self::parse_supported(buf)?
+            .ok_or_else(|| DecodeError::from("unsupported hw stats info"))
+    }
+
+    // Keep the entry raw if its fields cannot be represented without loss.
+    fn parse_supported(
+        buf: &NlaBuffer<'_>,
+    ) -> Result<Option<Self>, DecodeError> {
+        let mut info = Self::default();
         for nla in buf.nlas().context("invalid NLA in hw stats info")? {
-            let val = nla.value();
-            match nla.kind_bare() {
-                IFLA_OFFLOAD_XSTATS_HW_S_INFO_REQUEST if !val.is_empty() => {
-                    info.request = Some(val[0] > 0)
-                }
-                IFLA_OFFLOAD_XSTATS_HW_S_INFO_USED if !val.is_empty() => {
-                    info.used = Some(val[0] > 0)
-                }
-                // L3_STATS is nested inside HW_S_INFO; descend to find
-                // request/used
-                IFLA_OFFLOAD_XSTATS_L3_STATS => {
-                    for inner in nla
-                        .nlas()
-                        .context("invalid NLA in hw stats info L3 stats")?
-                    {
-                        let iv = inner.value();
-                        match inner.kind_bare() {
-                            IFLA_OFFLOAD_XSTATS_HW_S_INFO_REQUEST
-                                if !iv.is_empty() =>
-                            {
-                                info.request = Some(iv[0] > 0)
-                            }
-                            IFLA_OFFLOAD_XSTATS_HW_S_INFO_USED
-                                if !iv.is_empty() =>
-                            {
-                                info.used = Some(iv[0] > 0)
-                            }
-                            _ => {}
-                        }
-                    }
-                }
-                _ => {}
+            let field = match nla.kind_bare() {
+                IFLA_OFFLOAD_XSTATS_HW_S_INFO_REQUEST => &mut info.request,
+                IFLA_OFFLOAD_XSTATS_HW_S_INFO_USED => &mut info.used,
+                _ => return Ok(None),
+            };
+            if field.is_some() {
+                return Ok(None);
             }
+            *field = Some(
+                parse_u8(nla.value()).context("invalid hw stats info flag")?
+                    > 0,
+            );
         }
-        Ok(info)
+        Ok(Some(info))
     }
 }
 
 impl Emitable for HwStatsInfo {
     fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
-        let mut inner = Vec::new();
         if let Some(v) = self.request {
             DefaultNla::new(
                 IFLA_OFFLOAD_XSTATS_HW_S_INFO_REQUEST,
                 vec![u8::from(v)],
             )
-            .emit(&mut inner)?;
+            .emit_nested(out)?;
         }
         if let Some(v) = self.used {
             DefaultNla::new(
                 IFLA_OFFLOAD_XSTATS_HW_S_INFO_USED,
                 vec![u8::from(v)],
             )
-            .emit(&mut inner)?;
+            .emit_nested(out)?;
         }
-        if inner.is_empty() {
-            return Ok(());
-        }
-        DefaultNla::new(IFLA_OFFLOAD_XSTATS_L3_STATS | NLA_F_NESTED, inner)
-            .emit_nested(out)
+        Ok(())
     }
 }
