@@ -17,6 +17,8 @@ mod metrics;
 #[cfg(test)]
 mod mpls;
 #[cfg(test)]
+mod mroute;
+#[cfg(test)]
 mod multipath;
 #[cfg(test)]
 mod nh_id;

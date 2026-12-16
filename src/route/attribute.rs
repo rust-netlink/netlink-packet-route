@@ -47,8 +47,8 @@ const RTA_NH_ID: u16 = 30;
 const RTA_FLOWLABEL: u16 = 31;
 const RTA_DEL_REASON: u16 = 32;
 
-const RTNL_FAMILY_IPMR: u8 = 128;
-const RTNL_FAMILY_IP6MR: u8 = 129;
+pub(super) const RTNL_FAMILY_IPMR: u8 = 128;
+pub(super) const RTNL_FAMILY_IP6MR: u8 = 129;
 
 /// Netlink attributes for `RTM_NEWROUTE`, `RTM_DELROUTE`,
 /// `RTM_GETROUTE` netlink messages.
