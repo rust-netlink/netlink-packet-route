@@ -47,6 +47,9 @@ const RTA_NH_ID: u16 = 30;
 const RTA_FLOWLABEL: u16 = 31;
 const RTA_DEL_REASON: u16 = 32;
 
+const RTNL_FAMILY_IPMR: u8 = 128;
+const RTNL_FAMILY_IP6MR: u8 = 129;
+
 /// Netlink attributes for `RTM_NEWROUTE`, `RTM_DELROUTE`,
 /// `RTM_GETROUTE` netlink messages.
 ///
@@ -73,12 +76,12 @@ pub enum RouteAttribute {
     Preference(RoutePreference),
     EncapType(RouteLwEncapType),
     Encap(Vec<RouteLwTunnelEncap>),
-    // The RTA_EXPIRES holds different data type in kernel 6.5.8.
-    // For non-multipath route, it is u32 and only used for modifying routes.
-    // For multipath route, it is u64 for querying only.
-    /// This is only for non-multicast route
+    /// Route lifetime in seconds of IPv6 route requests. The kernel reports
+    /// it in [`Self::CacheInfo`] instead.
     Expires(u32),
-    /// This is only for multicast route
+    /// Time in clock ticks since the multicast forwarding cache entry was
+    /// last used, for the `RTNL_FAMILY_IPMR` and `RTNL_FAMILY_IP6MR`
+    /// families.
     MulticastExpires(u64),
     /// Why the kernel deleted the route.
     ///
@@ -275,7 +278,12 @@ impl<'a>
                     })?,
             ),
             RTA_EXPIRES => {
-                if route_type == RouteType::Multicast {
+                // The kernel only emits `u64` from `mr_fill_mroute()`, while
+                // IPv6 requests carry `u32` even for `RTN_MULTICAST` routes.
+                if matches!(
+                    address_family,
+                    AddressFamily::Other(RTNL_FAMILY_IPMR | RTNL_FAMILY_IP6MR)
+                ) {
                     Self::MulticastExpires(parse_u64(payload).with_context(
                         || {
                             format!(
