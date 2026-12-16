@@ -13,7 +13,6 @@ use netlink_packet_core::{
 use super::{ipv6_routing::srh_segment_count, Ipv6RoutingType};
 use crate::ip::{parse_ipv4_addr, parse_ipv6_addr};
 
-const SEG6_LOCAL_UNSPEC: u16 = 0;
 const SEG6_LOCAL_ACTION: u16 = 1;
 const SEG6_LOCAL_SRH: u16 = 2;
 const SEG6_LOCAL_TABLE: u16 = 3;
@@ -269,11 +268,9 @@ impl<'a> Parseable<NlaBuffer<'a>> for Seg6LocalSrh {
 
 /// Netlink attributes for `RTA_ENCAP` with `RTA_ENCAP_TYPE` set to
 /// `LWTUNNEL_ENCAP_SEG6_LOCAL`.
-#[derive(Debug, PartialEq, Eq, Clone, Default)]
+#[derive(Debug, PartialEq, Eq, Clone)]
 #[non_exhaustive]
 pub enum RouteSeg6LocalTunnel {
-    #[default]
-    Unspecified,
     Action(Seg6LocalAction),
     Srh(Seg6LocalSrh),
     Table(u32),
@@ -288,7 +285,6 @@ pub enum RouteSeg6LocalTunnel {
 impl std::fmt::Display for RouteSeg6LocalTunnel {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Self::Unspecified => write!(f, "unspecified"),
             Self::Action(action) => write!(f, "action {action}"),
             Self::Srh(srh) => write!(
                 f,
@@ -314,7 +310,6 @@ impl std::fmt::Display for RouteSeg6LocalTunnel {
 impl Nla for RouteSeg6LocalTunnel {
     fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
-            Self::Unspecified => {}
             Self::Action(action) => append_u32(out, u32::from(*action)),
             Self::Srh(srh) => srh.emit_value(out)?,
             Self::Table(value)
@@ -330,7 +325,6 @@ impl Nla for RouteSeg6LocalTunnel {
 
     fn kind(&self) -> u16 {
         match self {
-            Self::Unspecified => SEG6_LOCAL_UNSPEC,
             Self::Action(_) => SEG6_LOCAL_ACTION,
             Self::Srh(_) => SEG6_LOCAL_SRH,
             Self::Table(_) => SEG6_LOCAL_TABLE,
@@ -348,7 +342,6 @@ impl<'a> Parseable<NlaBuffer<'a>> for RouteSeg6LocalTunnel {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
         Ok(match buf.kind_bare() {
-            SEG6_LOCAL_UNSPEC => Self::Unspecified,
             SEG6_LOCAL_ACTION => Self::Action(Seg6LocalAction::from(
                 parse_u32(payload).context("invalid SEG6_LOCAL_ACTION")?,
             )),
