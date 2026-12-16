@@ -3,11 +3,12 @@ use std::net::Ipv6Addr;
 
 use netlink_packet_core::{
     append_bytes, append_u32, append_u32_be, parse_u32, parse_u32_be,
-    DecodeError, DefaultNla, EmitWriter, EncodeError, EncodeErrorKind,
-    ErrorContext, Nla, NlaBuffer, Parseable,
+    DecodeError, DefaultNla, EmitWriter, EncodeError, ErrorContext, Nla,
+    NlaBuffer, Parseable,
 };
 use zerocopy::{FromBytes, Immutable, IntoBytes, KnownLayout, Unaligned};
 
+use super::ipv6_routing::srh_segment_count;
 use crate::ip::parse_ipv6_addr;
 
 const SEG6_IPTUN_MODE_INLINE: u32 = 0;
@@ -172,30 +173,24 @@ impl Nla for Seg6Header {
         // iproute2/iproute2
         //      ip/iproute_lwtunnel.c parse_encap_seg6()
 
-        let number_segments = self.segments.len();
-
-        if number_segments == 0 {
-            return Err(EncodeError::new(
-                EncodeErrorKind::InvalidValue,
-                "SEG6 header requires at least one segment",
-            ));
-        }
-
+        let tlv_len = if self.hmac.is_some() {
+            SR6_HMAC_TLV_LEN
+        } else {
+            0
+        };
+        let count = srh_segment_count(&self.segments, tlv_len)?;
         let srhlen = SEG6_SRH_FIXED_LEN
-            + SEG6_SEGMENT_LEN * number_segments
-            + if self.hmac.is_some() {
-                SR6_HMAC_TLV_LEN
-            } else {
-                0
-            };
+            + SEG6_SEGMENT_LEN * usize::from(count)
+            + tlv_len;
 
         let raw = Seg6MessageBuffer {
             mode: self.mode.into(),
             nexthdr: 0,
+            // Cannot overflow as srh_segment_count() checked the SRH length.
             hdrlen: ((srhlen >> 3) - 1) as u8,
             seg_type: 4,
-            segments_left: (number_segments - 1) as u8,
-            first_segment: (number_segments - 1) as u8,
+            segments_left: count - 1,
+            first_segment: count - 1,
             flags: if self.hmac.is_some() {
                 SR6_FLAG1_HMAC
             } else {

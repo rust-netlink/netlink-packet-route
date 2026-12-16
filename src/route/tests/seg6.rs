@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: MIT
 use std::{net::Ipv6Addr, str::FromStr};
 
-use netlink_packet_core::{Emitable, Nla, Parseable};
+use netlink_packet_core::{
+    Emitable, EncodeErrorKind, Nla, NlaBuffer, Parseable,
+};
 
 use crate::{
     route::{
@@ -377,20 +379,86 @@ fn test_inline() {
     assert_eq!(buf, raw);
 }
 
-#[test]
-fn test_seg6_empty_segments_emit_error() {
-    let header = Seg6Header {
-        mode: Seg6Mode::Encap,
-        segments: vec![],
-        hmac: None,
-    };
+fn seg6_test_segments(count: u16) -> Vec<Ipv6Addr> {
+    (1..=count)
+        .map(|i| Ipv6Addr::new(0x2001, 0xdb8, 0, 0, 0, 0, 0, i))
+        .collect()
+}
 
-    let mut buf = vec![0xaa];
-    let error = header.emit(&mut buf).unwrap_err();
-    assert!(matches!(
-        error.kind(),
-        netlink_packet_core::EncodeErrorKind::InvalidValue
-    ));
-    // Failed emission must roll back the buffer.
-    assert_eq!(buf, vec![0xaa]);
+// Setup:
+//      ip link add nprc0 type dummy
+//      ip link set nprc0 up
+// Raw RTM_NEWROUTE requests (iproute2 limits the encap attribute to 1024
+// bytes) adding 2001:db8:a1::/64 with `encap seg6 mode encap` and segments
+// 2001:db8::1 to 2001:db8::7f, and 2001:db8:a3::/64 with segments 2001:db8::1
+// to 2001:db8::7d and HMAC key ID 1234. Linux 7.3 rejects 128 segments, or 126
+// segments with HMAC, with EINVAL.
+// The SEG6_IPTUNNEL_SRH of the nlmon capture of the kernel reply to:
+//      ip -6 route show dev nprc0
+#[test]
+fn test_seg6_segment_count() {
+    let mut raw_127 = vec![
+        0x00, 0x08, 0x01, 0x00, // SEG6_IPTUNNEL_SRH, length 2048
+        0x01, 0x00, 0x00, 0x00, // SEG6_IPTUN_MODE_ENCAP
+        0x00, 0xfe, 0x04, 0x7e, // hdrlen 254, type 4, segments_left 126
+        0x7e, 0x00, 0x00, 0x00, // first_segment 126, flags, tag
+    ];
+    for segment in seg6_test_segments(127).iter().rev() {
+        raw_127.extend_from_slice(&segment.octets());
+    }
+
+    let mut raw_125_hmac = vec![
+        0x08, 0x08, 0x01, 0x00, // SEG6_IPTUNNEL_SRH, length 2056
+        0x01, 0x00, 0x00, 0x00, // SEG6_IPTUN_MODE_ENCAP
+        0x00, 0xff, 0x04, 0x7c, // hdrlen 255, type 4, segments_left 124
+        0x7c, 0x08, 0x00, 0x00, // first_segment 124, SR6_FLAG1_HMAC, tag
+    ];
+    for segment in seg6_test_segments(125).iter().rev() {
+        raw_125_hmac.extend_from_slice(&segment.octets());
+    }
+    raw_125_hmac.extend_from_slice(&[
+        0x05, 0x26, 0x00, 0x00, // SR6_TLV_HMAC, length 38, reserved
+        0x00, 0x00, 0x04, 0xd2, // HMAC key ID 1234
+    ]);
+    raw_125_hmac.extend_from_slice(&[0u8; 32]);
+
+    for (raw, count, hmac) in
+        [(raw_127, 127, None), (raw_125_hmac, 125, Some(1234))]
+    {
+        let expected = RouteSeg6IpTunnel::Seg6(Seg6Header {
+            mode: Seg6Mode::Encap,
+            segments: seg6_test_segments(count),
+            hmac,
+        });
+
+        assert_eq!(
+            expected,
+            RouteSeg6IpTunnel::parse(&NlaBuffer::new(&raw).unwrap()).unwrap()
+        );
+
+        let mut buf = Vec::new();
+        expected.emit(&mut buf).unwrap();
+        assert_eq!(buf, raw);
+    }
+
+    for (count, hmac) in [
+        (0, None),
+        (128, None),
+        (0, Some(1234)),
+        (126, Some(1234)),
+        (127, Some(1234)),
+        (128, Some(1234)),
+    ] {
+        let header = Seg6Header {
+            mode: Seg6Mode::Encap,
+            segments: seg6_test_segments(count),
+            hmac,
+        };
+
+        let mut buf = vec![0xaa];
+        let error = header.emit(&mut buf).unwrap_err();
+        assert_eq!(error.kind(), EncodeErrorKind::InvalidValue);
+        // Failed emission must roll back the buffer.
+        assert_eq!(buf, vec![0xaa]);
+    }
 }
