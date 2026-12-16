@@ -35,6 +35,7 @@ pub enum AfSpecBridge {
     CfmRequest(Vec<BridgeCfmRequest>),
     /// CFM info attributes (`IFLA_BRIDGE_CFM`, attrs 9..=16).
     CfmInfo(Vec<BridgeCfmInfo>),
+    /// Lists with unsupported entries or fields are kept in [`Self::Other`].
     Mst(Vec<BridgeMstEntry>),
     Other(DefaultNla),
 }
@@ -145,7 +146,11 @@ impl<'a> Parseable<NlaBuffer<'a>> for AfSpecBridge {
                 for nla in buf.nlas().with_context(|| {
                     format!("invalid IFLA_BRIDGE_MST {payload:?}")
                 })? {
-                    entries.push(BridgeMstEntry::parse(&nla)?);
+                    let Some(entry) = BridgeMstEntry::parse_supported(&nla)?
+                    else {
+                        return Ok(Self::Other(DefaultNla::parse(buf)?));
+                    };
+                    entries.push(entry);
                 }
                 Self::Mst(entries)
             }
@@ -169,6 +174,41 @@ impl BridgeMstEntry {
     pub const fn new(msti: u16, state: BridgePortState) -> Self {
         Self { msti, state }
     }
+
+    // Return None when the enclosing list must be kept raw to avoid
+    // discarding an unknown child or a repeated field.
+    fn parse_supported(
+        buf: &NlaBuffer<'_>,
+    ) -> Result<Option<Self>, DecodeError> {
+        if buf.kind_bare() != IFLA_BRIDGE_MST_ENTRY {
+            return Ok(None);
+        }
+        let mut msti = None;
+        let mut state = None;
+        for nla in buf.nlas().context("invalid IFLA_BRIDGE_MST_ENTRY")? {
+            match nla.kind_bare() {
+                IFLA_BRIDGE_MST_ENTRY_MSTI if msti.is_none() => {
+                    let value = parse_u16(nla.value())
+                        .context("invalid IFLA_BRIDGE_MST_ENTRY_MSTI")?;
+                    msti = Some(value);
+                }
+                IFLA_BRIDGE_MST_ENTRY_STATE if state.is_none() => {
+                    let value = parse_u8(nla.value())
+                        .context("invalid IFLA_BRIDGE_MST_ENTRY_STATE")?;
+                    state = Some(value.into());
+                }
+                _ => return Ok(None),
+            }
+        }
+        Ok(Some(Self {
+            msti: msti.ok_or_else(|| {
+                DecodeError::from("missing IFLA_BRIDGE_MST_ENTRY_MSTI")
+            })?,
+            state: state.ok_or_else(|| {
+                DecodeError::from("missing IFLA_BRIDGE_MST_ENTRY_STATE")
+            })?,
+        }))
+    }
 }
 
 impl Nla for BridgeMstEntry {
@@ -191,29 +231,9 @@ impl Nla for BridgeMstEntry {
 
 impl<'a> Parseable<NlaBuffer<'a>> for BridgeMstEntry {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
-        let payload = buf.value();
-        let mut msti = 0u16;
-        let mut state = BridgePortState::Disabled;
-        for nla in buf.nlas().with_context(|| {
-            format!("invalid IFLA_BRIDGE_MST_ENTRY {payload:?}")
-        })? {
-            match nla.kind_bare() {
-                IFLA_BRIDGE_MST_ENTRY_MSTI => {
-                    msti = parse_u16(nla.value()).with_context(|| {
-                        "invalid IFLA_BRIDGE_MST_ENTRY_MSTI value"
-                    })?;
-                }
-                IFLA_BRIDGE_MST_ENTRY_STATE => {
-                    state = parse_u8(nla.value())
-                        .with_context(|| {
-                            "invalid IFLA_BRIDGE_MST_ENTRY_STATE value"
-                        })?
-                        .into();
-                }
-                _ => {}
-            }
-        }
-        Ok(Self { msti, state })
+        Self::parse_supported(buf)?.ok_or_else(|| {
+            DecodeError::from("unsupported IFLA_BRIDGE_MST_ENTRY")
+        })
     }
 }
 
