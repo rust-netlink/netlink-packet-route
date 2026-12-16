@@ -49,6 +49,12 @@ pub(crate) struct NeighbourMessageBuffer {
 #[non_exhaustive]
 pub struct NeighbourHeader {
     pub family: AddressFamily,
+    /// Interface index.
+    ///
+    /// The Linux kernel declares `ndm_ifindex` as `__s32`, but it never emits
+    /// a negative value and a negative value never matches an interface, hence
+    /// `u32` is used. When sending to the kernel, make sure the value does not
+    /// exceed [`i32::MAX`].
     pub ifindex: u32,
     /// Neighbour cache entry state.
     pub state: NeighbourState,
