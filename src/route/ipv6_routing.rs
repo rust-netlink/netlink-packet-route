@@ -3,16 +3,23 @@ use std::net::Ipv6Addr;
 
 use netlink_packet_core::{EncodeError, EncodeErrorKind};
 
+const SRH_SEGMENT_LEN: usize = 16;
+
+/// Number of addresses of an uncompressed segment list which is followed by
+/// `tlv_len` octets of TLVs.
 pub(super) fn srh_segment_count(
     segments: &[Ipv6Addr],
+    tlv_len: usize,
 ) -> Result<u8, EncodeError> {
-    // Without compression or TLVs, each address takes two 8-byte units
-    // in the 8-bit Hdr Ext Len field, which excludes the fixed header.
-    match u8::try_from(segments.len()) {
-        Ok(count @ 1..=127) => Ok(count),
+    // Without compression, each address takes two 8-byte units in the 8-bit
+    // Hdr Ext Len field, which excludes the fixed header but includes TLVs.
+    let max = (usize::from(u8::MAX) * 8 - tlv_len) / SRH_SEGMENT_LEN;
+    let count = segments.len();
+    match u8::try_from(count) {
+        Ok(n) if n > 0 && count <= max => Ok(n),
         _ => Err(EncodeError::new(
             EncodeErrorKind::InvalidValue,
-            format!("Expected 1 to 127 SRH segments, got {}", segments.len()),
+            format!("Expected 1 to {max} SRH segments, got {count}"),
         )),
     }
 }

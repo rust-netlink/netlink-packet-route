@@ -65,7 +65,7 @@ impl Nla for RplSrh {
                 ),
             ));
         }
-        let segments_left = srh_segment_count(&self.segments)?;
+        let segments_left = srh_segment_count(&self.segments, 0)?;
         out.push(self.next_header);
         out.push(segments_left * 2);
         out.push(self.routing_type.into());
