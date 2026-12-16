@@ -6,8 +6,9 @@ use netlink_packet_core::{
 
 use crate::{
     stats::{
-        AfSpecStats, HwStatsInfo, OffloadXstat, StatsAttribute,
-        StatsFilterMask, StatsHeader, StatsMessage, StatsMessageType,
+        AfSpecStats, HwStatsInfo, HwStatsInfoEntry, OffloadXstat,
+        StatsAttribute, StatsFilterMask, StatsHeader, StatsMessage,
+        StatsMessageType,
     },
     AddressFamily, RouteNetlinkMessage,
 };
@@ -57,10 +58,10 @@ fn test_parsing_combined_stats() {
                 ..Default::default()
             }),
             StatsAttribute::LinkOffloadXstats(vec![OffloadXstat::HwStatsInfo(
-                HwStatsInfo {
+                vec![HwStatsInfoEntry::L3Stats(HwStatsInfo {
                     request: Some(false),
                     used: Some(false),
-                },
+                })],
             )]),
             StatsAttribute::AfSpec(AfSpecStats(vec![])),
         ],
