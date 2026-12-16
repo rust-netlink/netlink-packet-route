@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 use std::net::Ipv6Addr;
 
-use netlink_packet_core::{Emitable, Parseable};
+use netlink_packet_core::{Emitable, Parseable, NLA_F_NESTED};
 
 use crate::{
     link::{
@@ -263,11 +263,16 @@ fn test_parsing_link_wwan_show() {
 
     assert_eq!(expected, LinkMessage::parse(&raw).unwrap());
 
+    // The kernel dumps `AF_MCTP` without `NLA_F_NESTED`, which it requires in
+    // requests.
+    let mut normalized = raw.clone();
+    normalized[310..312].copy_from_slice(&(45 | NLA_F_NESTED).to_ne_bytes());
+
     let mut buf = Vec::new();
 
     expected.emit(&mut buf).unwrap();
 
-    assert_eq!(buf, raw);
+    assert_eq!(buf, normalized);
 }
 
 // nlmon capture iproute2 sent netlink packet of:

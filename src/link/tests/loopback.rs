@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-use netlink_packet_core::{Emitable, Parseable};
+use netlink_packet_core::{Emitable, Parseable, NLA_F_NESTED};
 
 use crate::link::{
     AfSpecInet, AfSpecInet6, AfSpecMctp, AfSpecUnspec, Inet6CacheInfo,
@@ -176,7 +176,13 @@ fn test_link_loopback() {
     ];
 
     assert_eq!(Vec::<AfSpecUnspec>::parse(&raw[..]).unwrap(), expected);
+
+    // The kernel dumps `AF_MCTP` without `NLA_F_NESTED`, which it requires in
+    // requests.
+    let mut normalized = raw.clone();
+    normalized[2..4].copy_from_slice(&(45 | NLA_F_NESTED).to_ne_bytes());
+
     let mut buffer = Vec::new();
     expected.as_slice().emit(&mut buffer).unwrap();
-    assert_eq!(buffer.as_slice(), raw);
+    assert_eq!(buffer, normalized);
 }
