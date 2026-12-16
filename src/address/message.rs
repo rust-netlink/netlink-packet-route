@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 use netlink_packet_core::{
     append_bytes, DecodeError, EmitWriter, Emitable, EncodeError, ErrorContext,
-    Parseable,
+    Parseable, ParseableParametrized,
 };
 use zerocopy::{FromBytes, Immutable, IntoBytes, KnownLayout, Unaligned};
 
@@ -97,12 +97,11 @@ impl Parseable<[u8]> for AddressMessage {
     fn parse(buf: &[u8]) -> Result<Self, DecodeError> {
         let header = AddressHeader::parse(buf)
             .context("failed to parse address message header")?;
-        Ok(AddressMessage {
-            header,
-            attributes: Vec::<AddressAttribute>::parse(
-                &buf[ADDRESS_HEADER_LEN..],
-            )
-            .context("failed to parse address message NLAs")?,
-        })
+        let attributes = Vec::<AddressAttribute>::parse_with_param(
+            &buf[ADDRESS_HEADER_LEN..],
+            header.family,
+        )
+        .context("failed to parse address message NLAs")?;
+        Ok(AddressMessage { header, attributes })
     }
 }

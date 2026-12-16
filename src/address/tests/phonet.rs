@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-use netlink_packet_core::{DefaultNla, Emitable, Parseable};
+use netlink_packet_core::{Emitable, Parseable};
 
 use crate::{
     address::{
@@ -31,10 +31,7 @@ fn test_phonet_address() {
             scope: AddressScope::Link,
             index: 37,
         },
-        attributes: vec![
-            // IFA_LOCAL
-            AddressAttribute::Other(DefaultNla::new(2, vec![0x20])),
-        ],
+        attributes: vec![AddressAttribute::PhonetLocal(0x20)],
     };
 
     assert_eq!(expected, AddressMessage::parse(&raw).unwrap());
