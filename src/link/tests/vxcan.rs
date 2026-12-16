@@ -135,12 +135,14 @@ fn test_create_vxcan() {
             LinkAttribute::IfName("vxcan0".to_string()),
             LinkAttribute::LinkInfo(vec![
                 LinkInfo::Kind(InfoKind::Vxcan),
-                LinkInfo::Data(InfoData::Vxcan(InfoVxcan::Peer(LinkMessage {
-                    attributes: vec![LinkAttribute::IfName(
-                        "vxcan1".to_string(),
-                    )],
-                    ..Default::default()
-                }))),
+                LinkInfo::Data(InfoData::Vxcan(vec![InfoVxcan::Peer(
+                    LinkMessage {
+                        attributes: vec![LinkAttribute::IfName(
+                            "vxcan1".to_string(),
+                        )],
+                        ..Default::default()
+                    },
+                )])),
             ]),
         ],
         ..Default::default()

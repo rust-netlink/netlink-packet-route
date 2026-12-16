@@ -96,12 +96,14 @@ fn test_crate_veth() {
             LinkAttribute::IfName("veth1".to_string()),
             LinkAttribute::LinkInfo(vec![
                 LinkInfo::Kind(InfoKind::Veth),
-                LinkInfo::Data(InfoData::Veth(InfoVeth::Peer(LinkMessage {
-                    attributes: vec![LinkAttribute::IfName(
-                        "veth1-ep".to_string(),
-                    )],
-                    ..Default::default()
-                }))),
+                LinkInfo::Data(InfoData::Veth(vec![InfoVeth::Peer(
+                    LinkMessage {
+                        attributes: vec![LinkAttribute::IfName(
+                            "veth1-ep".to_string(),
+                        )],
+                        ..Default::default()
+                    },
+                )])),
             ]),
         ],
         ..Default::default()

@@ -21,7 +21,7 @@ pub enum InfoData {
     Can(Vec<InfoCan>),
     Tun(Vec<InfoTun>),
     Vlan(Vec<InfoVlan>),
-    Veth(InfoVeth),
+    Veth(Vec<InfoVeth>),
     Vxlan(Vec<InfoVxlan>),
     Bond(Vec<InfoBond>),
     IpVlan(Vec<InfoIpVlan>),
@@ -42,7 +42,7 @@ pub enum InfoData {
     Geneve(Vec<InfoGeneve>),
     IpTunnel(Vec<InfoIpTunnel>),
     Netkit(Vec<InfoNetkit>),
-    Vxcan(InfoVxcan),
+    Vxcan(Vec<InfoVxcan>),
     Amt(Vec<InfoAmt>),
     BatAdv(Vec<InfoBatAdv>),
     BareUdp(Vec<InfoBareUdp>),
@@ -64,7 +64,7 @@ impl Nla for InfoData {
             Self::Bond(nlas) => (nlas).emit_nested(out),
             Self::Bridge(nlas) => (nlas).emit_nested(out),
             Self::Vlan(nlas) => (nlas).emit_nested(out),
-            Self::Veth(msg) => msg.emit_nested(out),
+            Self::Veth(nlas) => nlas.emit_nested(out),
             Self::IpVlan(nlas) => (nlas).emit_nested(out),
             Self::IpVtap(nlas) => (nlas).emit_nested(out),
             Self::Ipoib(nlas) => (nlas).emit_nested(out),
@@ -85,7 +85,7 @@ impl Nla for InfoData {
             Self::Geneve(nlas) => (nlas).emit_nested(out),
             Self::IpTunnel(nlas) => (nlas).emit_nested(out),
             Self::Netkit(nlas) => (nlas).emit_nested(out),
-            Self::Vxcan(msg) => msg.emit_nested(out),
+            Self::Vxcan(nlas) => nlas.emit_nested(out),
             Self::Amt(nlas) => (nlas).emit_nested(out),
             Self::BatAdv(nlas) => (nlas).emit_nested(out),
             Self::BareUdp(nlas) => (nlas).emit_nested(out),
@@ -157,11 +157,9 @@ impl InfoData {
                 InfoData::Tun(nlas)
             }
             InfoKind::Veth => {
-                let nla_buf = NlaBuffer::new(payload).with_context(|| {
-                    format!("invalid IFLA_INFO_DATA for {kind} {payload:?}")
-                })?;
-                let parsed = InfoVeth::parse(&nla_buf)?;
-                InfoData::Veth(parsed)
+                InfoData::Veth(Vec::<InfoVeth>::parse(buf).with_context(
+                    || format!("invalid IFLA_INFO_DATA for {kind} {payload:?}"),
+                )?)
             }
             InfoKind::Vxlan => {
                 let mut v = Vec::new();
@@ -365,11 +363,9 @@ impl InfoData {
                 InfoData::Netkit(v)
             }
             InfoKind::Vxcan => {
-                let nla_buf = NlaBuffer::new(payload).with_context(|| {
-                    format!("invalid IFLA_INFO_DATA for {kind} {payload:?}")
-                })?;
-                let parsed = InfoVxcan::parse(&nla_buf)?;
-                InfoData::Vxcan(parsed)
+                InfoData::Vxcan(Vec::<InfoVxcan>::parse(buf).with_context(
+                    || format!("invalid IFLA_INFO_DATA for {kind} {payload:?}"),
+                )?)
             }
             InfoKind::Amt => {
                 let mut v = Vec::new();
