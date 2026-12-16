@@ -30,7 +30,6 @@ const LWTUNNEL_ENCAP_RPL: u16 = 8;
 const LWTUNNEL_ENCAP_IOAM6: u16 = 9;
 const LWTUNNEL_ENCAP_XFRM: u16 = 10;
 
-const LWTUNNEL_IP_UNSPEC: u16 = 0;
 const LWTUNNEL_IP_ID: u16 = 1;
 const LWTUNNEL_IP_DST: u16 = 2;
 const LWTUNNEL_IP_SRC: u16 = 3;
@@ -38,7 +37,6 @@ const LWTUNNEL_IP_TTL: u16 = 4;
 const LWTUNNEL_IP_TOS: u16 = 5;
 const LWTUNNEL_IP_FLAGS: u16 = 6;
 
-const LWTUNNEL_IP6_UNSPEC: u16 = 0;
 const LWTUNNEL_IP6_ID: u16 = 1;
 const LWTUNNEL_IP6_DST: u16 = 2;
 const LWTUNNEL_IP6_SRC: u16 = 3;
@@ -52,7 +50,6 @@ const IP_TUNNEL_CSUM_BIT: u16 = 1;
 const IP_TUNNEL_KEY_BIT: u16 = 4;
 const IP_TUNNEL_SEQ_BIT: u16 = 8;
 
-const LWT_XFRM_UNSPEC: u16 = 0;
 const LWT_XFRM_IF_ID: u16 = 1;
 const LWT_XFRM_LINK: u16 = 2;
 
@@ -138,11 +135,9 @@ impl std::fmt::Display for RouteLwEncapType {
     }
 }
 
-#[derive(Debug, PartialEq, Eq, Clone, Default)]
+#[derive(Debug, PartialEq, Eq, Clone)]
 #[non_exhaustive]
 pub enum RouteIpTunnel {
-    #[default]
-    Unspecified,
     Id(u64),
     Destination(Ipv4Addr),
     Source(Ipv4Addr),
@@ -169,7 +164,6 @@ bitflags! {
 impl std::fmt::Display for RouteIpTunnel {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Self::Unspecified => write!(f, "unspecified"),
             Self::Id(id) => write!(f, "id {id}"),
             Self::Destination(dst) => write!(f, "dst {dst}"),
             Self::Source(src) => write!(f, "src {src}"),
@@ -206,7 +200,6 @@ impl std::fmt::Display for RouteIpTunnel {
 impl Nla for RouteIpTunnel {
     fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
-            Self::Unspecified => {}
             Self::Id(id) => append_u64_be(out, *id),
             Self::Destination(ip) | Self::Source(ip) => {
                 append_bytes(out, &ip.octets())
@@ -221,7 +214,6 @@ impl Nla for RouteIpTunnel {
 
     fn kind(&self) -> u16 {
         match self {
-            Self::Unspecified => LWTUNNEL_IP_UNSPEC,
             Self::Id(_) => LWTUNNEL_IP_ID,
             Self::Destination(_) => LWTUNNEL_IP_DST,
             Self::Source(_) => LWTUNNEL_IP_SRC,
@@ -238,7 +230,6 @@ impl<'a> Parseable<NlaBuffer<'a>> for RouteIpTunnel {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
         Ok(match buf.kind_bare() {
-            LWTUNNEL_IP_UNSPEC => Self::Unspecified,
             LWTUNNEL_IP_ID => Self::Id(
                 parse_u64_be(payload)
                     .context("invalid LWTUNNEL_IP_ID value")?,
@@ -269,11 +260,9 @@ impl<'a> Parseable<NlaBuffer<'a>> for RouteIpTunnel {
     }
 }
 
-#[derive(Debug, PartialEq, Eq, Clone, Default)]
+#[derive(Debug, PartialEq, Eq, Clone)]
 #[non_exhaustive]
 pub enum RouteIp6Tunnel {
-    #[default]
-    Unspecified,
     Id(u64),
     Destination(Ipv6Addr),
     Source(Ipv6Addr),
@@ -289,7 +278,6 @@ pub enum RouteIp6Tunnel {
 impl std::fmt::Display for RouteIp6Tunnel {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Self::Unspecified => write!(f, "unspecified"),
             Self::Id(id) => write!(f, "id {id}"),
             Self::Destination(dst) => write!(f, "dst {dst}"),
             Self::Source(src) => write!(f, "src, {src}"),
@@ -326,7 +314,6 @@ impl std::fmt::Display for RouteIp6Tunnel {
 impl Nla for RouteIp6Tunnel {
     fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
-            Self::Unspecified => {}
             Self::Id(id) => append_u64_be(out, *id),
             Self::Destination(ip) | Self::Source(ip) => {
                 append_bytes(out, &ip.octets())
@@ -341,7 +328,6 @@ impl Nla for RouteIp6Tunnel {
 
     fn kind(&self) -> u16 {
         match self {
-            Self::Unspecified => LWTUNNEL_IP6_UNSPEC,
             Self::Id(_) => LWTUNNEL_IP6_ID,
             Self::Destination(_) => LWTUNNEL_IP6_DST,
             Self::Source(_) => LWTUNNEL_IP6_SRC,
@@ -358,7 +344,6 @@ impl<'a> Parseable<NlaBuffer<'a>> for RouteIp6Tunnel {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
         Ok(match buf.kind_bare() {
-            LWTUNNEL_IP6_UNSPEC => Self::Unspecified,
             LWTUNNEL_IP6_ID => Self::Id(
                 parse_u64_be(payload)
                     .context("invalid LWTUNNEL_IP6_ID value")?,
@@ -404,11 +389,9 @@ pub enum RouteLwTunnelEncap {
     Other(DefaultNla),
 }
 
-#[derive(Debug, PartialEq, Eq, Clone, Default)]
+#[derive(Debug, PartialEq, Eq, Clone)]
 #[non_exhaustive]
 pub enum RouteXfrmTunnel {
-    #[default]
-    Unspecified,
     IfId(u32),
     Link(u32),
     Other(DefaultNla),
@@ -417,7 +400,6 @@ pub enum RouteXfrmTunnel {
 impl std::fmt::Display for RouteXfrmTunnel {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Self::Unspecified => write!(f, "unspecified"),
             Self::IfId(if_id) => write!(f, "if_id {if_id}"),
             Self::Link(link) => write!(f, "link_dev {link}"),
             Self::Other(other) => other.fmt(f),
@@ -428,7 +410,6 @@ impl std::fmt::Display for RouteXfrmTunnel {
 impl Nla for RouteXfrmTunnel {
     fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
-            Self::Unspecified => {}
             Self::IfId(value) | Self::Link(value) => append_u32(out, *value),
             Self::Other(other) => append_bytes(out, other.value()),
         }
@@ -437,7 +418,6 @@ impl Nla for RouteXfrmTunnel {
 
     fn kind(&self) -> u16 {
         match self {
-            Self::Unspecified => LWT_XFRM_UNSPEC,
             Self::IfId(_) => LWT_XFRM_IF_ID,
             Self::Link(_) => LWT_XFRM_LINK,
             Self::Other(other) => other.kind(),
@@ -449,7 +429,6 @@ impl<'a> Parseable<NlaBuffer<'a>> for RouteXfrmTunnel {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
         Ok(match buf.kind_bare() {
-            LWT_XFRM_UNSPEC => Self::Unspecified,
             LWT_XFRM_IF_ID => Self::IfId(
                 parse_u32(payload).context("invalid LWT_XFRM_IF_ID value")?,
             ),
