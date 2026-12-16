@@ -84,9 +84,8 @@ fn test_encap() {
 //          dev nprc0
 // nlmon capture(netlink message header removed) against command:
 //      ip -6 route show 2001:db8:92::/64
-// The kernel drops `SEG6_IPTUNNEL_TABLE` of the `lookup` argument, the
-// request capture of the `lookup` attribute is asserted by
-// `test_encap_tunsrc_lookup_request()`.
+// Kernels before Linux 7.3 drop `SEG6_IPTUNNEL_TABLE` of the `lookup`
+// argument, see `test_encap_tunsrc_lookup()` for the dump of Linux 7.3.
 #[test]
 fn test_encap_tunsrc() {
     let raw = vec![
@@ -163,6 +162,95 @@ fn test_encap_tunsrc() {
     expected.emit(&mut buf).unwrap();
 
     assert_eq!(expected, RouteMessage::parse(&buf).unwrap());
+}
+
+// nlmon capture of the kernel `RTM_NEWROUTE` reply (netlink header removed)
+// on Linux 7.3.8 for `ip -6 route show 2001:db8:92::/64` in a new network
+// namespace after:
+//      ip link add nprc0 type dummy
+//      ip link set nprc0 up
+//      ip -6 route add 2001:db8:92::/64 encap seg6 mode encap \
+//          tunsrc 2001:db8::8 segs 2001:db8::2,2001:db8::3 lookup 100 \
+//          dev nprc0
+#[test]
+#[cfg(not(target_endian = "big"))]
+fn test_encap_tunsrc_lookup() {
+    let raw = vec![
+        0x0a, 0x40, 0x00, 0x00, 0xfe, 0x03, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00,
+        0x08, 0x00, 0x0f, 0x00, 0xfe, 0x00, 0x00, 0x00, 0x14, 0x00, 0x01, 0x00,
+        0x20, 0x01, 0x0d, 0xb8, 0x00, 0x92, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+        0x00, 0x00, 0x00, 0x00, 0x08, 0x00, 0x06, 0x00, 0x00, 0x04, 0x00, 0x00,
+        0x08, 0x00, 0x04, 0x00, 0x04, 0x00, 0x00, 0x00, 0x50, 0x00, 0x16, 0x00,
+        0x30, 0x00, 0x01, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x04, 0x04, 0x01,
+        0x01, 0x00, 0x00, 0x00, 0x20, 0x01, 0x0d, 0xb8, 0x00, 0x00, 0x00, 0x00,
+        0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x03, 0x20, 0x01, 0x0d, 0xb8,
+        0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x02,
+        0x14, 0x00, 0x02, 0x00, 0x20, 0x01, 0x0d, 0xb8, 0x00, 0x00, 0x00, 0x00,
+        0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x08, 0x08, 0x00, 0x03, 0x00,
+        0x64, 0x00, 0x00, 0x00, 0x06, 0x00, 0x15, 0x00, 0x05, 0x00, 0x00, 0x00,
+        0x24, 0x00, 0x0c, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+        0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+        0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+        0x05, 0x00, 0x14, 0x00, 0x00, 0x00, 0x00, 0x00,
+    ];
+
+    let expected = RouteMessage {
+        header: RouteHeader {
+            address_family: AddressFamily::Inet6,
+            destination_prefix_length: 64,
+            source_prefix_length: 0,
+            tos: 0,
+            table: 254,
+            protocol: RouteProtocol::Boot,
+            scope: RouteScope::Universe,
+            kind: RouteType::Unicast,
+            flags: RouteFlags::empty(),
+        },
+        attributes: vec![
+            RouteAttribute::Table(254),
+            RouteAttribute::Destination(
+                Ipv6Addr::from_str("2001:db8:92::").unwrap().into(),
+            ),
+            RouteAttribute::Priority(1024),
+            RouteAttribute::Oif(4),
+            RouteAttribute::Encap(vec![
+                RouteLwTunnelEncap::Seg6(RouteSeg6IpTunnel::Seg6(Seg6Header {
+                    mode: Seg6Mode::Encap,
+                    segments: vec![
+                        Ipv6Addr::from_str("2001:db8::2").unwrap(),
+                        Ipv6Addr::from_str("2001:db8::3").unwrap(),
+                    ],
+                    hmac: None,
+                })),
+                RouteLwTunnelEncap::Seg6(RouteSeg6IpTunnel::Src(
+                    Ipv6Addr::from_str("2001:db8::8").unwrap(),
+                )),
+                RouteLwTunnelEncap::Seg6(RouteSeg6IpTunnel::Table(100)),
+            ]),
+            RouteAttribute::EncapType(RouteLwEncapType::Seg6),
+            RouteAttribute::CacheInfo(RouteCacheInfo {
+                clntref: 0,
+                last_use: 0,
+                expires: 0,
+                error: 0,
+                used: 0,
+                id: 0,
+                ts: 0,
+                ts_age: 0,
+            }),
+            RouteAttribute::Preference(RoutePreference::Medium),
+        ],
+    };
+
+    assert_eq!(expected, RouteMessage::parse(&raw).unwrap());
+
+    // The kernel emits `RTA_ENCAP` without `NLA_F_NESTED` while the emitted
+    // message carries the flag required by the kernel.
+    let mut nested_raw = raw.clone();
+    nested_raw[59] |= 0x80;
+    let mut buf = Vec::new();
+    expected.emit(&mut buf).unwrap();
+    assert_eq!(buf, nested_raw);
 }
 
 // Setup:
