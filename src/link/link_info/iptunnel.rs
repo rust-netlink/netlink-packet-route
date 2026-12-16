@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
+use std::net::{Ipv4Addr, Ipv6Addr};
 
 use netlink_packet_core::{
     append_bytes, append_u16, append_u16_be, append_u32, append_u32_be,
@@ -8,7 +8,8 @@ use netlink_packet_core::{
     NlaBuffer, Parseable, ParseableParametrized,
 };
 
-use crate::ip::{parse_ip_addr, IpProtocol};
+use super::InfoKind;
+use crate::ip::{parse_ipv4_addr, parse_ipv6_addr, IpProtocol};
 
 const IFLA_IPTUN_LINK: u16 = 1;
 const IFLA_IPTUN_LOCAL: u16 = 2;
@@ -93,8 +94,10 @@ bitflags! {
 #[non_exhaustive]
 pub enum InfoIpTunnel {
     Link(u32),
-    Local(IpAddr),
-    Remote(IpAddr),
+    Local(Ipv4Addr),
+    Local6(Ipv6Addr),
+    Remote(Ipv4Addr),
+    Remote6(Ipv6Addr),
     Ttl(u8),
     Tos(u8),
     EncapLimit(u8),
@@ -129,10 +132,12 @@ impl Nla for InfoIpTunnel {
             Self::Ipv6Flags(f) => append_u32(out, f.bits()),
             Self::Ipv6SitFlags(val) => append_u16(out, val.bits()),
             Self::Ipv4Flags(flags) => append_u16_be(out, flags.bits()),
-            Self::Local(value) | Self::Remote(value) => match value {
-                IpAddr::V4(ipv4) => append_bytes(out, &ipv4.octets()),
-                IpAddr::V6(ipv6) => append_bytes(out, &ipv6.octets()),
-            },
+            Self::Local(value) | Self::Remote(value) => {
+                append_bytes(out, &value.octets())
+            }
+            Self::Local6(value) | Self::Remote6(value) => {
+                append_bytes(out, &value.octets())
+            }
             Self::EncapType(value) => append_u16(out, (*value).into()),
             Self::EncapFlags(f) => append_u16(out, f.bits()),
             Self::EncapSrcPort(value) | Self::EncapDstPort(value) => {
@@ -165,8 +170,8 @@ impl Nla for InfoIpTunnel {
     fn kind(&self) -> u16 {
         match self {
             Self::Link(_) => IFLA_IPTUN_LINK,
-            Self::Local(_) => IFLA_IPTUN_LOCAL,
-            Self::Remote(_) => IFLA_IPTUN_REMOTE,
+            Self::Local(_) | Self::Local6(_) => IFLA_IPTUN_LOCAL,
+            Self::Remote(_) | Self::Remote6(_) => IFLA_IPTUN_REMOTE,
             Self::Ttl(_) => IFLA_IPTUN_TTL,
             Self::Tos(_) => IFLA_IPTUN_TOS,
             Self::EncapLimit(_) => IFLA_IPTUN_ENCAP_LIMIT,
@@ -191,28 +196,46 @@ impl Nla for InfoIpTunnel {
     }
 }
 
-impl<'a> ParseableParametrized<NlaBuffer<'a>, super::InfoKind>
-    for InfoIpTunnel
-{
+impl<'a> ParseableParametrized<NlaBuffer<'a>, InfoKind> for InfoIpTunnel {
     fn parse_with_param(
         buf: &NlaBuffer<'a>,
-        kind: super::InfoKind,
+        kind: InfoKind,
     ) -> Result<Self, DecodeError> {
         let payload = buf.value();
         Ok(match buf.kind_bare() {
             IFLA_IPTUN_LINK => Self::Link(
                 parse_u32(payload).context("invalid IFLA_IPTUN_LINK value")?,
             ),
-            IFLA_IPTUN_LOCAL => {
-                let ip = parse_ip_addr(payload)
-                    .context("invalid IFLA_IPTUN_LOCAL")?;
-                Self::Local(ip)
-            }
-            IFLA_IPTUN_REMOTE => {
-                let ip = parse_ip_addr(payload)
-                    .context("invalid IFLA_IPTUN_REMOTE")?;
-                Self::Remote(ip)
-            }
+            IFLA_IPTUN_LOCAL => match &kind {
+                InfoKind::IpIp | InfoKind::SitTun => Self::Local(
+                    parse_ipv4_addr(payload)
+                        .context("invalid IFLA_IPTUN_LOCAL")?,
+                ),
+                InfoKind::Ip6Tnl => Self::Local6(
+                    parse_ipv6_addr(payload)
+                        .context("invalid IFLA_IPTUN_LOCAL")?,
+                ),
+                kind => {
+                    return Err(DecodeError::from(format!(
+                        "unsupported InfoKind for IFLA_IPTUN_LOCAL: {kind:?}"
+                    )));
+                }
+            },
+            IFLA_IPTUN_REMOTE => match &kind {
+                InfoKind::IpIp | InfoKind::SitTun => Self::Remote(
+                    parse_ipv4_addr(payload)
+                        .context("invalid IFLA_IPTUN_REMOTE")?,
+                ),
+                InfoKind::Ip6Tnl => Self::Remote6(
+                    parse_ipv6_addr(payload)
+                        .context("invalid IFLA_IPTUN_REMOTE")?,
+                ),
+                kind => {
+                    return Err(DecodeError::from(format!(
+                        "unsupported InfoKind for IFLA_IPTUN_REMOTE: {kind:?}"
+                    )));
+                }
+            },
             IFLA_IPTUN_TTL => Self::Ttl(
                 parse_u8(payload).context("invalid IFLA_IPTUN_TTL value")?,
             ),
@@ -228,19 +251,19 @@ impl<'a> ParseableParametrized<NlaBuffer<'a>, super::InfoKind>
                     .context("invalid IFLA_IPTUN_FLOWINFO value")?,
             ),
             IFLA_IPTUN_FLAGS => match kind {
-                super::InfoKind::IpIp => {
+                InfoKind::IpIp => {
                     InfoIpTunnel::Ipv4Flags(IpTunnelFlags::from_bits_retain(
                         parse_u16_be(payload)
                             .context("invalid IFLA_IPTUN_FLAGS for IPIP")?,
                     ))
                 }
-                super::InfoKind::SitTun => {
+                InfoKind::SitTun => {
                     InfoIpTunnel::Ipv6SitFlags(SitFlags::from_bits_retain(
                         parse_u16(payload)
                             .context("invalid IFLA_IPTUN_FLAGS for SIT")?,
                     ))
                 }
-                super::InfoKind::Ip6Tnl => {
+                InfoKind::Ip6Tnl => {
                     InfoIpTunnel::Ipv6Flags(Ip6TunnelFlags::from_bits_retain(
                         parse_u32(payload)
                             .context("invalid IFLA_IPTUN_FLAGS for IP6")?,

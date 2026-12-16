@@ -268,7 +268,7 @@ impl InfoData {
                 for nla in buf.nlas().with_context(|| {
                     format!("invalid IFLA_INFO_DATA for {kind} {payload:?}")
                 })? {
-                    let parsed = InfoVti::parse(&nla)?;
+                    let parsed = InfoVti::parse_with_param(&nla, kind.clone())?;
                     v.push(parsed);
                 }
                 InfoData::Vti(v)
