@@ -121,6 +121,25 @@ fn test_gre6_flow_info() {
     assert_eq!(buf, raw);
 }
 
+// Adjacent attributes from an nlmon RTM_NEWLINK request for ip6gre.
+// Linux 7.3.8 returned FLOWINFO (traffic class 0x5a) but not TOS.
+#[test]
+fn test_gre6_preserves_ignored_tos() {
+    let raw = [
+        0x05, 0x00, 0x09, 0x00, 0xa5, 0x00, 0x00, 0x00, // TOS
+        0x08, 0x00, 0x0c, 0x00, 0x05, 0xa1, 0x23, 0x45, // FLOWINFO
+    ];
+    let expected = vec![
+        InfoGre6::Other(DefaultNla::new(9, vec![0xa5])),
+        InfoGre6::FlowInfo((0x5a << 20) | 0x12345),
+    ];
+
+    assert_eq!(expected, Vec::<InfoGre6>::parse(&raw[..]).unwrap());
+    let mut buf = Vec::new();
+    expected.emit(&mut buf).unwrap();
+    assert_eq!(buf, raw);
+}
+
 #[test]
 fn test_create_gre6() {
     // This is nlmon capture was created on Linux kernel 6.15.9 with iproute
