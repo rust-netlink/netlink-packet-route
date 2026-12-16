@@ -26,6 +26,17 @@ impl NeighbourAddress {
         Ok(match address_family {
             AddressFamily::Inet => Self::Inet(parse_ipv4_addr(payload)?),
             AddressFamily::Inet6 => Self::Inet6(parse_ipv6_addr(payload)?),
+            // VXLAN FDB entries hold the remote IP address of either family.
+            #[cfg(any(
+                target_os = "linux",
+                target_os = "fuchsia",
+                target_os = "android"
+            ))]
+            AddressFamily::Bridge => match payload.len() {
+                4 => Self::Inet(parse_ipv4_addr(payload)?),
+                16 => Self::Inet6(parse_ipv6_addr(payload)?),
+                _ => Self::Other(payload.to_vec()),
+            },
             _ => Self::Other(payload.to_vec()),
         })
     }
