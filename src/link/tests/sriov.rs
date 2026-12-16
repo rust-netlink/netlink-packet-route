@@ -1,15 +1,16 @@
 // SPDX-License-Identifier: MIT
 use netlink_packet_core::{
-    Emitable, EncodeErrorKind, Nla, NlaBuffer, Parseable, ParseableParametrized,
+    DefaultNla, Emitable, EncodeErrorKind, Nla, NlaBuffer, Parseable,
+    ParseableParametrized,
 };
 
 use crate::{
     link::{
         LinkAttribute, LinkFlags, LinkHeader, LinkLayerType, LinkMessage,
-        LinkVfInfo, VfInfo, VfInfoBroadcast, VfInfoGuid, VfInfoLinkState,
-        VfInfoMac, VfInfoRate, VfInfoRssQueryEn, VfInfoSpoofCheck, VfInfoTrust,
-        VfInfoTxRate, VfInfoVlan, VfLinkState, VfSetting, VfStats, VfVlan,
-        VfVlanInfo, VlanProtocol,
+        LinkVfInfo, LinkVfPort, VfInfo, VfInfoBroadcast, VfInfoGuid,
+        VfInfoLinkState, VfInfoMac, VfInfoRate, VfInfoRssQueryEn,
+        VfInfoSpoofCheck, VfInfoTrust, VfInfoTxRate, VfInfoVlan, VfLinkState,
+        VfPort, VfSetting, VfStats, VfVlan, VfVlanInfo, VlanProtocol,
     },
     AddressFamily,
 };
@@ -211,6 +212,40 @@ fn test_parsing_empty_link_sriov_vf_info() {
         )
         .unwrap(),
     );
+}
+
+// Synthetic data: only the enic driver implements `ndo_get_vf_port()`.
+// `enic_get_vf_port()` puts the IFLA_PORT_* attributes directly into
+// IFLA_PORT_SELF (`rtnl_port_self_fill()`), here IFLA_PORT_REQUEST of
+// PORT_REQUEST_ASSOCIATE and IFLA_PORT_RESPONSE of
+// PORT_PROFILE_RESPONSE_SUCCESS, both as u16.
+#[test]
+fn test_link_port_self() {
+    let raw = vec![
+        0x14, 0x00, 0x19, 0x00, // IFLA_PORT_SELF
+        0x06, 0x00, 0x06, 0x00, // IFLA_PORT_REQUEST
+        0x02, 0x00, 0x00, 0x00, // PORT_REQUEST_ASSOCIATE
+        0x06, 0x00, 0x07, 0x00, // IFLA_PORT_RESPONSE
+        0x00, 0x01, 0x00, 0x00, // PORT_PROFILE_RESPONSE_SUCCESS
+    ];
+
+    let expected = LinkAttribute::PortSelf(LinkVfPort(vec![
+        VfPort::Other(DefaultNla::new(6, vec![0x02, 0x00])),
+        VfPort::Other(DefaultNla::new(7, vec![0x00, 0x01])),
+    ]));
+
+    assert_eq!(
+        expected,
+        LinkAttribute::parse_with_param(
+            &NlaBuffer::new(&raw).unwrap(),
+            AddressFamily::Unspec
+        )
+        .unwrap(),
+    );
+
+    let mut buf = Vec::new();
+    expected.emit(&mut buf).unwrap();
+    assert_eq!(buf, raw);
 }
 
 #[test]

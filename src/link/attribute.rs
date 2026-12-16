@@ -203,7 +203,7 @@ impl Nla for LinkAttribute {
             #[cfg(feature = "link-sriov")]
             Self::VfPorts(v) => (v).emit_nested(out)?,
             #[cfg(feature = "link-sriov")]
-            Self::PortSelf(v) => v.emit_nested(out)?,
+            Self::PortSelf(v) => v.0.emit_nested(out)?,
             Self::PhysPortId(v) => v.emit_nested(out)?,
             Self::PhysSwitchId(v) => v.emit_nested(out)?,
             Self::Event(v) => v.emit_nested(out)?,
