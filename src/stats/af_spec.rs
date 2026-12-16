@@ -8,6 +8,7 @@ use netlink_packet_core::{
 use zerocopy::{FromBytes, Immutable, IntoBytes, KnownLayout, Unaligned};
 
 const AF_MPLS: u16 = 28;
+const MPLS_STATS_UNSPEC: u16 = 0;
 const MPLS_STATS_LINK: u16 = 1;
 
 /// Parsed `struct mpls_link_stats` (72 bytes).
@@ -157,14 +158,20 @@ impl AfSpecStats {
 fn parse_mpls_stats(
     buf: &NlaBuffer<'_>,
 ) -> Result<Option<MplsLinkStats>, DecodeError> {
-    let mut children = buf.nlas().context("invalid NLA in MPLS stats")?;
-    let Some(nla) = children.next() else {
-        return Ok(None);
-    };
-    if nla.kind_bare() != MPLS_STATS_LINK || children.next().is_some() {
-        return Ok(None);
+    let mut stats = None;
+    for nla in buf.nlas().context("invalid NLA in MPLS stats")? {
+        match nla.kind_bare() {
+            // Skip the 64-bit pad the kernel may insert before
+            // `MPLS_STATS_LINK`; it is not emitted back.
+            MPLS_STATS_UNSPEC if nla.value().is_empty() => (),
+            MPLS_STATS_LINK if stats.is_none() => {
+                stats = Some(
+                    MplsLinkStats::parse(nla.value())
+                        .context("invalid MPLS link stats")?,
+                );
+            }
+            _ => return Ok(None),
+        }
     }
-    MplsLinkStats::parse(nla.value())
-        .map(Some)
-        .context("invalid MPLS link stats")
+    Ok(stats)
 }

@@ -56,6 +56,78 @@ fn test_parsing_af_spec_mpls() {
     assert_eq!(buf, raw);
 }
 
+// nlmon capture of the kernel `RTM_NEWSTATS` reply (netlink header removed)
+// on Linux 7.3.8. The capture was triggered by:
+//
+//      modprobe mpls_router
+//      modprobe mpls_iptunnel
+//      sysctl -w net.mpls.platform_labels=1000
+//      ip link add vmpls0 type veth peer name vmpls1
+//      sysctl -w net.mpls.conf.vmpls1.input=1
+//      ip addr add 192.0.2.1/24 dev vmpls0
+//      ip link set vmpls0 up
+//      ip link set vmpls1 up
+//      ip neigh add 192.0.2.2 lladdr <MAC of vmpls1> dev vmpls0
+//      ip route add 198.51.100.0/24 encap mpls 100 via 192.0.2.2 dev vmpls0
+//      ping -c 3 198.51.100.1
+//      ip stats show dev vmpls1 group afstats
+#[cfg(not(target_endian = "big"))]
+#[test]
+fn test_parsing_af_spec_mpls_with_64bit_pad() {
+    let raw: Vec<u8> = vec![
+        0x00, 0x00, 0x00, 0x00, 0x1d, 0x00, 0x00, 0x00, 0x10, 0x00, 0x00, 0x00,
+        0x54, 0x00, 0x05, 0x00, 0x50, 0x00, 0x1c, 0x00, 0x4c, 0x00, 0x01, 0x00,
+        0x03, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+        0x00, 0x00, 0x00, 0x00, 0x08, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+        0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+        0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+        0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+        0x00, 0x00, 0x00, 0x00, 0x03, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+    ];
+
+    let expected = StatsMessage {
+        header: StatsHeader {
+            family: AddressFamily::Unspec,
+            ifindex: 29,
+            filter_mask: StatsFilterMask::AfSpec,
+        },
+        attributes: vec![StatsAttribute::AfSpec(AfSpecStats(vec![
+            AfSpecStat::Mpls(MplsLinkStats {
+                rx_packets: 3,
+                rx_bytes: 264,
+                rx_noroute: 3,
+                ..Default::default()
+            }),
+        ]))],
+        message_type: StatsMessageType::NewStats,
+    };
+
+    assert_eq!(
+        expected,
+        StatsMessage::parse_with_param(&raw, StatsMessageType::NewStats)
+            .unwrap()
+    );
+
+    let mut buf = Vec::new();
+    expected.emit(&mut buf).unwrap();
+    assert_eq!(buf, raw);
+
+    // Without CONFIG_HAVE_EFFICIENT_UNALIGNED_ACCESS, the kernel inserts an
+    // empty MPLS_STATS_UNSPEC attribute before MPLS_STATS_LINK whenever
+    // that 8-byte aligns the counters. x86_64 never does, so craft it.
+    let mut padded = raw[..20].to_vec();
+    padded.extend_from_slice(&[0x04, 0x00, 0x00, 0x00]);
+    padded.extend_from_slice(&raw[20..]);
+    padded[12..14].copy_from_slice(&0x58u16.to_ne_bytes());
+    padded[16..18].copy_from_slice(&0x54u16.to_ne_bytes());
+
+    assert_eq!(
+        expected,
+        StatsMessage::parse_with_param(&padded, StatsMessageType::NewStats)
+            .unwrap()
+    );
+}
+
 #[test]
 fn test_parsing_af_spec_mpls_with_extra_child_round_trips_opaquely() {
     let valid = StatsMessage {
