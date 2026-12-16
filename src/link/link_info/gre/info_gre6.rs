@@ -42,6 +42,8 @@ pub enum InfoGre6 {
     DestinationPort(u16),
     CollectMetadata,
     FwMark(u32),
+    /// The kernel ignores `IFLA_GRE_TOS` of IPv6 GRE interfaces, the traffic
+    /// class is held by the `0x0ff00000` bits of [`Self::FlowLabel`] instead.
     Tos(u8),
     ErSpanIndex(u32),
     ErSpanVer(ErSpanVersion),
