@@ -142,6 +142,7 @@ fn corrected_api_names_and_types_are_public() {
     let _ = InfoVxlan::RemCsumRx(false);
     let _ = InfoVxlan::VniFilter(false);
     let _ = InfoGtp::PdpHashSize(1024);
+    let _: InfoGtp = InfoGtp::CreateSockets;
     let _ = InfoBridgePort::NeighSuppress(false);
     let _ = LinkAttribute::NewNetNsId(0);
     let _ = LinkAttribute::IfNetNsId(0);

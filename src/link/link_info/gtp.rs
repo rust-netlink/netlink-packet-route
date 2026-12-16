@@ -66,11 +66,9 @@ pub enum InfoGtp {
     /// [`Self::Local`] or any IPv4 address, instead of using [`Self::Fd0`]
     /// and [`Self::Fd1`].
     ///
-    /// The kernel only checks the presence of this attribute and ignores its
-    /// value: `CreateSockets(false)` still creates the sockets. Omit the
-    /// attribute to use [`Self::Fd0`] and [`Self::Fd1`] instead. The kernel
-    /// does not include it in link dumps.
-    CreateSockets(bool),
+    /// The kernel requires a `u8` but checks only the attribute's presence.
+    /// This attribute is emitted with value 1 and omitted from link dumps.
+    CreateSockets,
     RestartCount(u8),
     Local(Ipv4Addr),
     Local6(Ipv6Addr),
@@ -88,8 +86,8 @@ impl Nla for InfoGtp {
                 append_u32(out, (*role).into());
                 Ok(())
             }
-            Self::CreateSockets(value) => {
-                out.push(*value as u8);
+            Self::CreateSockets => {
+                out.push(1);
                 Ok(())
             }
             Self::RestartCount(value) => {
@@ -117,7 +115,7 @@ impl Nla for InfoGtp {
             Self::Fd1(_) => IFLA_GTP_FD1,
             Self::PdpHashSize(_) => IFLA_GTP_PDP_HASHSIZE,
             Self::Role(_) => IFLA_GTP_ROLE,
-            Self::CreateSockets(_) => IFLA_GTP_CREATE_SOCKETS,
+            Self::CreateSockets => IFLA_GTP_CREATE_SOCKETS,
             Self::RestartCount(_) => IFLA_GTP_RESTART_COUNT,
             Self::Local(_) => IFLA_GTP_LOCAL,
             Self::Local6(_) => IFLA_GTP_LOCAL6,
@@ -143,11 +141,11 @@ impl<'a> Parseable<NlaBuffer<'a>> for InfoGtp {
             IFLA_GTP_ROLE => Self::Role(GtpRole::from(
                 parse_u32(payload).context("invalid IFLA_GTP_ROLE value")?,
             )),
-            IFLA_GTP_CREATE_SOCKETS => Self::CreateSockets(
+            IFLA_GTP_CREATE_SOCKETS => {
                 parse_u8(payload)
-                    .context("invalid IFLA_GTP_CREATE_SOCKETS value")?
-                    > 0,
-            ),
+                    .context("invalid IFLA_GTP_CREATE_SOCKETS value")?;
+                Self::CreateSockets
+            }
             IFLA_GTP_RESTART_COUNT => Self::RestartCount(
                 parse_u8(payload)
                     .context("invalid IFLA_GTP_RESTART_COUNT value")?,

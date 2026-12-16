@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-use netlink_packet_core::{Emitable, Parseable};
+use netlink_packet_core::{Emitable, Nla, NlaBuffer, Parseable};
 
 use crate::{
     link::{
@@ -35,7 +35,7 @@ fn test_parsing_link_gtp() {
             LinkAttribute::LinkInfo(vec![
                 LinkInfo::Kind(InfoKind::Gtp),
                 LinkInfo::Data(InfoData::Gtp(vec![
-                    InfoGtp::CreateSockets(true),
+                    InfoGtp::CreateSockets,
                     InfoGtp::Role(GtpRole::Sgsn),
                     InfoGtp::PdpHashSize(1024),
                 ])),
@@ -50,4 +50,21 @@ fn test_parsing_link_gtp() {
     expected.emit(&mut buf).unwrap();
 
     assert_eq!(buf, raw);
+}
+
+// IFLA_GTP_CREATE_SOCKETS from two nlmon RTM_NEWLINK requests without
+// FD0 or FD1. Linux 7.3.8 created the sockets for zero but rejected an
+// empty payload with ERANGE.
+#[test]
+fn test_gtp_create_sockets_presence() {
+    let raw = [0x05, 0x00, 0x05, 0x00, 0x00, 0x00, 0x00, 0x00];
+    let parsed = InfoGtp::parse(&NlaBuffer::new(&raw).unwrap()).unwrap();
+    assert_eq!(parsed, InfoGtp::CreateSockets);
+
+    let mut buf = Vec::new();
+    parsed.emit(&mut buf).unwrap();
+    assert_eq!(buf, [0x05, 0x00, 0x05, 0x00, 0x01, 0x00, 0x00, 0x00]);
+
+    let empty = [0x04, 0x00, 0x05, 0x00];
+    assert!(InfoGtp::parse(&NlaBuffer::new(&empty).unwrap()).is_err());
 }
