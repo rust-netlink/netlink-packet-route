@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 
-#[cfg(any(feature = "rule", feature = "link-info"))]
+#[cfg(feature = "rule")]
 use std::net::IpAddr;
 #[cfg(has_ipv4_parser)]
 use std::net::Ipv4Addr;
@@ -45,7 +45,7 @@ pub(crate) fn parse_ipv6_addr(raw: &[u8]) -> Result<Ipv6Addr, DecodeError> {
     }
 }
 
-#[cfg(any(feature = "rule", feature = "link-info"))]
+#[cfg(feature = "rule")]
 pub(crate) fn parse_ip_addr(raw: &[u8]) -> Result<IpAddr, DecodeError> {
     if raw.len() == IPV6_ADDR_LEN {
         parse_ipv6_addr(raw).map(IpAddr::from)
