@@ -254,7 +254,12 @@ pub struct RouteNextHop {
     pub flags: RouteNextHopFlags,
     /// Next-hop priority
     pub hops: u8,
-    /// Interface index for the next-hop
+    /// Interface index.
+    ///
+    /// The Linux kernel declares `rtnh_ifindex` as `int`, but it never emits a
+    /// negative value and a negative value never matches an interface, hence
+    /// `u32` is used. When sending to the kernel, make sure the value does not
+    /// exceed [`i32::MAX`].
     pub interface_index: u32,
     /// Attributes nested in this next-hop entry
     pub attributes: Vec<RouteNextHopAttribute>,
