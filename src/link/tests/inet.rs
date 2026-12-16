@@ -5,11 +5,75 @@ use netlink_packet_core::{
     DefaultNla, EmitWriter, Emitable, Nla, NlaBuffer, Parseable, NLA_F_NESTED,
 };
 
-use crate::link::{
-    af_spec::InetDevConfBuffer, AfSpecInet, InetDevConf, InetDevConfRequest,
+use crate::{
+    link::{
+        af_spec::InetDevConfBuffer, link_flag::LinkFlags, AfSpecInet,
+        AfSpecUnspec, InetDevConf, InetDevConfRequest, LinkAttribute,
+        LinkHeader, LinkLayerType, LinkMessage,
+    },
+    AddressFamily,
 };
 
 const IFLA_INET_CONF: u16 = 1;
+
+// nlmon capture of the `RTM_NEWLINK` request (netlink header removed) sent by
+// keepalived 2.4.3 to configure its `use_vmac` interface on Linux
+// 7.3.8-arch1-1, which applied it. keepalived 2.4.3 and older omit
+// `NLA_F_NESTED` on `IFLA_INET_CONF`.
+#[test]
+fn test_devconf_request_without_nested_flag() {
+    #[rustfmt::skip]
+    let raw = vec![
+        0x00, // interface family AF_UNSPEC
+        0x00, // reserved 1
+        0x00, 0x00, // link layer type
+        0x05, 0x00, 0x00, 0x00, // interface index = 5
+        0x00, 0x00, 0x00, 0x00, // flags
+        0x00, 0x00, 0x00, 0x00, // change mask
+        // attributes
+        0x2c, 0x00, 0x1a, 0x00, // IFLA_AF_SPEC
+            0x28, 0x00, 0x02, 0x00, // AF_INET
+                0x24, 0x00, 0x01, 0x00, // IFLA_INET_CONF
+                    0x08, 0x00, 0x13, 0x00, // IPV4_DEVCONF_ARP_IGNORE
+                    0x01, 0x00, 0x00, 0x00, //   = 1
+                    0x08, 0x00, 0x17, 0x00, // IPV4_DEVCONF_ACCEPT_LOCAL
+                    0x01, 0x00, 0x00, 0x00, //   = 1
+                    0x08, 0x00, 0x08, 0x00, // IPV4_DEVCONF_RP_FILTER
+                    0x00, 0x00, 0x00, 0x00, //   = 0
+                    0x08, 0x00, 0x14, 0x00, // IPV4_DEVCONF_PROMOTE_SECONDARIES
+                    0x01, 0x00, 0x00, 0x00, //   = 1
+    ];
+    let expected = LinkMessage {
+        header: LinkHeader {
+            interface_family: AddressFamily::Unspec,
+            index: 5,
+            link_layer_type: LinkLayerType::Netrom,
+            flags: LinkFlags::empty(),
+            change_mask: LinkFlags::empty(),
+        },
+        attributes: vec![LinkAttribute::AfSpecUnspec(vec![
+            AfSpecUnspec::Inet(vec![AfSpecInet::DevConfRequest(vec![
+                InetDevConfRequest::ArpIgnore(1),
+                InetDevConfRequest::AcceptLocal(1),
+                InetDevConfRequest::RpFilter(0),
+                InetDevConfRequest::PromoteSecondaries(1),
+            ])]),
+        ])],
+    };
+
+    assert_eq!(expected, LinkMessage::parse(&raw).unwrap());
+
+    // Requests are emitted with `NLA_F_NESTED` on `IFLA_INET_CONF`.
+    let mut normalized = raw.clone();
+    normalized[26..28]
+        .copy_from_slice(&(IFLA_INET_CONF | NLA_F_NESTED).to_ne_bytes());
+
+    let mut buf = Vec::new();
+
+    expected.emit(&mut buf).unwrap();
+
+    assert_eq!(buf, normalized);
+}
 
 #[test]
 fn test_devconf_request_emit_forwarding_on() {
