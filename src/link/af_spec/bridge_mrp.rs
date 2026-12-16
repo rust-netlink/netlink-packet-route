@@ -17,6 +17,8 @@ const IFLA_BRIDGE_MRP_IN_ROLE: u16 = 8;
 const IFLA_BRIDGE_MRP_IN_STATE: u16 = 9;
 const IFLA_BRIDGE_MRP_START_IN_TEST: u16 = 10;
 
+const MRP_DEFAULT_PRIO: u16 = 0x8000;
+
 const BR_MRP_RING_ROLE_DISABLED: u32 = 0;
 const BR_MRP_RING_ROLE_MRC: u32 = 1;
 const BR_MRP_RING_ROLE_MRM: u32 = 2;
@@ -349,6 +351,7 @@ pub struct BridgeMrpInstance {
     pub ring_id: u32,
     pub p_ifindex: u32,
     pub s_ifindex: u32,
+    /// Decoded as `0x8000` when omitted and always emitted.
     pub prio: u16,
 }
 
@@ -385,6 +388,7 @@ pub struct BridgeMrpStartTest {
     pub interval: u32,
     pub max_miss: u32,
     pub period: u32,
+    /// Decoded as `false` when omitted and always emitted.
     pub monitor: bool,
 }
 
@@ -555,7 +559,7 @@ impl BridgeMrpInstance {
                 .ok_or_else(|| DecodeError::from("missing p ifindex"))?,
             s_ifindex: s
                 .ok_or_else(|| DecodeError::from("missing s ifindex"))?,
-            prio: prio.ok_or_else(|| DecodeError::from("missing prio"))?,
+            prio: prio.unwrap_or(MRP_DEFAULT_PRIO),
         })
     }
 }
@@ -685,9 +689,7 @@ impl BridgeMrpStartTest {
             max_miss: v[2]
                 .ok_or_else(|| DecodeError::from("missing max miss"))?,
             period: v[3].ok_or_else(|| DecodeError::from("missing period"))?,
-            monitor: v[4]
-                .ok_or_else(|| DecodeError::from("missing monitor"))?
-                != 0,
+            monitor: v[4].unwrap_or(0) != 0,
         })
     }
 }
