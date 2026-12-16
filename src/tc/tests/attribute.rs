@@ -4,8 +4,8 @@
 use netlink_packet_core::{DefaultNla, Nla, NlaBuffer, ParseableParametrized};
 
 use crate::tc::{
-    TcAttribute, TcRateEstimator, TcSizeSpec, TcStab, TcStats2, TcStatsRateEst,
-    TcStatsRateEst64,
+    TcAttribute, TcRateEstimator, TcSizeSpec, TcStab, TcStats, TcStats2,
+    TcStatsBasic, TcStatsRateEst, TcStatsRateEst64,
 };
 
 // nlmon capture of the iproute2 `RTM_NEWTCLASS` request (netlink header
@@ -165,6 +165,57 @@ fn test_parsing_tc_stats_rate_est64() {
     let mut buf = Vec::new();
     parsed.emit(&mut buf).unwrap();
     assert_eq!(buf, raw);
+}
+
+// Synthetic `TCA_STATS_BASIC` and `TCA_STATS` attributes of an i386 kernel,
+// which has no tail padding in `struct gnet_stats_basic` and
+// `struct tc_stats` as `__u64` is only 4-byte aligned there.
+#[test]
+fn test_parsing_tc_stats_without_tail_padding() {
+    let raw = vec![
+        0x10, 0x00, 0x01, 0x00, // TCA_STATS_BASIC
+        0xe2, 0x47, 0xe0, 0x00, 0x00, 0x00, 0x00, 0x00, // bytes: 14698466
+        0xb9, 0x67, 0x01, 0x00, // packets: 92089
+    ];
+
+    assert_eq!(
+        TcStats2::parse_with_param(&NlaBuffer::new(&raw).unwrap(), "fq_codel")
+            .unwrap(),
+        TcStats2::Basic(TcStatsBasic {
+            bytes: 14698466,
+            packets: 92089,
+        })
+    );
+
+    let raw = vec![
+        0x28, 0x00, 0x03, 0x00, // TCA_STATS
+        0xe2, 0x47, 0xe0, 0x00, 0x00, 0x00, 0x00, 0x00, // bytes: 14698466
+        0xb9, 0x67, 0x01, 0x00, // packets: 92089
+        0x01, 0x00, 0x00, 0x00, // drops: 1
+        0x02, 0x00, 0x00, 0x00, // overlimits: 2
+        0x03, 0x00, 0x00, 0x00, // bps: 3
+        0x04, 0x00, 0x00, 0x00, // pps: 4
+        0x05, 0x00, 0x00, 0x00, // qlen: 5
+        0x06, 0x00, 0x00, 0x00, // backlog: 6
+    ];
+
+    assert_eq!(
+        TcAttribute::parse_with_param(
+            &NlaBuffer::new(&raw).unwrap(),
+            "fq_codel"
+        )
+        .unwrap(),
+        TcAttribute::Stats(TcStats {
+            bytes: 14698466,
+            packets: 92089,
+            drops: 1,
+            overlimits: 2,
+            bps: 3,
+            pps: 4,
+            qlen: 5,
+            backlog: 6,
+        })
+    );
 }
 
 // Synthetic `TCA_DUMP_INVISIBLE` attribute: it is an `NLA_FLAG`, so its
