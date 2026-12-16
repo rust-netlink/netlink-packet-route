@@ -27,8 +27,8 @@ pub struct TcStats {
     pub backlog: u32,
 }
 
-// The real size is 36, but kernel aligns to 64 bits (8 bytes), hence the
-// trailing padding.
+// `struct tc_stats` without the 4 bytes tail padding, which is absent on i386
+// as `__u64` is only 4-byte aligned there.
 #[derive(
     Debug,
     PartialEq,
@@ -50,8 +50,10 @@ pub(crate) struct TcStatsBuffer {
     pps: u32,
     qlen: u32,
     backlog: u32,
-    _padding: [u8; 4],
 }
+
+// The tail padding of 64-bit ABIs, always emitted.
+const TC_STATS_PADDING_LEN: usize = 4;
 
 impl TcStats {
     pub fn parse(payload: &[u8]) -> Result<Self, DecodeError> {
@@ -86,7 +88,6 @@ impl From<&TcStats> for TcStatsBuffer {
             pps: value.pps,
             qlen: value.qlen,
             backlog: value.backlog,
-            _padding: [0; 4],
         }
     }
 }
@@ -95,6 +96,6 @@ impl Emitable for TcStats {
     fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         let raw = TcStatsBuffer::from(self);
         append_bytes(out, raw.as_bytes());
-        Ok(())
+        out.append_zeroed(TC_STATS_PADDING_LEN)
     }
 }
