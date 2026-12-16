@@ -2,8 +2,9 @@
 use netlink_packet_core::{Emitable, NlaBuffer, Parseable};
 
 use crate::tc::{
-    TcAction, TcActionAttribute, TcActionGeneric, TcActionList, TcActionType,
-    TcStats2, TcStatsBasic,
+    TcAction, TcActionAttribute, TcActionFlags, TcActionFlagsWithSelector,
+    TcActionGeneric, TcActionHwStatsFlags, TcActionHwStatsWithSelector,
+    TcActionList, TcActionType, TcStats2, TcStatsBasic,
 };
 
 #[test]
@@ -42,6 +43,18 @@ fn tc_action_parse_back_example() {
             TcActionAttribute::Kind("example".into()),
             TcActionAttribute::Index(1),
             TcActionAttribute::Cookie(vec![1, 2, 3, 4, 5, 6, 7, 8]),
+            TcActionAttribute::Flags(TcActionFlagsWithSelector::new(
+                TcActionFlags::SkipHw,
+            )),
+            TcActionAttribute::HwStats(TcActionHwStatsWithSelector::new(
+                TcActionHwStatsFlags::Immediate,
+            )),
+            TcActionAttribute::UsedHwStats(
+                TcActionHwStatsWithSelector::new_with_selector(
+                    TcActionHwStatsFlags::Delayed,
+                    TcActionHwStatsFlags::Immediate,
+                ),
+            ),
             TcActionAttribute::InHwCount(99),
             TcActionAttribute::Stats(vec![
                 TcStats2::Basic(TcStatsBasic {
