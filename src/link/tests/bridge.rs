@@ -1910,39 +1910,94 @@ fn test_bridge_port_learning_sync() {
     assert_eq!(buf, raw);
 }
 
-// nlmon capture of the kernel `RTM_NEWLINK` reply (netlink header removed)
-// on Linux 7.2.14, triggered by:
+// nlmon capture of the kernel `RTM_NEWLINK` reply on Linux 7.3.8 after:
 //
-//      ip link set dev brmst0 type bridge mst_enabled 1
-//      bridge vlan add vid 10 dev vmst0 msti 1
-//      bridge mst show dev vmst0
+//      ip link add br0 type bridge vlan_filtering 1 mst_enabled 1
+//      ip link add vm1 type veth peer name vm1p
+//      ip link set vm1 master br0
+//      bridge vlan add dev br0 vid 10 self
+//      bridge vlan add dev vm1 vid 10
+//      bridge vlan global set dev br0 vid 10 msti 3
+//      bridge mst set dev vm1 msti 3 state forwarding
+//      bridge mst show dev vm1
 //
 // Only the `IFLA_BRIDGE_MST` attribute from `IFLA_AF_SPEC` is kept.
 #[cfg(not(target_endian = "big"))]
 #[test]
 fn test_parsing_bridge_mst() {
-    let raw = vec![
-        0x18, 0x00, 0x06, 0x80, 0x14, 0x00, 0x01, 0x00, 0x06, 0x00, 0x01, 0x00,
+    let mut raw = vec![
+        0x2c, 0x00, 0x06, 0x80, 0x14, 0x00, 0x01, 0x00, 0x06, 0x00, 0x01, 0x00,
         0x00, 0x00, 0x00, 0x00, 0x05, 0x00, 0x02, 0x00, 0x00, 0x00, 0x00, 0x00,
+        0x14, 0x00, 0x01, 0x00, 0x06, 0x00, 0x01, 0x00, 0x03, 0x00, 0x00, 0x00,
+        0x05, 0x00, 0x02, 0x00, 0x03, 0x00, 0x00, 0x00,
     ];
+    let expected = AfSpecBridge::Mst(vec![
+        BridgeMstEntry::new(0, BridgePortState::Disabled),
+        BridgeMstEntry::new(3, BridgePortState::Forwarding),
+    ]);
 
-    let parsed = AfSpecBridge::parse(&NlaBuffer::new(&raw).unwrap()).unwrap();
     assert_eq!(
-        parsed,
-        AfSpecBridge::Mst(vec![BridgeMstEntry {
-            msti: 0,
-            state: BridgePortState::Disabled,
-        }])
+        expected,
+        AfSpecBridge::parse(&NlaBuffer::new(&raw).unwrap()).unwrap()
     );
 
     // The kernel dumps `IFLA_BRIDGE_MST_ENTRY` without `NLA_F_NESTED`, which it
     // requires in requests.
-    let mut normalized = raw.clone();
-    normalized[6..8].copy_from_slice(&(1 | NLA_F_NESTED).to_ne_bytes());
+    raw[6..8].copy_from_slice(&(1 | NLA_F_NESTED).to_ne_bytes());
+    raw[26..28].copy_from_slice(&(1 | NLA_F_NESTED).to_ne_bytes());
 
     let mut buf = Vec::new();
-    parsed.emit(&mut buf).unwrap();
-    assert_eq!(buf, normalized);
+    expected.emit(&mut buf).unwrap();
+    assert_eq!(buf, raw);
+}
+
+// IFLA_BRIDGE_MST from raw RTM_SETLINK requests captured with nlmon on
+// Linux 7.3.8. Each entry lacks either the state or the MSTI.
+#[cfg(not(target_endian = "big"))]
+#[test]
+fn test_bridge_mst_rejects_incomplete_entries() {
+    for raw in [
+        [
+            0x10, 0x00, 0x06, 0x80, 0x0c, 0x00, 0x01, 0x80, 0x06, 0x00, 0x01,
+            0x00, 0x03, 0x00, 0x00, 0x00,
+        ],
+        [
+            0x10, 0x00, 0x06, 0x80, 0x0c, 0x00, 0x01, 0x80, 0x05, 0x00, 0x02,
+            0x00, 0x03, 0x00, 0x00, 0x00,
+        ],
+    ] {
+        let mst = NlaBuffer::new(&raw).unwrap();
+        let entry = NlaBuffer::new(mst.value()).unwrap();
+        assert!(BridgeMstEntry::parse(&entry).is_err());
+        assert!(AfSpecBridge::parse(&mst).is_err());
+    }
+}
+
+// Raw RTM_SETLINK requests from the same capture, with attribute 42
+// alongside the MST entry and inside it, respectively.
+#[cfg(not(target_endian = "big"))]
+#[test]
+fn test_bridge_mst_preserves_unknown_children() {
+    for raw in [
+        [
+            0x20, 0x00, 0x06, 0x80, 0x14, 0x00, 0x01, 0x80, 0x06, 0x00, 0x01,
+            0x00, 0x03, 0x00, 0x00, 0x00, 0x05, 0x00, 0x02, 0x00, 0x03, 0x00,
+            0x00, 0x00, 0x06, 0x00, 0x2a, 0x00, 0xab, 0xcd, 0x00, 0x00,
+        ],
+        [
+            0x20, 0x00, 0x06, 0x80, 0x1c, 0x00, 0x01, 0x80, 0x06, 0x00, 0x01,
+            0x00, 0x03, 0x00, 0x00, 0x00, 0x05, 0x00, 0x02, 0x00, 0x03, 0x00,
+            0x00, 0x00, 0x06, 0x00, 0x2a, 0x00, 0xab, 0xcd, 0x00, 0x00,
+        ],
+    ] {
+        let mst = NlaBuffer::new(&raw).unwrap();
+        let parsed = AfSpecBridge::parse(&mst).unwrap();
+        assert!(matches!(parsed, AfSpecBridge::Other(_)));
+
+        let mut buf = Vec::new();
+        parsed.emit(&mut buf).unwrap();
+        assert_eq!(buf, raw);
+    }
 }
 
 // nlmon capture of the iproute2 `RTM_SETLINK` request (netlink header
