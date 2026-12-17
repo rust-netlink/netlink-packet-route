@@ -280,7 +280,7 @@ impl std::fmt::Display for RouteIp6Tunnel {
         match self {
             Self::Id(id) => write!(f, "id {id}"),
             Self::Destination(dst) => write!(f, "dst {dst}"),
-            Self::Source(src) => write!(f, "src, {src}"),
+            Self::Source(src) => write!(f, "src {src}"),
             Self::HopLimit(hoplimit) => write!(f, "hoplimit {hoplimit}"),
             Self::Tc(tc) => write!(f, "tc {tc}"),
             Self::Flags(flags) => {
