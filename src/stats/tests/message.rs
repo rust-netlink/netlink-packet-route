@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 use netlink_packet_core::{
     DefaultNla, EmitWriter, Emitable, EncodeErrorKind, NetlinkHeader,
-    NetlinkMessage, NetlinkPayload, Nla, ParseableParametrized,
+    NetlinkMessage, NetlinkPayload, Nla, ParseableParametrized, NLM_F_REQUEST,
 };
 
 use crate::{
@@ -79,75 +79,90 @@ fn test_parsing_combined_stats() {
     assert_eq!(buf, raw);
 }
 
-// Test RTM_NEWSTATS message-level parsing via RouteNetlinkMessage
-#[test]
-fn test_parsing_rtm_newstats_message() {
-    // Build a minimal RTM_NEWSTATS payload: header + one AF_SPEC NLA
-    let stats_msg = StatsMessage {
-        header: StatsHeader {
-            family: AddressFamily::Unspec,
-            ifindex: 1,
-            filter_mask: StatsFilterMask::AfSpec,
-        },
-        attributes: vec![StatsAttribute::AfSpec(AfSpecStats(vec![]))],
-    };
-
-    let mut header = NetlinkHeader::default();
-    let mut body = Vec::new();
-    stats_msg.emit(&mut body).unwrap();
-    header.length = 16 + body.len() as u32;
-    header.message_type = 92; // RTM_NEWSTATS
-
-    let msg = NetlinkMessage::new(
-        header,
-        NetlinkPayload::from(RouteNetlinkMessage::NewStats(stats_msg)),
-    );
-
-    let mut buf = Vec::new();
-    msg.emit(&mut buf).unwrap();
-
-    let parsed = NetlinkMessage::deserialize(&buf).unwrap();
-    assert_eq!(parsed, msg);
-
-    match parsed.payload {
-        NetlinkPayload::InnerMessage(RouteNetlinkMessage::NewStats(_)) => {}
-        _ => panic!("expected NewStats message"),
-    }
-}
-
-// Test RTM_GETSTATS message-level parsing via RouteNetlinkMessage
+// nlmon capture of the `RTM_GETSTATS` request on Linux 7.3.8 triggered by:
+//
+//      ip link add dummy0 type dummy
+//      ip link set dummy0 up
+//      ip stats show dev dummy0 group afstats
+#[cfg(not(target_endian = "big"))]
 #[test]
 fn test_parsing_rtm_getstats_message() {
-    let stats_msg = StatsMessage {
-        header: StatsHeader {
-            family: AddressFamily::Unspec,
-            ifindex: 2,
-            filter_mask: StatsFilterMask::Link64,
-        },
-        attributes: vec![],
-    };
+    let raw: Vec<u8> = vec![
+        0x1c, 0x00, 0x00, 0x00, // length 28
+        0x5e, 0x00, // RTM_GETSTATS 94
+        0x01, 0x00, // NLM_F_REQUEST
+        0xf0, 0xa4, 0x23, 0x6b, // sequence number
+        0x00, 0x00, 0x00, 0x00, // port number
+        0x00, 0x00, 0x00, 0x00, // family AF_UNSPEC, padding
+        0x03, 0x00, 0x00, 0x00, // ifindex 3
+        0x10, 0x00, 0x00, 0x00, // filter_mask = AfSpec
+    ];
 
     let mut header = NetlinkHeader::default();
-    let mut body = Vec::new();
-    stats_msg.emit(&mut body).unwrap();
-    header.length = 16 + body.len() as u32;
-    header.message_type = 94; // RTM_GETSTATS
+    header.length = 28;
+    header.message_type = 94;
+    header.flags = NLM_F_REQUEST;
+    header.sequence_number = 0x6b23_a4f0;
 
-    let msg = NetlinkMessage::new(
+    let expected = NetlinkMessage::new(
         header,
-        NetlinkPayload::from(RouteNetlinkMessage::GetStats(stats_msg)),
+        NetlinkPayload::from(RouteNetlinkMessage::GetStats(StatsMessage {
+            header: StatsHeader {
+                family: AddressFamily::Unspec,
+                ifindex: 3,
+                filter_mask: StatsFilterMask::AfSpec,
+            },
+            attributes: vec![],
+        })),
     );
 
+    assert_eq!(NetlinkMessage::deserialize(&raw).unwrap(), expected);
+
     let mut buf = Vec::new();
-    msg.emit(&mut buf).unwrap();
+    expected.emit(&mut buf).unwrap();
+    assert_eq!(buf, raw);
+}
 
-    let parsed = NetlinkMessage::deserialize(&buf).unwrap();
-    assert_eq!(parsed, msg);
+// nlmon capture of the kernel `RTM_NEWSTATS` reply to the request above. No
+// address family has statistics for dummy0, so `IFLA_STATS_AF_SPEC` is empty.
+#[cfg(not(target_endian = "big"))]
+#[test]
+fn test_parsing_rtm_newstats_message() {
+    let raw: Vec<u8> = vec![
+        0x20, 0x00, 0x00, 0x00, // length 32
+        0x5c, 0x00, // RTM_NEWSTATS 92
+        0x00, 0x00, // flags
+        0xf0, 0xa4, 0x23, 0x6b, // sequence number
+        0x9f, 0x5d, 0x1f, 0x00, // port number
+        0x00, 0x00, 0x00, 0x00, // family AF_UNSPEC, padding
+        0x03, 0x00, 0x00, 0x00, // ifindex 3
+        0x10, 0x00, 0x00, 0x00, // filter_mask = AfSpec
+        0x04, 0x00, 0x05, 0x00, // IFLA_STATS_AF_SPEC, empty
+    ];
 
-    match parsed.payload {
-        NetlinkPayload::InnerMessage(RouteNetlinkMessage::GetStats(_)) => {}
-        _ => panic!("expected GetStats message"),
-    }
+    let mut header = NetlinkHeader::default();
+    header.length = 32;
+    header.message_type = 92;
+    header.sequence_number = 0x6b23_a4f0;
+    header.port_number = 0x001f_5d9f;
+
+    let expected = NetlinkMessage::new(
+        header,
+        NetlinkPayload::from(RouteNetlinkMessage::NewStats(StatsMessage {
+            header: StatsHeader {
+                family: AddressFamily::Unspec,
+                ifindex: 3,
+                filter_mask: StatsFilterMask::AfSpec,
+            },
+            attributes: vec![StatsAttribute::AfSpec(AfSpecStats(vec![]))],
+        })),
+    );
+
+    assert_eq!(NetlinkMessage::deserialize(&raw).unwrap(), expected);
+
+    let mut buf = Vec::new();
+    expected.emit(&mut buf).unwrap();
+    assert_eq!(buf, raw);
 }
 
 // Test that unknown NLA types are preserved as Other(DefaultNla)
