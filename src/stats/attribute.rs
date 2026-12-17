@@ -6,7 +6,7 @@ use netlink_packet_core::{
 };
 
 use super::{
-    af_spec::AfSpecStats,
+    af_spec::AfSpecStat,
     get_filters::StatsGetFilter,
     message::StatsMessageType,
     offload::{parse_offload_xstats_inner, OffloadXstat},
@@ -29,7 +29,7 @@ pub enum StatsAttribute {
     LinkXstats(Vec<LinkXstatGroup>),
     LinkXstatsPort(Vec<LinkXstatGroup>),
     LinkOffloadXstats(Vec<OffloadXstat>),
-    AfSpec(AfSpecStats),
+    AfSpec(Vec<AfSpecStat>),
     /// `IFLA_STATS_GET_FILTERS` in an `RTM_GETSTATS` request.
     GetFilters(Vec<StatsGetFilter>),
     /// `IFLA_STATS_SET_OFFLOAD_XSTATS_L3_STATS` in an `RTM_SETSTATS` request.
@@ -123,9 +123,10 @@ impl<'a> ParseableParametrized<NlaBuffer<'a>, StatsMessageType>
                         parse_offload_xstats_inner(buf).context(err)?,
                     )
                 }
-                IFLA_STATS_AF_SPEC => Self::AfSpec(
-                    AfSpecStats::parse(buf).context("invalid AF_SPEC stats")?,
-                ),
+                IFLA_STATS_AF_SPEC => {
+                    let err = "invalid IFLA_STATS_AF_SPEC value";
+                    Self::AfSpec(Vec::<AfSpecStat>::parse(buf).context(err)?)
+                }
                 kind => {
                     Self::Other(DefaultNla::parse(buf).with_context(|| {
                         format!("unknown IFLA_STATS type {kind}")

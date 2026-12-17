@@ -15,7 +15,7 @@ mod xstats;
 mod tests;
 
 pub use self::{
-    af_spec::{AfSpecStat, AfSpecStats, MplsLinkStats},
+    af_spec::{AfSpecStat, MplsLinkStats},
     attribute::StatsAttribute,
     bond::{Bond3AdStats, BondXstat},
     bridge::{

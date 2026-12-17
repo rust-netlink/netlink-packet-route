@@ -6,9 +6,8 @@ use netlink_packet_core::{
 
 use crate::{
     stats::{
-        AfSpecStats, HwStatsInfo, HwStatsInfoEntry, OffloadXstat,
-        StatsAttribute, StatsFilterMask, StatsHeader, StatsMessage,
-        StatsMessageType,
+        HwStatsInfo, HwStatsInfoEntry, OffloadXstat, StatsAttribute,
+        StatsFilterMask, StatsHeader, StatsMessage, StatsMessageType,
     },
     AddressFamily, RouteNetlinkMessage,
 };
@@ -64,7 +63,7 @@ fn test_parsing_combined_stats() {
                     used: Some(false),
                 })],
             )]),
-            StatsAttribute::AfSpec(AfSpecStats(vec![])),
+            StatsAttribute::AfSpec(vec![]),
         ],
     };
 
@@ -154,7 +153,7 @@ fn test_parsing_rtm_newstats_message() {
                 ifindex: 3,
                 filter_mask: StatsFilterMask::AfSpec,
             },
-            attributes: vec![StatsAttribute::AfSpec(AfSpecStats(vec![]))],
+            attributes: vec![StatsAttribute::AfSpec(vec![])],
         })),
     );
 
