@@ -7,9 +7,9 @@ use netlink_packet_core::{
 
 use crate::{
     stats::{
-        AfSpecStats, HwStatsInfo, HwStatsInfoEntry, OffloadXstat,
-        OffloadXstatsFilterMask, StatsAttribute, StatsFilterMask,
-        StatsGetFilter, StatsHeader, StatsMessage, StatsMessageType,
+        HwStatsInfo, HwStatsInfoEntry, OffloadXstat, OffloadXstatsFilterMask,
+        StatsAttribute, StatsFilterMask, StatsGetFilter, StatsHeader,
+        StatsMessage, StatsMessageType,
     },
     AddressFamily, RouteNetlinkMessage,
 };
@@ -271,7 +271,7 @@ fn test_parsing_stats_reply_with_unknown_filter_bit() {
             filter_mask: StatsFilterMask::AfSpec
                 | StatsFilterMask::from_bits_retain(0x20),
         },
-        attributes: vec![StatsAttribute::AfSpec(AfSpecStats(vec![]))],
+        attributes: vec![StatsAttribute::AfSpec(vec![])],
     };
 
     let parsed =

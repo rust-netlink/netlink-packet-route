@@ -3,8 +3,8 @@ use netlink_packet_core::{Emitable, ParseableParametrized};
 
 use crate::{
     stats::{
-        AfSpecStat, AfSpecStats, MplsLinkStats, StatsAttribute,
-        StatsFilterMask, StatsHeader, StatsMessage, StatsMessageType,
+        AfSpecStat, MplsLinkStats, StatsAttribute, StatsFilterMask,
+        StatsHeader, StatsMessage, StatsMessageType,
     },
     AddressFamily,
 };
@@ -39,9 +39,9 @@ fn test_parsing_af_spec_mpls() {
                 | StatsFilterMask::LinkOffloadXstats
                 | StatsFilterMask::AfSpec,
         },
-        attributes: vec![StatsAttribute::AfSpec(AfSpecStats(vec![
-            AfSpecStat::Mpls(MplsLinkStats::default()),
-        ]))],
+        attributes: vec![StatsAttribute::AfSpec(vec![AfSpecStat::Mpls(
+            MplsLinkStats::default(),
+        )])],
     };
 
     assert_eq!(
@@ -90,14 +90,14 @@ fn test_parsing_af_spec_mpls_with_64bit_pad() {
             ifindex: 29,
             filter_mask: StatsFilterMask::AfSpec,
         },
-        attributes: vec![StatsAttribute::AfSpec(AfSpecStats(vec![
-            AfSpecStat::Mpls(MplsLinkStats {
+        attributes: vec![StatsAttribute::AfSpec(vec![AfSpecStat::Mpls(
+            MplsLinkStats {
                 rx_packets: 3,
                 rx_bytes: 264,
                 rx_noroute: 3,
                 ..Default::default()
-            }),
-        ]))],
+            },
+        )])],
     };
 
     assert_eq!(
@@ -134,9 +134,9 @@ fn test_parsing_af_spec_mpls_with_extra_child_round_trips_opaquely() {
             ifindex: 1,
             filter_mask: StatsFilterMask::AfSpec,
         },
-        attributes: vec![StatsAttribute::AfSpec(AfSpecStats(vec![
-            AfSpecStat::Mpls(MplsLinkStats::default()),
-        ]))],
+        attributes: vec![StatsAttribute::AfSpec(vec![AfSpecStat::Mpls(
+            MplsLinkStats::default(),
+        )])],
     };
     let mut raw = Vec::new();
     valid.emit(&mut raw).unwrap();
@@ -155,8 +155,8 @@ fn test_parsing_af_spec_mpls_with_extra_child_round_trips_opaquely() {
             .unwrap();
     match &parsed.attributes[0] {
         StatsAttribute::AfSpec(stats) => {
-            assert_eq!(stats.0.len(), 1);
-            assert!(matches!(stats.0[0], AfSpecStat::Other(_)));
+            assert_eq!(stats.len(), 1);
+            assert!(matches!(stats[0], AfSpecStat::Other(_)));
         }
         other => panic!("expected AF_SPEC stats, got {other:?}"),
     }
@@ -198,15 +198,15 @@ fn test_parsing_af_spec_mpls_with_trailing_bytes() {
             ifindex: 29,
             filter_mask: StatsFilterMask::AfSpec,
         },
-        attributes: vec![StatsAttribute::AfSpec(AfSpecStats(vec![
-            AfSpecStat::Mpls(MplsLinkStats {
+        attributes: vec![StatsAttribute::AfSpec(vec![AfSpecStat::Mpls(
+            MplsLinkStats {
                 rx_packets: 3,
                 rx_bytes: 264,
                 rx_noroute: 3,
                 remains: vec![0xe1, 0xe2, 0xe3, 0xe4, 0xe5, 0xe6, 0xe7, 0xe8],
                 ..Default::default()
-            }),
-        ]))],
+            },
+        )])],
     };
 
     assert_eq!(
@@ -250,13 +250,13 @@ fn test_parsing_short_af_spec_mpls() {
             ifindex: 29,
             filter_mask: StatsFilterMask::AfSpec,
         },
-        attributes: vec![StatsAttribute::AfSpec(AfSpecStats(vec![
-            AfSpecStat::Mpls(MplsLinkStats {
+        attributes: vec![StatsAttribute::AfSpec(vec![AfSpecStat::Mpls(
+            MplsLinkStats {
                 rx_packets: 3,
                 rx_bytes: 264,
                 ..Default::default()
-            }),
-        ]))],
+            },
+        )])],
     };
 
     assert_eq!(

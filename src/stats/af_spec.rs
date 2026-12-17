@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 use netlink_packet_core::{
-    append_bytes, DecodeError, DefaultNla, EmitWriter, Emitable, EncodeError,
+    append_bytes, DecodeError, DefaultNla, EmitWriter, EncodeError,
     ErrorContext, Nla, NlaBuffer, Parseable,
 };
 use zerocopy::{FromBytes, Immutable, IntoBytes, KnownLayout, Unaligned};
@@ -103,7 +103,8 @@ impl Nla for MplsLinkStats {
     }
 }
 
-/// A parsed entry inside `IFLA_STATS_AF_SPEC`.
+/// Statistics of one address family inside `IFLA_STATS_AF_SPEC`. The kernel
+/// nests one attribute per address family, using `AF_*` as the type.
 #[derive(Debug, PartialEq, Eq, Clone)]
 #[non_exhaustive]
 pub enum AfSpecStat {
@@ -128,32 +129,16 @@ impl Nla for AfSpecStat {
     }
 }
 
-/// Parsed content of `IFLA_STATS_AF_SPEC`.
-#[derive(Debug, PartialEq, Eq, Clone, Default)]
-#[non_exhaustive]
-pub struct AfSpecStats(pub Vec<AfSpecStat>);
-
-impl Emitable for AfSpecStats {
-    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
-        self.0.emit_nested(out)
-    }
-}
-
-impl AfSpecStats {
-    pub fn parse(buf: &NlaBuffer<'_>) -> Result<Self, DecodeError> {
-        let mut entries = Vec::new();
-        for nla in buf.nlas().context("invalid NLA in AF_SPEC stats")? {
-            let family = nla.kind_bare();
-            if family == AF_MPLS {
-                entries.push(match parse_mpls_stats(&nla)? {
-                    Some(stats) => AfSpecStat::Mpls(stats),
-                    None => AfSpecStat::Other(DefaultNla::parse(&nla)?),
-                });
-            } else {
-                entries.push(AfSpecStat::Other(DefaultNla::parse(&nla)?));
+impl<'a> Parseable<NlaBuffer<'a>> for AfSpecStat {
+    fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
+        Ok(if buf.kind_bare() == AF_MPLS {
+            match parse_mpls_stats(buf)? {
+                Some(stats) => Self::Mpls(stats),
+                None => Self::Other(DefaultNla::parse(buf)?),
             }
-        }
-        Ok(AfSpecStats(entries))
+        } else {
+            Self::Other(DefaultNla::parse(buf)?)
+        })
     }
 }
 
