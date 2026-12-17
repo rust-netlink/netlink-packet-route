@@ -18,12 +18,13 @@ use netlink_packet_route::{
         BridgePortState, BridgeVlanInfoFlags, ErSpanDir, ErSpanVersion,
         GreIoFlags, Icmp6Stats, In6AddrGenMode, Inet6CacheInfo,
         Inet6IfaceFlags, Inet6Stats, InetDevConfRequest, InfoBareUdp,
-        InfoBridge, InfoBridgePort, InfoGre, InfoGre6, InfoGtp, InfoIpTunnel,
-        InfoIpoib, InfoMacVlan, InfoNetkit, InfoVlanFlags, InfoVxlan,
-        Ip6TunnelFlags, IpTunnelFlags, LacpState, LinkAttribute, LinkExtMask,
-        LinkFlags, LinkPhysId, LinkXdp, MacVlanMacAddr, MctpPhysBinding,
-        NetkitPairing, TunnelEncapFlags, VfInfoBroadcast, VfInfoMac, VlanFlags,
-        VlanQosMappingEntry, VxlanPortRange, XdpAttached, XdpFlags,
+        InfoBridge, InfoBridgePort, InfoCan, InfoGre, InfoGre6, InfoGtp,
+        InfoIpTunnel, InfoIpoib, InfoMacVlan, InfoNetkit, InfoVlanFlags,
+        InfoVxlan, Ip6TunnelFlags, IpTunnelFlags, LacpState, LinkAttribute,
+        LinkExtMask, LinkFlags, LinkPhysId, LinkXdp, MacVlanMacAddr,
+        MctpPhysBinding, NetkitPairing, TunnelEncapFlags, VfInfoBroadcast,
+        VfInfoMac, VlanFlags, VlanQosMappingEntry, VxlanPortRange, XdpAttached,
+        XdpFlags,
     },
     neighbour::{
         NeighbourCacheInfo, NeighbourFdbActivityNotifyFlags, NeighbourState,
@@ -143,6 +144,7 @@ fn corrected_api_names_and_types_are_public() {
     let _ = InfoVxlan::RemCsumTx(false);
     let _ = InfoVxlan::RemCsumRx(false);
     let _ = InfoVxlan::VniFilter(false);
+    let _: InfoCan = InfoCan::Restart;
     let _ = InfoGtp::PdpHashSize(1024);
     let _: InfoGtp = InfoGtp::CreateSockets;
     let _ = InfoBridgePort::NeighSuppress(false);
