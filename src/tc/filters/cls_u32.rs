@@ -44,7 +44,7 @@ impl TcFilterU32 {
 pub enum TcFilterU32Option {
     ClassId(TcHandle),
     Hash(u32),
-    Link(u32),
+    Link(TcHandle),
     Divisor(u32),
     Selector(TcU32Selector),
     Police(Vec<TcPoliceOption>),
@@ -66,11 +66,11 @@ impl Nla for TcFilterU32Option {
             }
             Self::Pcnt(value) => value.emit_nested(out)?,
             Self::Mark(value) => value.emit_nested(out)?,
-            Self::Hash(i) | Self::Link(i) | Self::Divisor(i) => {
-                append_u32(out, *i);
-            }
+            Self::Hash(i) | Self::Divisor(i) => append_u32(out, *i),
             Self::Flags(f) => append_u32(out, f.bits()),
-            Self::ClassId(i) => append_u32(out, (*i).into()),
+            Self::ClassId(i) | Self::Link(i) => {
+                append_u32(out, (*i).into());
+            }
             Self::Selector(s) => s.emit_nested(out)?,
             Self::Action(acts) => {
                 TcActionList::from(acts.as_slice()).emit_nested(out)?
@@ -109,9 +109,9 @@ impl<'a> Parseable<NlaBuffer<'a>> for TcFilterU32Option {
             TCA_U32_HASH => Self::Hash(
                 parse_u32(payload).context("failed to parse TCA_U32_HASH")?,
             ),
-            TCA_U32_LINK => Self::Link(
+            TCA_U32_LINK => Self::Link(TcHandle::from(
                 parse_u32(payload).context("failed to parse TCA_U32_LINK")?,
-            ),
+            )),
             TCA_U32_DIVISOR => Self::Divisor(
                 parse_u32(payload)
                     .context("failed to parse TCA_U32_DIVISOR")?,

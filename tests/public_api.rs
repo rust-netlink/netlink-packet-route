@@ -218,6 +218,7 @@ fn corrected_api_names_and_types_are_public() {
 
     let _ = TcFilterU32Option::InDev("eth0".to_string());
     let _ = TcFilterU32Option::Pcnt(Default::default());
+    let _ = TcFilterU32Option::Link(TcHandle::new(0x9000, 0));
     let _ = TcFilterMatchAllOption::Pcnt(Default::default());
     let _ = TcFilterFlowerOption::ClassId(TcHandle::new(1, 2));
     let _ = TcFilterFlowerOption::IpProtocol(IpProtocol::Tcp);
