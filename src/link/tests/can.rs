@@ -65,6 +65,44 @@ fn test_parsing_link_can_add() {
     assert_eq!(buf, raw);
 }
 
+// nlmon capture of `ip link set dev can0 type can restart` on Linux 7.3.8.
+// IFLA_CAN_RESTART is a request only, not part of a link dump.
+#[cfg(not(target_endian = "big"))]
+#[test]
+fn test_parsing_link_can_restart() {
+    let raw = [
+        0x00, 0x00, 0x00, 0x00, 0x08, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+        0x00, 0x00, 0x00, 0x00, 0x18, 0x00, 0x12, 0x00, 0x08, 0x00, 0x01, 0x00,
+        0x63, 0x61, 0x6e, 0x00, 0x0c, 0x00, 0x02, 0x00, 0x08, 0x00, 0x07, 0x00,
+        0x01, 0x00, 0x00, 0x00,
+    ];
+    let expected = LinkMessage {
+        header: LinkHeader {
+            index: 8,
+            ..Default::default()
+        },
+        attributes: vec![LinkAttribute::LinkInfo(vec![
+            LinkInfo::Kind(InfoKind::Can),
+            LinkInfo::Data(InfoData::Can(vec![InfoCan::Restart])),
+        ])],
+    };
+    assert_eq!(expected, LinkMessage::parse(&raw).unwrap());
+
+    let mut buf = Vec::new();
+    expected.emit(&mut buf).unwrap();
+    assert_eq!(buf, raw);
+
+    // IFLA_CAN_RESTART from two more RTM_NEWLINK requests captured with
+    // nlmon: a zero value still requests a restart, but needs four bytes.
+    let zero = [0x08, 0x00, 0x07, 0x00, 0x00, 0x00, 0x00, 0x00];
+    assert_eq!(
+        InfoCan::parse(&NlaBuffer::new(&zero).unwrap()).unwrap(),
+        InfoCan::Restart
+    );
+    let empty = [0x04, 0x00, 0x07, 0x00];
+    assert!(InfoCan::parse(&NlaBuffer::new(&empty).unwrap()).is_err());
+}
+
 // Captured from kernel 7.2.7 with iproute2-7.2.0 and the dummy_can driver,
 // trimmed to IFLA_LINKINFO
 // ```sh

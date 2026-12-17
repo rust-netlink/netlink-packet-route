@@ -558,7 +558,9 @@ pub enum InfoCan {
     State(CanState),
     CtrlMode(CanCtrlMode),
     RestartMs(u32),
-    Restart(u32),
+    /// Request a manual restart after bus-off. Linux requires a `u32` but
+    /// checks only the attribute's presence. Emit 1 like iproute2.
+    Restart,
     BerrCounter(CanBerrCounter),
     DataBitTiming(CanBitTiming),
     DataBitTimingConst(CanBitTimingConst),
@@ -584,8 +586,8 @@ impl Nla for InfoCan {
                 append_u32(out, *v);
                 Ok(())
             }
-            Self::Restart(v) => {
-                append_u32(out, *v);
+            Self::Restart => {
+                append_u32(out, 1);
                 Ok(())
             }
             Self::BerrCounter(v) => v.emit_nested(out),
@@ -616,7 +618,7 @@ impl Nla for InfoCan {
             Self::State(_) => IFLA_CAN_STATE,
             Self::CtrlMode(_) => IFLA_CAN_CTRLMODE,
             Self::RestartMs(_) => IFLA_CAN_RESTART_MS,
-            Self::Restart(_) => IFLA_CAN_RESTART,
+            Self::Restart => IFLA_CAN_RESTART,
             Self::BerrCounter(_) => IFLA_CAN_BERR_COUNTER,
             Self::DataBitTiming(_) => IFLA_CAN_DATA_BITTIMING,
             Self::DataBitTimingConst(_) => IFLA_CAN_DATA_BITTIMING_CONST,
@@ -657,9 +659,10 @@ impl<'a> Parseable<NlaBuffer<'a>> for InfoCan {
                 parse_u32(payload)
                     .context("invalid IFLA_CAN_RESTART_MS value")?,
             ),
-            IFLA_CAN_RESTART => Self::Restart(
-                parse_u32(payload).context("invalid IFLA_CAN_RESTART value")?,
-            ),
+            IFLA_CAN_RESTART => {
+                parse_u32(payload).context("invalid IFLA_CAN_RESTART value")?;
+                Self::Restart
+            }
             IFLA_CAN_BERR_COUNTER => Self::BerrCounter(
                 CanBerrCounter::parse(payload)
                     .context("invalid IFLA_CAN_BERR_COUNTER")?,
