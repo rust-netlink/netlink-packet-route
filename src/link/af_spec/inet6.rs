@@ -134,10 +134,7 @@ impl<'a> Parseable<NlaBuffer<'a>> for AfSpecInet6 {
                     .context("invalid IFLA_INET6_RA_MTU value")?,
             ),
             kind => Self::Other(DefaultNla::parse(buf).with_context(|| {
-                format!(
-                    "unknown AF_INET6 NLA type {kind} for \
-                     IFLA_AF_SPEC(AF_UNSPEC)"
-                )
+                format!("unknown AF_INET6 NLA type {kind}")
             })?),
         })
     }

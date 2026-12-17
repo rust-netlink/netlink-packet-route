@@ -390,23 +390,79 @@ fn link_proto_down_reason_is_nested() {
     assert_eq!(u16::from_ne_bytes([raw[2], raw[3]]), 55 | NLA_F_NESTED);
 }
 
+// Kernel RTM_NEWLINK replies for the same dummy bridge port on Linux 7.3.8,
+// captured with nlmon and trimmed to selected IFLA_PROTINFO children.
+#[cfg(all(
+    not(target_endian = "big"),
+    any(target_os = "linux", target_os = "fuchsia", target_os = "android")
+))]
 #[test]
-fn link_proto_info_nested_flag_depends_on_family() {
-    use netlink_packet_core::NLA_F_NESTED;
+fn test_parsing_link_proto_info_by_family() {
+    #[cfg(feature = "link-af-spec")]
+    use crate::link::{AfSpecInet6, In6AddrGenMode, Inet6IfaceFlags};
+    #[cfg(feature = "link-info")]
+    use crate::link::{BridgePortState, InfoBridgePort};
 
-    let inet6 = LinkAttribute::ProtoInfoInet6(vec![]);
-    assert_eq!(inet6.kind(), 12);
-    let mut raw = Vec::new();
-    inet6.emit(&mut raw).unwrap();
-    assert_eq!(
-        u16::from_ne_bytes([raw[2], raw[3]]),
+    // `bridge -d link show dev p0`: IFLA_PROTINFO has NLA_F_NESTED.
+    let bridge = [
+        0x07, 0x00, 0x01, 0x00, 0x07, 0x00, 0x00, 0x00, 0xc3, 0x00, 0x01, 0x00,
+        0x00, 0x00, 0x00, 0x00, 0x24, 0x00, 0x0c, 0x80, 0x05, 0x00, 0x01, 0x00,
+        0x03, 0x00, 0x00, 0x00, 0x06, 0x00, 0x02, 0x00, 0x20, 0x00, 0x00, 0x00,
+        0x08, 0x00, 0x03, 0x00, 0x64, 0x00, 0x00, 0x00, 0x05, 0x00, 0x08, 0x00,
+        0x01, 0x00, 0x00, 0x00,
+    ];
+    #[cfg(feature = "link-info")]
+    let bridge_attr = LinkAttribute::ProtoInfoBridge(vec![
+        InfoBridgePort::State(BridgePortState::Forwarding),
+        InfoBridgePort::Priority(32),
+        InfoBridgePort::Cost(100),
+        InfoBridgePort::Learning(true),
+    ]);
+    #[cfg(not(feature = "link-info"))]
+    let bridge_attr = LinkAttribute::ProtoInfoUnknown(DefaultNla::new(
+        0x800c,
+        bridge[20..].to_vec(),
+    ));
+
+    // AF_INET6 RTM_GETLINK dump: IFLA_PROTINFO has no nested flag.
+    let inet6 = [
+        0x0a, 0x00, 0x01, 0x00, 0x07, 0x00, 0x00, 0x00, 0xc3, 0x00, 0x01, 0x00,
+        0x00, 0x00, 0x00, 0x00, 0x14, 0x00, 0x0c, 0x00, 0x08, 0x00, 0x01, 0x00,
+        0x10, 0x00, 0x00, 0x80, 0x05, 0x00, 0x08, 0x00, 0x00, 0x00, 0x00, 0x00,
+    ];
+    #[cfg(feature = "link-af-spec")]
+    let inet6_attr = LinkAttribute::ProtoInfoInet6(vec![
+        AfSpecInet6::Flags(Inet6IfaceFlags::Ready | Inet6IfaceFlags::RsSent),
+        AfSpecInet6::AddrGenMode(In6AddrGenMode::Eui64),
+    ]);
+    #[cfg(not(feature = "link-af-spec"))]
+    let inet6_attr = LinkAttribute::ProtoInfoUnknown(DefaultNla::new(
         12,
-        "the IPv6 IFLA_PROTINFO dump path uses nla_nest_start_noflag()"
-    );
+        inet6[20..].to_vec(),
+    ));
 
-    let bridge = LinkAttribute::ProtoInfoBridge(vec![]);
-    assert_eq!(bridge.kind(), 12 | NLA_F_NESTED);
-    let mut raw = Vec::new();
-    bridge.emit(&mut raw).unwrap();
-    assert_eq!(u16::from_ne_bytes([raw[2], raw[3]]), 12 | NLA_F_NESTED);
+    for (raw, interface_family, attr) in [
+        (&bridge[..], AddressFamily::Bridge, bridge_attr),
+        (&inet6[..], AddressFamily::Inet6, inet6_attr),
+    ] {
+        let expected = LinkMessage {
+            header: LinkHeader {
+                interface_family,
+                index: 7,
+                link_layer_type: LinkLayerType::Ether,
+                flags: LinkFlags::Up
+                    | LinkFlags::Broadcast
+                    | LinkFlags::Running
+                    | LinkFlags::NoArp
+                    | LinkFlags::LowerUp,
+                change_mask: LinkFlags::empty(),
+            },
+            attributes: vec![attr],
+        };
+        assert_eq!(expected, LinkMessage::parse(raw).unwrap());
+
+        let mut buf = Vec::new();
+        expected.emit(&mut buf).unwrap();
+        assert_eq!(buf, raw);
+    }
 }

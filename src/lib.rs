@@ -45,6 +45,9 @@
 //! `link-af-spec`, `link-info` and `link-sriov`. With one of those disabled the
 //! corresponding attribute is parsed into `LinkAttribute::Other` instead of
 //! being decoded.
+//! For `IFLA_PROTINFO`, `link-info` enables bridge port decoding and
+//! `link-af-spec` enables IPv6 decoding. Without the corresponding feature,
+//! the attribute is preserved as `LinkAttribute::ProtoInfoUnknown`.
 //!
 //! The opt-in `pre-6.15` feature selects the IPv6 statistics wire layout used
 //! by kernels older than Linux 6.15. It is not enabled by `default` or `all`.
