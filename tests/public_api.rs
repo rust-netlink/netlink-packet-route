@@ -56,8 +56,9 @@ use netlink_packet_route::{
         TcFilterFlowerMplsLseOption, TcFilterFlowerOption,
         TcFilterFlowerTcpFlags, TcFilterMatchAll, TcFilterMatchAllOption,
         TcFilterU32, TcFilterU32Option, TcHandle, TcHeader, TcLinkLayer,
-        TcNatFlags, TcPoliceOption, TcQdiscFqCodel, TcQdiscFqCodelOption,
-        TcQdiscIngress, TcRateSpec, TcSizeSpec,
+        TcMirror, TcMirrorActionType, TcNatFlags, TcPoliceOption,
+        TcQdiscFqCodel, TcQdiscFqCodelOption, TcQdiscIngress, TcRateSpec,
+        TcSizeSpec,
     },
     ErSpanDir as RootErSpanDir, EthernetProtocol, IpProtocol,
     RouteNetlinkMessage,
@@ -167,7 +168,11 @@ fn corrected_api_names_and_types_are_public() {
     let _ = NeighbourTableAttribute::Params(Vec::new());
     let _ = NeighbourFdbActivityNotifyFlags::Notify
         | NeighbourFdbActivityNotifyFlags::Inactive;
-    let _ = TcActionMirrorOption::Params(Default::default());
+    let _ = TcActionMirrorOption::Params(TcMirror::new(
+        Default::default(),
+        TcMirrorActionType::EgressRedir,
+        1,
+    ));
     let _ = TcActionNatOption::Params(Default::default());
     let _ = TcActionTunnelKeyOption::Params(Default::default());
     let _ = LinkExtMask::Vf;
