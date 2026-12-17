@@ -10,8 +10,14 @@ use netlink_packet_core::{
     ErrorContext, Nla, NlaBuffer, Parseable,
 };
 
-use super::{ipv6_routing::srh_segment_count, Ipv6RoutingType};
-use crate::ip::{parse_ipv4_addr, parse_ipv6_addr};
+use super::{
+    ipv6_routing::{srh_next_header, srh_segment_count},
+    Ipv6RoutingType,
+};
+use crate::{
+    ip::{parse_ipv4_addr, parse_ipv6_addr},
+    IpProtocol,
+};
 
 const SEG6_LOCAL_ACTION: u16 = 1;
 const SEG6_LOCAL_SRH: u16 = 2;
@@ -165,7 +171,7 @@ impl std::fmt::Display for Seg6LocalAction {
 #[derive(Debug, PartialEq, Eq, Clone)]
 #[non_exhaustive]
 pub struct Seg6LocalSrh {
-    pub next_header: u8,
+    pub next_header: IpProtocol,
     pub routing_type: Ipv6RoutingType,
     /// Must not exceed the last index in the segment list.
     pub segments_left: u8,
@@ -179,7 +185,7 @@ pub struct Seg6LocalSrh {
 impl Default for Seg6LocalSrh {
     fn default() -> Self {
         Self {
-            next_header: 0,
+            next_header: IpProtocol::Hopopts,
             routing_type: Ipv6RoutingType::SegmentRouting,
             segments_left: 0,
             flags: Seg6LocalSrhFlags::empty(),
@@ -203,7 +209,7 @@ impl Nla for Seg6LocalSrh {
                 ),
             ));
         }
-        out.push(self.next_header);
+        out.push(srh_next_header(self.next_header)?);
         out.push(count * 2);
         out.push(self.routing_type.into());
         out.push(self.segments_left);
@@ -255,7 +261,7 @@ impl<'a> Parseable<NlaBuffer<'a>> for Seg6LocalSrh {
         }
         segments.reverse();
         Ok(Self {
-            next_header: payload[0],
+            next_header: IpProtocol::from(payload[0]),
             routing_type: payload[2].into(),
             segments_left,
             flags: Seg6LocalSrhFlags::from_bits_retain(payload[5]),
