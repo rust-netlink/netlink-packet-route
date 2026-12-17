@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 use netlink_packet_core::{
-    Emitable, NetlinkHeader, NetlinkMessage, NetlinkPayload,
+    DefaultNla, Emitable, NetlinkHeader, NetlinkMessage, NetlinkPayload,
     ParseableParametrized,
 };
 
@@ -64,8 +64,50 @@ fn test_parsing_filtered_getstats_request() {
     }
 }
 
+// nlmon captures of four RTM_GETSTATS requests on Linux 7.3.8. All five
+// groups were enabled in the header, but the kernel rejected each of these
+// nested filter kinds with EINVAL ("Unsupported attribute").
+#[test]
+fn test_parsing_unsupported_getstats_filters() {
+    for kind in [1, 2, 3, 5] {
+        let raw = [
+            0x00, 0x00, 0x00, 0x00, 0x06, 0x00, 0x00, 0x00, // ifindex 6
+            0x1f, 0x00, 0x00, 0x00, // filter_mask
+            0x0c, 0x00, 0x01, 0x80, // IFLA_STATS_GET_FILTERS
+            0x08, 0x00, kind, 0x00, 0x01, 0x00, 0x00, 0x00,
+        ];
+        let expected = StatsMessage {
+            header: StatsHeader {
+                family: AddressFamily::Unspec,
+                ifindex: 6,
+                filter_mask: StatsFilterMask::Link64
+                    | StatsFilterMask::LinkXstats
+                    | StatsFilterMask::LinkXstatsPort
+                    | StatsFilterMask::LinkOffloadXstats
+                    | StatsFilterMask::AfSpec,
+            },
+            attributes: vec![StatsAttribute::GetFilters(vec![
+                StatsGetFilter::Other(DefaultNla::new(
+                    u16::from(kind),
+                    vec![1, 0, 0, 0],
+                )),
+            ])],
+            message_type: StatsMessageType::GetStats,
+        };
+
+        let parsed =
+            StatsMessage::parse_with_param(&raw, StatsMessageType::GetStats)
+                .unwrap();
+        assert_eq!(parsed, expected);
+
+        let mut emitted = Vec::new();
+        parsed.emit(&mut emitted).unwrap();
+        assert_eq!(emitted, raw);
+    }
+}
+
 // nlmon capture of the `RTM_NEWSTATS` reply (netlink header removed) to the
-// filtered request above.
+// filtered offload request above.
 #[test]
 fn test_parsing_filtered_getstats_reply() {
     let raw = vec![

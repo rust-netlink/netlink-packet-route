@@ -80,7 +80,7 @@ fn public_values_are_constructible() {
     assert!(phys_id.is_empty());
     let _ = LinkPhysId::new([0xaa; 32]).unwrap();
     let _: NsIdMessage = Default::default();
-    let _ = StatsGetFilter::LinkXstatsPort(0);
+    let _ = StatsGetFilter::LinkOffloadXstats(2);
     let _ = OffloadXstat::HwStatsInfo(vec![HwStatsInfoEntry::L3Stats(
         HwStatsInfo::default(),
     )]);
