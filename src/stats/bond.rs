@@ -149,7 +149,7 @@ pub(crate) fn parse_bond_xstats(
         result.push(match kind {
             BOND_XSTATS_3AD => {
                 let mut stats = Vec::new();
-                let err = "failed to parse BOND_XSTATS_3AD ";
+                let err = "failed to parse BOND_XSTATS_3AD";
                 for nla in nla.nlas().context(err)? {
                     let parsed = Bond3AdStats::parse(&nla).context(err)?;
                     stats.push(parsed);
