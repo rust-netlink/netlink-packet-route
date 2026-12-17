@@ -30,7 +30,7 @@ impl<'a> Parseable<NlaBuffer<'a>> for InfoTun {
         #[allow(clippy::match_single_binding)]
         Ok(match buf.kind_bare() {
             kind => Self::Other(DefaultNla::parse(buf).with_context(|| {
-                format!("unknown NLA type {kind} for IFLA_INFO_DATA(vrf)")
+                format!("unknown NLA type {kind} for IFLA_INFO_DATA(tun)")
             })?),
         })
     }
