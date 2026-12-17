@@ -7,9 +7,9 @@ use netlink_packet_core::{
 
 use crate::{
     stats::{
-        HwStatsInfo, HwStatsInfoEntry, OffloadXstat, OffloadXstatsFilterMask,
-        StatsAttribute, StatsFilterMask, StatsGetFilter, StatsHeader,
-        StatsMessage, StatsMessageType,
+        AfSpecStats, HwStatsInfo, HwStatsInfoEntry, OffloadXstat,
+        OffloadXstatsFilterMask, StatsAttribute, StatsFilterMask,
+        StatsGetFilter, StatsHeader, StatsMessage, StatsMessageType,
     },
     AddressFamily, RouteNetlinkMessage,
 };
@@ -217,4 +217,70 @@ fn test_parsing_setstats_l3_offload_request() {
         }
         payload => panic!("unexpected payload: {payload:?}"),
     }
+}
+
+// nlmon capture of the `RTM_GETSTATS` request (netlink header removed) on
+// Linux 7.3.8 triggered by:
+//
+//      ip stats show dev dummy0
+//
+// Without `group`, iproute2 requests every group, which matches
+// `StatsFilterMask::all()`.
+#[test]
+fn test_parsing_getstats_request_all_groups() {
+    let raw = vec![
+        0x00, 0x00, 0x00, 0x00, // family AF_UNSPEC, padding
+        0x03, 0x00, 0x00, 0x00, // ifindex 3
+        0x1f, 0x00, 0x00, 0x00, // filter_mask
+    ];
+    let expected = StatsMessage {
+        header: StatsHeader {
+            family: AddressFamily::Unspec,
+            ifindex: 3,
+            filter_mask: StatsFilterMask::all(),
+        },
+        attributes: vec![],
+    };
+
+    let parsed =
+        StatsMessage::parse_with_param(&raw, StatsMessageType::GetStats)
+            .unwrap();
+    assert_eq!(parsed, expected);
+
+    let mut emitted = Vec::new();
+    expected.emit(&mut emitted).unwrap();
+    assert_eq!(emitted, raw);
+}
+
+// nlmon capture of the kernel `RTM_NEWSTATS` reply (netlink header removed)
+// on Linux 7.3.8 to an `RTM_GETSTATS` request for dummy0 sent without
+// NETLINK_GET_STRICT_CHK and with filter_mask 0x30. The kernel ignores the
+// unnamed bit 0x20 but echoes it in the reply header.
+#[test]
+fn test_parsing_stats_reply_with_unknown_filter_bit() {
+    let raw = vec![
+        0x00, 0x00, 0x00, 0x00, // family AF_UNSPEC, padding
+        0x03, 0x00, 0x00, 0x00, // ifindex 3
+        0x30, 0x00, 0x00, 0x00, // filter_mask = AfSpec | 0x20
+        0x04, 0x00, 0x05, 0x00, // IFLA_STATS_AF_SPEC, empty
+    ];
+    let expected = StatsMessage {
+        header: StatsHeader {
+            family: AddressFamily::Unspec,
+            ifindex: 3,
+            filter_mask: StatsFilterMask::AfSpec
+                | StatsFilterMask::from_bits_retain(0x20),
+        },
+        attributes: vec![StatsAttribute::AfSpec(AfSpecStats(vec![]))],
+    };
+
+    let parsed =
+        StatsMessage::parse_with_param(&raw, StatsMessageType::NewStats)
+            .unwrap();
+    assert_eq!(parsed, expected);
+    assert!(!StatsFilterMask::all().contains(parsed.header.filter_mask));
+
+    let mut emitted = Vec::new();
+    parsed.emit(&mut emitted).unwrap();
+    assert_eq!(emitted, raw);
 }

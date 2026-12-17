@@ -31,6 +31,10 @@ pub(crate) struct StatsMessageBuffer {
 // The kernel uses IFLA_STATS_FILTER_BIT(attr) = 1 << (attr - 1)
 // (see include/uapi/linux/if_link.h)
 bitflags! {
+    /// Statistics groups selected by `filter_mask` in the stats header.
+    ///
+    /// `all()` selects only the groups defined here. Unknown bits in a
+    /// received header are kept.
     #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
     #[non_exhaustive]
     pub struct StatsFilterMask: u32 {
@@ -44,7 +48,11 @@ bitflags! {
             1 << (super::attribute::IFLA_STATS_LINK_OFFLOAD_XSTATS as u32 - 1);
         const AfSpec =
             1 << (super::attribute::IFLA_STATS_AF_SPEC as u32 - 1);
-        const _ = !0;
+        // Do not add `const _ = !0`. It would put the reserved bits into
+        // `all()`, and with NETLINK_GET_STRICT_CHK the kernel rejects any
+        // filter_mask at or above IFLA_STATS_FILTER_BIT(IFLA_STATS_MAX + 1)
+        // with EINVAL (see rtnl_valid_stats_req() in net/core/rtnetlink.c).
+        // Unknown bits are still kept on decode by `from_bits_retain()`.
     }
 }
 
