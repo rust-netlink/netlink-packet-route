@@ -17,7 +17,9 @@ use netlink_packet_core::{EmitWriter, EncodeErrorKind, ErrorContext};
 use zerocopy::{FromBytes, Immutable, IntoBytes, KnownLayout, Unaligned};
 
 use super::filter_flags::{TcFilterFlags, TcU32SelectorFlags};
-use crate::tc::{TcAction, TcActionList, TcActionType, TcHandle, TcTimestamp};
+use crate::tc::{
+    TcAction, TcActionList, TcActionType, TcHandle, TcLinkLayer, TcTimestamp,
+};
 
 const TCA_U32_CLASSID: u16 = 1;
 const TCA_U32_HASH: u16 = 2;
@@ -469,7 +471,7 @@ impl Emitable for TcU32Pcnt {
 #[non_exhaustive]
 pub struct TcRateSpec {
     pub cell_log: u8,
-    pub linklayer: u8,
+    pub linklayer: TcLinkLayer,
     pub overhead: u16,
     pub cell_align: i16,
     pub mpu: u16,
@@ -497,16 +499,29 @@ pub(crate) struct TcRateSpecBuffer {
     rate: u32,
 }
 
-impl From<&TcRateSpec> for TcRateSpecBuffer {
-    fn from(value: &TcRateSpec) -> Self {
-        Self {
+impl TryFrom<&TcRateSpec> for TcRateSpecBuffer {
+    type Error = EncodeError;
+
+    fn try_from(value: &TcRateSpec) -> Result<Self, Self::Error> {
+        Ok(Self {
             cell_log: value.cell_log,
-            linklayer: value.linklayer,
+            linklayer: u8::try_from(u32::from(value.linklayer)).map_err(
+                |_| {
+                    EncodeError::new(
+                        EncodeErrorKind::InvalidValue,
+                        format!(
+                            "TC rate link layer {} cannot be encoded in one \
+                             byte",
+                            u32::from(value.linklayer)
+                        ),
+                    )
+                },
+            )?,
             overhead: value.overhead,
             cell_align: value.cell_align,
             mpu: value.mpu,
             rate: value.rate,
-        }
+        })
     }
 }
 
@@ -521,7 +536,7 @@ impl TcRateSpec {
             })?;
         Ok(Self {
             cell_log: raw.cell_log,
-            linklayer: raw.linklayer,
+            linklayer: u32::from(raw.linklayer).into(),
             overhead: raw.overhead,
             cell_align: raw.cell_align,
             mpu: raw.mpu,
@@ -584,9 +599,9 @@ impl Emitable for TcPolice {
         append_u32(out, self.limit);
         append_u32(out, self.burst);
         append_u32(out, self.mtu);
-        let rate = TcRateSpecBuffer::from(&self.rate);
+        let rate = TcRateSpecBuffer::try_from(&self.rate)?;
         append_bytes(out, rate.as_bytes());
-        let peakrate = TcRateSpecBuffer::from(&self.peakrate);
+        let peakrate = TcRateSpecBuffer::try_from(&self.peakrate)?;
         append_bytes(out, peakrate.as_bytes());
         append_bytes(out, &self.refcnt.to_ne_bytes());
         append_bytes(out, &self.bindcnt.to_ne_bytes());

@@ -10,8 +10,8 @@ use crate::{
         attribute::VecTcAttribute,
         filters::{TcU32SelectorBuffer, TcU32SelectorFlags},
         TcActionType, TcAttribute, TcFilterFlags, TcFilterU32Option, TcHandle,
-        TcHeader, TcMessage, TcOption, TcPolice, TcPoliceOption, TcRateSpec,
-        TcTimestamp, TcU32Key, TcU32Mark, TcU32Pcnt, TcU32Selector,
+        TcHeader, TcLinkLayer, TcMessage, TcOption, TcPolice, TcPoliceOption,
+        TcRateSpec, TcTimestamp, TcU32Key, TcU32Mark, TcU32Pcnt, TcU32Selector,
     },
     AddressFamily,
 };
@@ -418,7 +418,7 @@ fn test_parsing_u32_mark_indev_pnct_police() {
             mtu: 2040,
             rate: TcRateSpec {
                 cell_log: 0,
-                linklayer: 1,
+                linklayer: TcLinkLayer::Ethernet,
                 overhead: 0,
                 cell_align: 0,
                 mpu: 0,
@@ -465,6 +465,21 @@ fn test_parsing_u32_mark_indev_pnct_police() {
         parsed.emit(&mut buf).unwrap();
         assert_eq!(buf, raw);
     }
+}
+
+#[test]
+fn test_tc_rate_spec_rejects_wide_link_layer() {
+    let police = TcPolice {
+        rate: TcRateSpec {
+            linklayer: TcLinkLayer::Other(256),
+            ..Default::default()
+        },
+        ..Default::default()
+    };
+    let mut buffer = Vec::new();
+    let error = police.emit(&mut buffer).unwrap_err();
+    assert_eq!(error.kind(), EncodeErrorKind::InvalidValue);
+    assert!(buffer.is_empty());
 }
 
 // nlmon capture of the `RTM_NEWTFILTER` request sent by iproute2-7.3.0
