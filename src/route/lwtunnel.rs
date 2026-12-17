@@ -49,6 +49,8 @@ const LWTUNNEL_IP6_FLAGS: u16 = 6;
 const IP_TUNNEL_CSUM_BIT: u16 = 1;
 const IP_TUNNEL_KEY_BIT: u16 = 4;
 const IP_TUNNEL_SEQ_BIT: u16 = 8;
+const IP_TUNNEL_KNOWN_FLAGS: u16 =
+    IP_TUNNEL_CSUM_BIT | IP_TUNNEL_KEY_BIT | IP_TUNNEL_SEQ_BIT;
 
 const LWT_XFRM_IF_ID: u16 = 1;
 const LWT_XFRM_LINK: u16 = 2;
@@ -161,6 +163,34 @@ bitflags! {
     }
 }
 
+impl std::fmt::Display for RouteIpTunnelFlags {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let mut first = true;
+        for (flag, name) in [
+            (Self::Key, "key"),
+            (Self::Checksum, "csum"),
+            (Self::Sequence, "seq"),
+        ] {
+            if self.contains(flag) {
+                if !first {
+                    f.write_str(" ")?;
+                }
+                f.write_str(name)?;
+                first = false;
+            }
+        }
+
+        let unknown = self.bits() & !IP_TUNNEL_KNOWN_FLAGS;
+        if unknown != 0 {
+            if !first {
+                f.write_str(" ")?;
+            }
+            write!(f, "other(0x{unknown:x})")?;
+        }
+        Ok(())
+    }
+}
+
 impl std::fmt::Display for RouteIpTunnel {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
@@ -169,20 +199,7 @@ impl std::fmt::Display for RouteIpTunnel {
             Self::Source(src) => write!(f, "src {src}"),
             Self::Ttl(ttl) => write!(f, "ttl {ttl}"),
             Self::Tos(tos) => write!(f, "tos {tos}"),
-            Self::Flags(flags) => {
-                if flags.contains(RouteIpTunnelFlags::Key) {
-                    write!(f, "key ")?;
-                }
-                if flags.contains(RouteIpTunnelFlags::Checksum) {
-                    write!(f, "csum ")?;
-                }
-
-                if flags.contains(RouteIpTunnelFlags::Sequence) {
-                    write!(f, "seq ")?;
-                }
-
-                Ok(())
-            }
+            Self::Flags(flags) => write!(f, "{flags}"),
             Self::Opts(opts) => {
                 for (index, opt) in opts.iter().enumerate() {
                     if index > 0 {
@@ -283,20 +300,7 @@ impl std::fmt::Display for RouteIp6Tunnel {
             Self::Source(src) => write!(f, "src {src}"),
             Self::HopLimit(hoplimit) => write!(f, "hoplimit {hoplimit}"),
             Self::Tc(tc) => write!(f, "tc {tc}"),
-            Self::Flags(flags) => {
-                if flags.contains(RouteIpTunnelFlags::Key) {
-                    write!(f, "key ")?;
-                }
-                if flags.contains(RouteIpTunnelFlags::Checksum) {
-                    write!(f, "csum ")?;
-                }
-
-                if flags.contains(RouteIpTunnelFlags::Sequence) {
-                    write!(f, "seq ")?;
-                }
-
-                Ok(())
-            }
+            Self::Flags(flags) => write!(f, "{flags}"),
             Self::Opts(opts) => {
                 for (index, opt) in opts.iter().enumerate() {
                     if index > 0 {
