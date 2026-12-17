@@ -1,17 +1,20 @@
 // SPDX-License-Identifier: MIT
-use std::mem::size_of;
-
 use netlink_packet_core::{
     append_bytes, DecodeError, DefaultNla, EmitWriter, Emitable, EncodeError,
     ErrorContext, Nla, NlaBuffer, Parseable,
 };
 use zerocopy::{FromBytes, Immutable, IntoBytes, KnownLayout, Unaligned};
 
+use super::buffer_tool::parse_stats_struct;
+
 const AF_MPLS: u16 = 28;
 const MPLS_STATS_UNSPEC: u16 = 0;
 const MPLS_STATS_LINK: u16 = 1;
 
 /// Parsed `struct mpls_link_stats` (72 bytes).
+///
+/// Fields missing from a shorter payload (e.g. sent by an older kernel)
+/// are zero filled.
 #[derive(Debug, PartialEq, Eq, Clone, Default)]
 #[non_exhaustive]
 pub struct MplsLinkStats {
@@ -24,6 +27,9 @@ pub struct MplsLinkStats {
     pub rx_dropped: u64,
     pub tx_dropped: u64,
     pub rx_noroute: u64,
+    /// Bytes beyond the known fields, sent by a newer kernel with a larger
+    /// struct. They are emitted back unchanged.
+    pub remains: Vec<u8>,
 }
 
 #[derive(
@@ -52,13 +58,7 @@ pub(crate) struct MplsLinkStatsBuffer {
 
 impl MplsLinkStats {
     pub fn parse(payload: &[u8]) -> Result<Self, DecodeError> {
-        let (raw, _) =
-            MplsLinkStatsBuffer::ref_from_prefix(payload).map_err(|_| {
-                DecodeError::buffer_too_small(
-                    payload.len(),
-                    size_of::<MplsLinkStatsBuffer>(),
-                )
-            })?;
+        let (raw, remains) = parse_stats_struct::<MplsLinkStatsBuffer>(payload);
         Ok(Self {
             rx_packets: raw.rx_packets,
             tx_packets: raw.tx_packets,
@@ -69,6 +69,7 @@ impl MplsLinkStats {
             rx_dropped: raw.rx_dropped,
             tx_dropped: raw.tx_dropped,
             rx_noroute: raw.rx_noroute,
+            remains,
         })
     }
 }
@@ -93,6 +94,7 @@ impl Nla for MplsLinkStats {
     fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         let raw = MplsLinkStatsBuffer::from(self);
         append_bytes(out, raw.as_bytes());
+        append_bytes(out, &self.remains);
         Ok(())
     }
 
