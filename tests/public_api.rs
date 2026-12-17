@@ -13,10 +13,10 @@ use netlink_packet_route::{
         BridgeCfmDomain, BridgeCfmInfo, BridgeCfmMepConfig, BridgeCfmMepCreate,
         BridgeCfmMepDelete, BridgeCfmMepDirection, BridgeCfmMepStatus,
         BridgeCfmRequest, BridgeFlags, BridgeMrpInRoleType,
-        BridgeMrpInStateType, BridgeMrpPortRoleType, BridgeMrpPortStateType,
-        BridgeMrpRingRoleType, BridgeMrpRingStateType, BridgeMstEntry,
-        BridgePortState, BridgeVlanInfoFlags, ErSpanDir, ErSpanVersion,
-        GreIoFlags, Icmp6Stats, In6AddrGenMode, Inet6CacheInfo,
+        BridgeMrpInStateType, BridgeMrpInstance, BridgeMrpPortRoleType,
+        BridgeMrpPortStateType, BridgeMrpRingRoleType, BridgeMrpRingStateType,
+        BridgeMstEntry, BridgePortState, BridgeVlanInfoFlags, ErSpanDir,
+        ErSpanVersion, GreIoFlags, Icmp6Stats, In6AddrGenMode, Inet6CacheInfo,
         Inet6IfaceFlags, Inet6Stats, InetDevConfRequest, InfoBareUdp,
         InfoBridge, InfoBridgePort, InfoCan, InfoGre, InfoGre6, InfoGtp,
         InfoIpTunnel, InfoIpoib, InfoMacVlan, InfoNetkit, InfoVlanFlags,
@@ -122,6 +122,8 @@ fn public_values_are_constructible() {
     let _ = BridgeMrpRingRoleType::Mra;
     let _ = BridgeMrpInStateType::Closed;
     let _ = BridgeMrpInRoleType::Mim;
+    let mrp: BridgeMrpInstance = Default::default();
+    assert_eq!(mrp.prio, 0x8000);
 
     let _: TcActionMirror = Default::default();
     let _: TcAction = Default::default();
