@@ -67,7 +67,9 @@ pub enum RuleAttribute {
     Table(u32),
     /// output interface name
     OifName(String),
-    L3MDev(bool),
+    /// Look up the routing table associated with the L3 master device.
+    /// Linux requires a `u8` set to 1. Omit the attribute otherwise.
+    L3MDev,
     UidRange(RuleUidRange),
     Protocol(RouteProtocol),
     IpProtocol(IpProtocol),
@@ -122,8 +124,8 @@ impl Nla for RuleAttribute {
                 append_u64_be(out, *value);
                 Ok(())
             }
-            Self::L3MDev(value) => {
-                out.push((*value).into());
+            Self::L3MDev => {
+                out.push(1);
                 Ok(())
             }
             Self::IpProtocol(value) => {
@@ -177,7 +179,7 @@ impl Nla for RuleAttribute {
             Self::SuppressPrefixLen(_) => FRA_SUPPRESS_PREFIXLEN,
             Self::Table(_) => FRA_TABLE,
             Self::OifName(_) => FRA_OIFNAME,
-            Self::L3MDev(_) => FRA_L3MDEV,
+            Self::L3MDev => FRA_L3MDEV,
             Self::UidRange(_) => FRA_UID_RANGE,
             Self::Protocol(_) => FRA_PROTOCOL,
             Self::IpProtocol(_) => FRA_IP_PROTO,
@@ -242,9 +244,14 @@ impl<'a> Parseable<NlaBuffer<'a>> for RuleAttribute {
             FRA_OIFNAME => Self::OifName(
                 parse_string(payload).context("invalid FRA_OIFNAME value")?,
             ),
-            FRA_L3MDEV => Self::L3MDev(
-                parse_u8(payload).context("invalid FRA_L3MDEV value")? > 0,
-            ),
+            // Preserve other values, including zero in pre-4.18 delete
+            // requests, as raw attributes.
+            FRA_L3MDEV
+                if parse_u8(payload).context("invalid FRA_L3MDEV value")?
+                    == 1 =>
+            {
+                Self::L3MDev
+            }
             FRA_UID_RANGE => Self::UidRange(
                 RuleUidRange::parse(payload)
                     .context("invalid FRA_UID_RANGE value")?,
