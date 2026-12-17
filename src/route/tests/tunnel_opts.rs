@@ -6,9 +6,9 @@ use netlink_packet_core::{Emitable, Nla, NlaBuffer, Parseable};
 use crate::{
     route::{
         flags::RouteFlags, RouteAttribute, RouteErSpanOpt, RouteGeneveOpt,
-        RouteHeader, RouteIpTunnel, RouteIpTunnelFlags, RouteLwEncapType,
-        RouteLwTunnelEncap, RouteLwTunnelOpt, RouteMessage, RouteProtocol,
-        RouteScope, RouteType, RouteVxlanOpt,
+        RouteHeader, RouteIp6Tunnel, RouteIpTunnel, RouteIpTunnelFlags,
+        RouteLwEncapType, RouteLwTunnelEncap, RouteLwTunnelOpt, RouteMessage,
+        RouteProtocol, RouteScope, RouteType, RouteVxlanOpt,
     },
     AddressFamily, ErSpanDir, ErSpanVersion,
 };
@@ -330,4 +330,24 @@ fn test_erspan_version() {
     assert_eq!(raw, [0x05, 0x00, 0x01, 0x00, 0x03, 0x00, 0x00, 0x00]);
     let parsed = RouteErSpanOpt::parse(&NlaBuffer::new(&raw).unwrap()).unwrap();
     assert_eq!(parsed, opt);
+}
+
+#[test]
+fn test_tunnel_flags_display() {
+    // Values from the nlmon captures above: Key and Checksum are set in
+    // the IP tunnel dump, while VXLAN options set the unknown 0x1000 bit.
+    let known = RouteIpTunnelFlags::Key | RouteIpTunnelFlags::Checksum;
+    let unknown = RouteIpTunnelFlags::from_bits_retain(0x1000);
+    assert_eq!(RouteIpTunnel::Flags(known).to_string(), "key csum");
+    assert_eq!(RouteIpTunnel::Flags(unknown).to_string(), "other(0x1000)");
+
+    let all = known | RouteIpTunnelFlags::Sequence | unknown;
+    assert_eq!(
+        RouteIp6Tunnel::Flags(all).to_string(),
+        "key csum seq other(0x1000)"
+    );
+    assert_eq!(
+        RouteIpTunnel::Flags(RouteIpTunnelFlags::empty()).to_string(),
+        ""
+    );
 }
