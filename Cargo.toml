@@ -69,7 +69,7 @@ route = []
 # `RTM_*RULE`: routing policy rules, like `ip rule`.
 # Enables `route` because the public API reuses `RouteRealm`.
 rule = ["route"]
-# `RTM_*STATS`: extended interface statistics, like `ip -s link`.
+# `RTM_*STATS`: extended interface statistics, like `ip stats`.
 # Enables `link` because the public API reuses `Stats64` and
 # `BridgeVlanInfoFlags`.
 stats = ["link"]

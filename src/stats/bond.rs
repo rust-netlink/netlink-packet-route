@@ -43,7 +43,8 @@ const BOND_3AD_STAT_MARKER_RESP_RX: u16 = 6;
 const BOND_3AD_STAT_MARKER_RESP_TX: u16 = 7;
 const BOND_3AD_STAT_MARKER_UNKNOWN_RX: u16 = 8;
 
-/// Matching kernel `struct bond_3ad_stats`
+/// One `BOND_3AD_STAT_*` counter inside `BOND_XSTATS_3AD`, from kernel
+/// `struct bond_3ad_stats`.
 #[derive(Debug, PartialEq, Eq, Clone)]
 #[non_exhaustive]
 pub enum Bond3AdStats {

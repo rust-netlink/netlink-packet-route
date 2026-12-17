@@ -13,11 +13,11 @@ const LINK_XSTATS_TYPE_BRIDGE: u16 = 1;
 const LINK_XSTATS_TYPE_BOND: u16 = 2;
 
 // ---------------------------------------------------------------------------
-// Link xstats (inside IFLA_STATS_LINK_XSTATS / _PORT)
+// Link xstats (inside IFLA_STATS_LINK_XSTATS / _SLAVE)
 // ---------------------------------------------------------------------------
 
 /// A fully parsed entry inside `IFLA_STATS_LINK_XSTATS` or
-/// `IFLA_STATS_LINK_XSTATS_PORT`. The inner data is parsed at
+/// `IFLA_STATS_LINK_XSTATS_SLAVE`. The inner data is parsed at
 /// construction time.
 #[derive(Debug, PartialEq, Eq, Clone)]
 #[non_exhaustive]
