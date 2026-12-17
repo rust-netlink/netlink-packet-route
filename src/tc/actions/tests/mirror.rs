@@ -23,12 +23,12 @@ fn tc_action_generic_parse_back() {
 }
 
 #[test]
-fn tc_mirror_default_parse_back() {
-    let orig = TcMirror {
-        generic: Default::default(),
-        eaction: Default::default(),
-        ifindex: 111,
-    };
+fn tc_mirror_zero_action_parse_back() {
+    let orig = TcMirror::new(
+        TcActionGeneric::default(),
+        TcMirrorActionType::Other(0),
+        111,
+    );
     let mut buffer = Vec::new();
     orig.emit(&mut buffer).unwrap();
     let parsed = TcMirror::parse(buffer.as_slice()).unwrap();
@@ -37,17 +37,17 @@ fn tc_mirror_default_parse_back() {
 
 #[test]
 fn tc_mirror_example_parse_back() {
-    let orig = TcMirror {
-        generic: TcActionGeneric {
+    let orig = TcMirror::new(
+        TcActionGeneric {
             index: 1,
             capab: 2,
             action: TcActionType::Ok,
             refcnt: 3,
             bindcnt: 4,
         },
-        eaction: TcMirrorActionType::IngressMirror,
-        ifindex: 99,
-    };
+        TcMirrorActionType::IngressMirror,
+        99,
+    );
     let mut buffer = Vec::new();
     orig.emit(&mut buffer).unwrap();
     let parsed = TcMirror::parse(buffer.as_slice()).unwrap();

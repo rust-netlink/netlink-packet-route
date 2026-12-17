@@ -64,7 +64,7 @@ impl<'a> Parseable<NlaBuffer<'a>> for TcActionMirrorOption {
 }
 
 /// Parameters for the mirred action.
-#[derive(Debug, PartialEq, Eq, Clone, Default)]
+#[derive(Debug, PartialEq, Eq, Clone)]
 #[non_exhaustive]
 pub struct TcMirror {
     /// Generic action parameters.
@@ -73,6 +73,21 @@ pub struct TcMirror {
     pub eaction: TcMirrorActionType,
     /// Interface index to mirror or redirect to.
     pub ifindex: u32,
+}
+
+impl TcMirror {
+    /// Create mirror parameters with an explicit action and target.
+    pub const fn new(
+        generic: TcActionGeneric,
+        eaction: TcMirrorActionType,
+        ifindex: u32,
+    ) -> Self {
+        Self {
+            generic,
+            eaction,
+            ifindex,
+        }
+    }
 }
 
 // kernel struct `tc_mirred`
@@ -137,10 +152,11 @@ const TCA_INGRESS_REDIR: i32 = 3;
 const TCA_INGRESS_MIRROR: i32 = 4;
 
 /// Type of mirroring or redirecting action.
-#[derive(Debug, PartialEq, Eq, Clone, Copy, Default)]
+///
+/// The kernel accepts only the four named wire values and has no default.
+#[derive(Debug, PartialEq, Eq, Clone, Copy)]
 #[non_exhaustive]
 pub enum TcMirrorActionType {
-    #[default]
     /// Redirect to the egress pipeline.
     EgressRedir,
     /// Mirror to the egress pipeline.
