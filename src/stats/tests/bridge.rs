@@ -4,10 +4,10 @@ use netlink_packet_core::{Emitable, ParseableParametrized};
 use crate::{
     link::BridgeVlanInfoFlags,
     stats::{
-        AfSpecStats, BridgeMcastStats, BridgeStpXstats, BridgeVlanXstats,
-        BridgeXstat, HwStatsInfo, HwStatsInfoEntry, LinkXstatGroup,
-        OffloadXstat, StatsAttribute, StatsFilterMask, StatsHeader,
-        StatsMessage, StatsMessageType,
+        BridgeMcastStats, BridgeStpXstats, BridgeVlanXstats, BridgeXstat,
+        HwStatsInfo, HwStatsInfoEntry, LinkXstatGroup, OffloadXstat,
+        StatsAttribute, StatsFilterMask, StatsHeader, StatsMessage,
+        StatsMessageType,
     },
     AddressFamily,
 };
@@ -188,7 +188,7 @@ fn test_parsing_bridge_port_xstats() {
                     used: Some(false),
                 })],
             )]),
-            StatsAttribute::AfSpec(AfSpecStats(vec![])),
+            StatsAttribute::AfSpec(vec![]),
         ],
     };
 
