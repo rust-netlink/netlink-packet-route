@@ -42,7 +42,6 @@ fn test_parsing_offload_xstats() {
                 },
             )]),
         ])],
-        message_type: StatsMessageType::NewStats,
     };
 
     assert_eq!(
@@ -90,7 +89,6 @@ fn test_parsing_hw_stats_info_with_unknown_entry() {
                 )),
             ]),
         ])],
-        message_type: StatsMessageType::NewStats,
     };
 
     let parsed =
@@ -171,7 +169,6 @@ fn test_parsing_offload_l3_stats() {
                 ..Default::default()
             }),
         ])],
-        message_type: StatsMessageType::NewStats,
     };
 
     assert_eq!(
