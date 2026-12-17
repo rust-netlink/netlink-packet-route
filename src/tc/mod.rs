@@ -4,6 +4,7 @@ mod actions;
 mod attribute;
 mod filters;
 mod header;
+mod link_layer;
 mod message;
 mod options;
 mod qdiscs;
@@ -34,6 +35,7 @@ pub use self::{
         TcU32Selector, TcU32SelectorFlags,
     },
     header::{TcHandle, TcHeader},
+    link_layer::TcLinkLayer,
     message::TcMessage,
     options::TcOption,
     qdiscs::{

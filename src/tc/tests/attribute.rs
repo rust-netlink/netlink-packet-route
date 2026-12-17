@@ -6,8 +6,9 @@ use netlink_packet_core::{
 };
 
 use crate::tc::{
-    TcAttribute, TcHandle, TcHeader, TcMessage, TcRateEstimator, TcSizeSpec,
-    TcStab, TcStats, TcStats2, TcStatsBasic, TcStatsRateEst, TcStatsRateEst64,
+    TcAttribute, TcHandle, TcHeader, TcLinkLayer, TcMessage, TcRateEstimator,
+    TcSizeSpec, TcStab, TcStats, TcStats2, TcStatsBasic, TcStatsRateEst,
+    TcStatsRateEst64,
 };
 
 // nlmon capture of the iproute2 `RTM_NEWTCLASS` request (netlink header
@@ -87,7 +88,7 @@ fn test_parsing_tc_stab() {
                 size_log: 0,
                 cell_align: -1,
                 overhead: 20,
-                linklayer: 2,
+                linklayer: TcLinkLayer::Atm,
                 mpu: 0,
                 mtu: 1500,
                 tsize: 8,
