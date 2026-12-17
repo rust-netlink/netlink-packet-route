@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: MIT
 use netlink_packet_core::{
-    DefaultNla, Emitable, NetlinkHeader, NetlinkMessage, NetlinkPayload,
-    ParseableParametrized,
+    DefaultNla, Emitable, NetlinkHeader, NetlinkMessage, NetlinkPayload, Nla,
+    NlaBuffer, Parseable, ParseableParametrized,
 };
 
 use crate::{
     stats::{
-        HwStatsInfo, HwStatsInfoEntry, OffloadXstat, StatsAttribute,
-        StatsFilterMask, StatsGetFilter, StatsHeader, StatsMessage,
-        StatsMessageType,
+        HwStatsInfo, HwStatsInfoEntry, OffloadXstat, OffloadXstatsFilterMask,
+        StatsAttribute, StatsFilterMask, StatsGetFilter, StatsHeader,
+        StatsMessage, StatsMessageType,
     },
     AddressFamily, RouteNetlinkMessage,
 };
@@ -34,7 +34,9 @@ fn test_parsing_filtered_getstats_request() {
             filter_mask: StatsFilterMask::LinkOffloadXstats,
         },
         attributes: vec![StatsAttribute::GetFilters(vec![
-            StatsGetFilter::LinkOffloadXstats(2),
+            StatsGetFilter::LinkOffloadXstats(
+                OffloadXstatsFilterMask::HwStatsInfo,
+            ),
         ])],
         message_type: StatsMessageType::GetStats,
     };
@@ -61,6 +63,30 @@ fn test_parsing_filtered_getstats_request() {
             assert_eq!(stats, expected)
         }
         payload => panic!("unexpected payload: {payload:?}"),
+    }
+}
+
+// IFLA_STATS_LINK_OFFLOAD_XSTATS from nlmon captures of RTM_GETSTATS
+// requests accepted by Linux 7.3.8, including the unnamed bit 0x08.
+#[test]
+fn test_getstats_offload_filter_masks() {
+    use OffloadXstatsFilterMask as Mask;
+
+    for (bits, mask) in [
+        (0x05, Mask::CpuHit | Mask::L3Stats),
+        (0x06, Mask::HwStatsInfo | Mask::L3Stats),
+        (0x07, Mask::all()),
+        (0x0f, Mask::all() | Mask::from_bits_retain(0x08)),
+    ] {
+        let raw = [0x08, 0x00, 0x04, 0x00, bits, 0x00, 0x00, 0x00];
+        let expected = StatsGetFilter::LinkOffloadXstats(mask);
+        let parsed =
+            StatsGetFilter::parse(&NlaBuffer::new(&raw).unwrap()).unwrap();
+        assert_eq!(parsed, expected);
+
+        let mut emitted = Vec::new();
+        parsed.emit(&mut emitted).unwrap();
+        assert_eq!(emitted, raw);
     }
 }
 

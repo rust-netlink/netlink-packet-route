@@ -16,6 +16,20 @@ const IFLA_OFFLOAD_XSTATS_L3_STATS: u16 = 3;
 const IFLA_OFFLOAD_XSTATS_HW_S_INFO_REQUEST: u16 = 1;
 const IFLA_OFFLOAD_XSTATS_HW_S_INFO_USED: u16 = 2;
 
+bitflags! {
+    /// Offload subgroups selected in an `RTM_GETSTATS` request.
+    ///
+    /// `all()` selects only the subgroups defined here. Omit the subgroup
+    /// filter to request all subgroups supported by the kernel.
+    #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+    #[non_exhaustive]
+    pub struct OffloadXstatsFilterMask: u32 {
+        const CpuHit = 1 << (IFLA_OFFLOAD_XSTATS_CPU_HIT - 1);
+        const HwStatsInfo = 1 << (IFLA_OFFLOAD_XSTATS_HW_S_INFO - 1);
+        const L3Stats = 1 << (IFLA_OFFLOAD_XSTATS_L3_STATS - 1);
+    }
+}
+
 /// A fully parsed entry inside `IFLA_STATS_LINK_OFFLOAD_XSTATS`.
 #[derive(Debug, PartialEq, Eq, Clone)]
 #[non_exhaustive]
