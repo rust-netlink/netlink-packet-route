@@ -36,11 +36,12 @@ use netlink_packet_route::{
     nsid::NsIdMessage,
     prefix::{PrefixAttribute, PrefixCacheInfo},
     route::{
-        RouteAttribute, RouteCacheInfo, RouteErSpanOpt, RouteFlags,
-        RouteIp6Tunnel, RouteLwEncapType, RouteLwTunnelOpt, RouteMetric,
-        RouteMetricFeatures, RouteMetricLock, RouteMfcStats, RouteNextHopFlags,
-        RoutePreference, RouteProtocol, RouteVia, RouteViaOther, RplSrh,
-        Seg6LocalSrh, Seg6LocalSrhFlags,
+        RouteAddress, RouteAttribute, RouteCacheInfo, RouteErSpanOpt,
+        RouteFlags, RouteIp6Tunnel, RouteLwEncapType, RouteLwTunnelOpt,
+        RouteMetric, RouteMetricFeatures, RouteMetricLock, RouteMfcStats,
+        RouteNextHopAttribute, RouteNextHopFlags, RoutePreference,
+        RouteProtocol, RouteVia, RouteViaOther, RplSrh, Seg6LocalSrh,
+        Seg6LocalSrhFlags,
     },
     rule::{RuleAction, RuleAttribute},
     stats::{
@@ -176,6 +177,9 @@ fn corrected_api_names_and_types_are_public() {
     let _ = Bond3AdStats::LacpduRx(0);
     let _ = RouteAttribute::IpProtocol(IpProtocol::Tcp);
     let _ = RouteAttribute::FlowLabel(0);
+    let _ = RouteAttribute::NewDestinationLabels(vec![]);
+    let _ = RouteAttribute::NewDestinationAddress(RouteAddress::Other(vec![]));
+    let _ = RouteNextHopAttribute::NewDestinationLabels(vec![]);
     let _ = LinkXdp::Flags(XdpFlags::SkbMode);
     let _ = RouteMetric::Features(RouteMetricFeatures::Ecn);
     let _ = RouteMetric::Lock(RouteMetricLock::RtoMin);

@@ -393,7 +393,7 @@ fn test_route_multipath_mpls_next_hops() {
                     hops: 0,
                     interface_index: 7,
                     attributes: vec![
-                        RouteNextHopAttribute::NewDestination(vec![
+                        RouteNextHopAttribute::NewDestinationLabels(vec![
                             MplsLabel::new(200, 0, true, 0),
                         ]),
                         RouteNextHopAttribute::Via(RouteVia::Inet6(
@@ -406,7 +406,7 @@ fn test_route_multipath_mpls_next_hops() {
                     hops: 0,
                     interface_index: 8,
                     attributes: vec![
-                        RouteNextHopAttribute::NewDestination(vec![
+                        RouteNextHopAttribute::NewDestinationLabels(vec![
                             MplsLabel::new(201, 0, false, 0),
                             MplsLabel::new(202, 0, true, 0),
                         ]),

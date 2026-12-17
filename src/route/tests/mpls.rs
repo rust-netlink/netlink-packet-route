@@ -278,7 +278,7 @@ fn test_mpls_route_relable_new_dst() {
                 bottom_of_stack: true,
                 ttl: 0,
             })),
-            RouteAttribute::NewDestination(vec![MplsLabel {
+            RouteAttribute::NewDestinationLabels(vec![MplsLabel {
                 label: 200,
                 traffic_class: 0,
                 bottom_of_stack: true,
@@ -341,7 +341,7 @@ fn test_mpls_ttl_propagate() {
                 ttl: 0,
             })),
             RouteAttribute::TtlPropagate(RouteMplsTtlPropagation::Enabled),
-            RouteAttribute::NewDestination(vec![MplsLabel {
+            RouteAttribute::NewDestinationLabels(vec![MplsLabel {
                 label: 200,
                 traffic_class: 0,
                 bottom_of_stack: true,
