@@ -157,7 +157,7 @@ pub enum RouteNextHopAttribute {
     /// IPv4 realm (`RTA_FLOW`).
     Realm(RouteRealm),
     /// MPLS labels (`RTA_NEWDST`).
-    NewDestination(Vec<MplsLabel>),
+    NewDestinationLabels(Vec<MplsLabel>),
     EncapType(RouteLwEncapType),
     Encap(Vec<RouteLwTunnelEncap>),
     Other(DefaultNla),
@@ -169,7 +169,7 @@ impl Nla for RouteNextHopAttribute {
             Self::Gateway(v) => v.emit_nested(out)?,
             Self::Via(v) => v.emit_nested(out)?,
             Self::Realm(v) => v.emit_nested(out)?,
-            Self::NewDestination(labels) => {
+            Self::NewDestinationLabels(labels) => {
                 for label in labels {
                     label.emit_nested(out)?;
                 }
@@ -186,7 +186,7 @@ impl Nla for RouteNextHopAttribute {
             Self::Gateway(_) => RTA_GATEWAY,
             Self::Via(_) => RTA_VIA,
             Self::Realm(_) => RTA_FLOW,
-            Self::NewDestination(_) => RTA_NEWDST,
+            Self::NewDestinationLabels(_) => RTA_NEWDST,
             Self::EncapType(_) => RTA_ENCAP_TYPE,
             Self::Encap(v) => {
                 if tunnel_encap_is_nested(v) {
@@ -221,7 +221,7 @@ impl<'a> ParseableParametrized<NlaBuffer<'a>, (AddressFamily, RouteLwEncapType)>
                 RouteRealm::parse(payload)
                     .context("invalid RTA_FLOW value in next-hop")?,
             ),
-            RTA_NEWDST => Self::NewDestination(
+            RTA_NEWDST => Self::NewDestinationLabels(
                 VecMplsLabel::parse(payload)
                     .context("invalid RTA_NEWDST value in next-hop")?
                     .0,

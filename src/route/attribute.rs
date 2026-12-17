@@ -68,8 +68,8 @@ pub enum RouteAttribute {
     Gateway(RouteAddress),
     PrefSource(RouteAddress),
     Via(RouteVia),
-    /// Only for MPLS for destination label(u32) to forward the packet with
-    NewDestination(Vec<MplsLabel>),
+    /// MPLS label stack for forwarding packets to a new destination.
+    NewDestinationLabels(Vec<MplsLabel>),
     /// The `as ADDRESS` address of `ip route get`, the address is packed as
     /// a raw address instead of MPLS labels
     NewDestinationAddress(RouteAddress),
@@ -113,7 +113,7 @@ impl Nla for RouteAttribute {
             | Self::Source(addr)
             | Self::Gateway(addr) => addr.emit_nested(out)?,
             Self::Via(v) => v.emit_nested(out)?,
-            Self::NewDestination(v) => {
+            Self::NewDestinationLabels(v) => {
                 for label in v {
                     label.emit_nested(out)?;
                 }
@@ -183,7 +183,7 @@ impl Nla for RouteAttribute {
             Self::Mark(_) => RTA_MARK,
             Self::MfcStats(_) => RTA_MFC_STATS,
             Self::Via(_) => RTA_VIA,
-            Self::NewDestination(_) => RTA_NEWDST,
+            Self::NewDestinationLabels(_) => RTA_NEWDST,
             Self::NewDestinationAddress(_) => RTA_NEWDST,
             Self::Preference(_) => RTA_PREF,
             Self::EncapType(_) => RTA_ENCAP_TYPE,
@@ -248,7 +248,7 @@ impl<'a> ParseableParametrized<NlaBuffer<'a>, (AddressFamily, RouteLwEncapType)>
                 #[cfg(not(any(target_os = "linux", target_os = "fuchsia")))]
                 let mpls = false;
                 if mpls {
-                    Self::NewDestination(
+                    Self::NewDestinationLabels(
                         VecMplsLabel::parse(payload)
                             .with_context(|| {
                                 format!("Invalid RTA_NEWDST value {payload:?}")
