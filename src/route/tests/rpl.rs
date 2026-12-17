@@ -12,7 +12,7 @@ use crate::{
         RoutePreference, RouteProtocol, RouteRplIpTunnel, RouteScope,
         RouteType, RplSrh,
     },
-    AddressFamily,
+    AddressFamily, IpProtocol,
 };
 
 // Setup:
@@ -61,7 +61,7 @@ fn test_rpl_tunnel() {
             RouteAttribute::Oif(11),
             RouteAttribute::Encap(vec![RouteLwTunnelEncap::Rpl(
                 RouteRplIpTunnel::Srh(RplSrh {
-                    next_header: 0,
+                    next_header: IpProtocol::Hopopts,
                     routing_type: Ipv6RoutingType::Rpl,
                     pad: 0,
                     segments: vec![
@@ -131,7 +131,7 @@ fn test_rpl_tunnel_request() {
             ),
             RouteAttribute::Encap(vec![RouteLwTunnelEncap::Rpl(
                 RouteRplIpTunnel::Srh(RplSrh {
-                    next_header: 0,
+                    next_header: IpProtocol::Hopopts,
                     routing_type: Ipv6RoutingType::Rpl,
                     pad: 0,
                     segments: vec![
@@ -201,7 +201,7 @@ fn test_rpl_tunnel_pad() {
             RouteAttribute::Oif(317),
             RouteAttribute::Encap(vec![RouteLwTunnelEncap::Rpl(
                 RouteRplIpTunnel::Srh(RplSrh {
-                    next_header: 0,
+                    next_header: IpProtocol::Hopopts,
                     routing_type: Ipv6RoutingType::Rpl,
                     pad: 5,
                     segments: vec![
@@ -237,6 +237,7 @@ fn test_rpl_tunnel_pad() {
 #[test]
 fn test_rpl_srh_default_display_and_invalid_pad() {
     let mut srh = RplSrh::default();
+    assert_eq!(srh.next_header, IpProtocol::Hopopts);
     assert_eq!(srh.routing_type, Ipv6RoutingType::Rpl);
 
     srh.segments = vec![
@@ -248,8 +249,14 @@ fn test_rpl_srh_default_display_and_invalid_pad() {
         "srh segs 2 [ 2001:db8::2 2001:db8::3 ]"
     );
 
-    srh.pad = 16;
+    srh.next_header = IpProtocol::Mptcp;
     let mut buf = Vec::new();
+    let error = srh.emit(&mut buf).unwrap_err();
+    assert_eq!(error.kind(), EncodeErrorKind::InvalidValue);
+    assert!(buf.is_empty());
+
+    srh.next_header = IpProtocol::Hopopts;
+    srh.pad = 16;
     let error = srh.emit(&mut buf).unwrap_err();
     assert_eq!(error.kind(), EncodeErrorKind::InvalidValue);
     assert!(buf.is_empty());

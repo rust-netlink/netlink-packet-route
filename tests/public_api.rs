@@ -249,8 +249,10 @@ fn corrected_api_names_and_types_are_public() {
     let _ = InfoVlanFlags::new(VlanFlags::empty(), VlanFlags::empty());
     let _ = VlanQosMappingEntry::new(0, 0);
     let _ = VxlanPortRange::new(0, 0);
-    let _: RplSrh = Default::default();
-    let _: Seg6LocalSrh = Default::default();
+    let rpl: RplSrh = Default::default();
+    assert_eq!(rpl.next_header, IpProtocol::Hopopts);
+    let seg6: Seg6LocalSrh = Default::default();
+    assert_eq!(seg6.next_header, IpProtocol::Hopopts);
     let _ = RoutePreference::default();
 }
 
