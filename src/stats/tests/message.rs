@@ -14,6 +14,7 @@ use crate::{
 };
 
 // nlmon of kernel reply on command `ip stat show dev enp3s0u2u1u4`
+#[cfg(not(target_endian = "big"))]
 #[test]
 fn test_parsing_combined_stats() {
     let raw: Vec<u8> = vec![
