@@ -1,12 +1,11 @@
 // SPDX-License-Identifier: MIT
-use std::mem::size_of;
-
 use netlink_packet_core::{
     append_bytes, parse_u8, DecodeError, DefaultNla, EmitWriter, Emitable,
     EncodeError, ErrorContext, Nla, NlaBuffer, Parseable, NLA_F_NESTED,
 };
 use zerocopy::{FromBytes, Immutable, IntoBytes, KnownLayout, Unaligned};
 
+use super::buffer_tool::parse_stats_struct;
 use crate::link::Stats64;
 
 const IFLA_OFFLOAD_XSTATS_CPU_HIT: u16 = 1;
@@ -91,6 +90,9 @@ pub(crate) fn parse_offload_xstats_inner(
 
 /// Parsed `struct rtnl_hw_stats64` (72 bytes).
 ///
+/// Fields missing from a shorter payload (e.g. sent by an older kernel)
+/// are zero filled.
+///
 /// Layout-similar to [`MplsLinkStats`](super::MplsLinkStats) (both are
 /// 72 bytes with 9 × u64), but they map to distinct kernel structs with
 /// different semantics: the 9th field is `multicast` here vs `rx_noroute`
@@ -107,6 +109,9 @@ pub struct HwStats64 {
     pub rx_dropped: u64,
     pub tx_dropped: u64,
     pub multicast: u64,
+    /// Bytes beyond the known fields, sent by a newer kernel with a larger
+    /// struct. They are emitted back unchanged.
+    pub remains: Vec<u8>,
 }
 
 #[derive(
@@ -135,13 +140,7 @@ pub(crate) struct HwStats64Buffer {
 
 impl HwStats64 {
     pub fn parse(payload: &[u8]) -> Result<Self, DecodeError> {
-        let (raw, _) =
-            HwStats64Buffer::ref_from_prefix(payload).map_err(|_| {
-                DecodeError::buffer_too_small(
-                    payload.len(),
-                    size_of::<HwStats64Buffer>(),
-                )
-            })?;
+        let (raw, remains) = parse_stats_struct::<HwStats64Buffer>(payload);
         Ok(Self {
             rx_packets: raw.rx_packets,
             tx_packets: raw.tx_packets,
@@ -152,6 +151,7 @@ impl HwStats64 {
             rx_dropped: raw.rx_dropped,
             tx_dropped: raw.tx_dropped,
             multicast: raw.multicast,
+            remains,
         })
     }
 }
@@ -176,6 +176,7 @@ impl Emitable for HwStats64 {
     fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         let raw = HwStats64Buffer::from(self);
         append_bytes(out, raw.as_bytes());
+        append_bytes(out, &self.remains);
         Ok(())
     }
 }
