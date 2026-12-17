@@ -203,6 +203,7 @@ fn corrected_api_names_and_types_are_public() {
     let _ = InfoIpTunnel::EncapSrcPort(1);
     let _ = InfoIpTunnel::EncapDstPort(2);
 
+    let _: RuleAttribute = RuleAttribute::L3MDev;
     let _ = RuleAttribute::FlowLabel(0);
     let _ = RuleAttribute::FlowLabelMask(0);
     let _ = RuleAttribute::IpProtocol(IpProtocol::Tcp);
