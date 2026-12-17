@@ -83,3 +83,10 @@ fn test_ip6_tunnel() {
 
     assert_eq!(buf, raw);
 }
+
+#[test]
+fn test_ip6_tunnel_source_display() {
+    let source =
+        RouteIp6Tunnel::Source(Ipv6Addr::from_str("2001:db8:1::2").unwrap());
+    assert_eq!(source.to_string(), "src 2001:db8:1::2");
+}
