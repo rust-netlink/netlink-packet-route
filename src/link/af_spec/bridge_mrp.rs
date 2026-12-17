@@ -345,7 +345,7 @@ impl std::fmt::Display for BridgeMrpPortRoleType {
     }
 }
 
-#[derive(Debug, Default, PartialEq, Eq, Clone)]
+#[derive(Debug, PartialEq, Eq, Clone)]
 #[non_exhaustive]
 pub struct BridgeMrpInstance {
     pub ring_id: u32,
@@ -353,6 +353,17 @@ pub struct BridgeMrpInstance {
     pub s_ifindex: u32,
     /// Decoded as `0x8000` when omitted and always emitted.
     pub prio: u16,
+}
+
+impl Default for BridgeMrpInstance {
+    fn default() -> Self {
+        Self {
+            ring_id: 0,
+            p_ifindex: 0,
+            s_ifindex: 0,
+            prio: MRP_DEFAULT_PRIO,
+        }
+    }
 }
 
 #[derive(Debug, Default, PartialEq, Eq, Clone)]
