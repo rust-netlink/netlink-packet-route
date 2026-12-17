@@ -18,7 +18,7 @@ use crate::{
         RouteHeader, RouteLwEncapType, RouteLwTunnelEncap, RouteMessage,
         RoutePreference, RouteProtocol, RouteScope, RouteType,
     },
-    AddressFamily,
+    AddressFamily, IpProtocol,
 };
 
 // Setup:
@@ -147,7 +147,7 @@ fn test_seg6local_end_b6_encaps() {
                 )),
                 RouteLwTunnelEncap::Seg6Local(RouteSeg6LocalTunnel::Srh(
                     Seg6LocalSrh {
-                        next_header: 0,
+                        next_header: IpProtocol::Hopopts,
                         routing_type: Ipv6RoutingType::SegmentRouting,
                         segments_left: 1,
                         flags: Seg6LocalSrhFlags::empty(),
@@ -467,7 +467,7 @@ fn test_seg6local_end_b6() {
                 )),
                 RouteLwTunnelEncap::Seg6Local(RouteSeg6LocalTunnel::Srh(
                     Seg6LocalSrh {
-                        next_header: 0,
+                        next_header: IpProtocol::Hopopts,
                         routing_type: Ipv6RoutingType::SegmentRouting,
                         segments_left: 2,
                         flags: Seg6LocalSrhFlags::empty(),
@@ -748,7 +748,7 @@ fn test_seg6local_srh_flags() {
     assert!(!flags.contains(Seg6LocalSrhFlags::Protected));
 
     let srh = Seg6LocalSrh {
-        next_header: 41,
+        next_header: IpProtocol::Ipv6,
         routing_type: Ipv6RoutingType::SegmentRouting,
         segments_left: 1,
         flags,
@@ -767,6 +767,7 @@ fn test_seg6local_srh_flags() {
 #[test]
 fn test_seg6local_srh_default_and_display_order() {
     let mut srh = Seg6LocalSrh::default();
+    assert_eq!(srh.next_header, IpProtocol::Hopopts);
     assert_eq!(srh.routing_type, Ipv6RoutingType::SegmentRouting);
 
     srh.segments = vec![

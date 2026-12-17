@@ -6,8 +6,11 @@ use netlink_packet_core::{
     EncodeError, EncodeErrorKind, ErrorContext, Nla, NlaBuffer, Parseable,
 };
 
-use super::{ipv6_routing::srh_segment_count, Ipv6RoutingType};
-use crate::ip::parse_ipv6_addr;
+use super::{
+    ipv6_routing::{srh_next_header, srh_segment_count},
+    Ipv6RoutingType,
+};
+use crate::{ip::parse_ipv6_addr, IpProtocol};
 
 const RPL_IPTUNNEL_SRH: u16 = 1;
 
@@ -21,7 +24,7 @@ const RPL_SEGMENT_LEN: usize = 16;
 #[derive(Debug, PartialEq, Eq, Clone)]
 #[non_exhaustive]
 pub struct RplSrh {
-    pub next_header: u8,
+    pub next_header: IpProtocol,
     pub routing_type: Ipv6RoutingType,
     pub pad: u8,
     /// Segment addresses in traversal order, matching `iproute2`.
@@ -32,7 +35,7 @@ pub struct RplSrh {
 impl Default for RplSrh {
     fn default() -> Self {
         Self {
-            next_header: 0,
+            next_header: IpProtocol::Hopopts,
             routing_type: Ipv6RoutingType::Rpl,
             pad: 0,
             segments: Vec::new(),
@@ -66,7 +69,7 @@ impl Nla for RplSrh {
             ));
         }
         let segments_left = srh_segment_count(&self.segments, 0)?;
-        out.push(self.next_header);
+        out.push(srh_next_header(self.next_header)?);
         out.push(segments_left * 2);
         out.push(self.routing_type.into());
         out.push(segments_left);
@@ -131,7 +134,7 @@ impl<'a> Parseable<NlaBuffer<'a>> for RplSrh {
         }
         segments.reverse();
         Ok(Self {
-            next_header: payload[0],
+            next_header: IpProtocol::from(payload[0]),
             routing_type: payload[2].into(),
             pad,
             segments,

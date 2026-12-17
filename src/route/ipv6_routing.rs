@@ -3,7 +3,21 @@ use std::net::Ipv6Addr;
 
 use netlink_packet_core::{EncodeError, EncodeErrorKind};
 
+use crate::IpProtocol;
+
 const SRH_SEGMENT_LEN: usize = 16;
+
+/// Encode an IPv6 Next Header value for an SRH header.
+pub(super) fn srh_next_header(protocol: IpProtocol) -> Result<u8, EncodeError> {
+    u8::try_from(protocol).map_err(|_| {
+        EncodeError::new(
+            EncodeErrorKind::InvalidValue,
+            format!(
+                "IPv6 next header {protocol:?} cannot be encoded in one byte"
+            ),
+        )
+    })
+}
 
 /// Number of addresses of an uncompressed segment list which is followed by
 /// `tlv_len` octets of TLVs.
