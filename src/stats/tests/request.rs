@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT
+#![cfg(not(target_endian = "big"))]
 use netlink_packet_core::{
     DefaultNla, Emitable, NetlinkHeader, NetlinkMessage, NetlinkPayload, Nla,
     NlaBuffer, Parseable, ParseableParametrized,
