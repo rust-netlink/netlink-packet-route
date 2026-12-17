@@ -15,7 +15,7 @@ const TCA_OPTIONS: u16 = 2;
 const TCA_STATS: u16 = 3;
 const TCA_XSTATS: u16 = 4;
 const TCA_RATE: u16 = 5;
-const TCA_FCNT: u16 = 6;
+// TCA_FCNT (6) is only used inside action flush entries.
 const TCA_STATS2: u16 = 7;
 const TCA_STAB: u16 = 8;
 // const TCA_PAD: u16 = 9;
@@ -38,8 +38,6 @@ pub enum TcAttribute {
     Xstats(TcXstats),
     /// Rate estimator configuration
     Rate(TcRateEstimator),
-    /// Number of flushed actions
-    Fcnt(u32),
     Stats2(Vec<TcStats2>),
     /// Size table
     Stab(Vec<TcStab>),
@@ -55,7 +53,6 @@ impl Nla for TcAttribute {
     fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match *self {
             Self::Rate(ref value) => value.emit_nested(out)?,
-            Self::Fcnt(v) => append_u32(out, v),
             Self::Stats2(ref stats) => (stats.as_slice()).emit_nested(out)?,
             Self::Stab(ref nlas) => (nlas).emit_nested(out)?,
             Self::Chain(v) | Self::IngressBlock(v) | Self::EgressBlock(v) => {
@@ -82,7 +79,6 @@ impl Nla for TcAttribute {
             Self::Stats(_) => TCA_STATS,
             Self::Xstats(_) => TCA_XSTATS,
             Self::Rate(_) => TCA_RATE,
-            Self::Fcnt(_) => TCA_FCNT,
             Self::Stats2(_) => TCA_STATS2,
             Self::Stab(_) => TCA_STAB,
             Self::Chain(_) => TCA_CHAIN,
@@ -134,9 +130,6 @@ impl<'a> ParseableParametrized<NlaBuffer<'a>, &str> for TcAttribute {
             TCA_RATE => TcAttribute::Rate(
                 TcRateEstimator::parse(payload)
                     .context("failed to parse TCA_RATE")?,
-            ),
-            TCA_FCNT => TcAttribute::Fcnt(
-                parse_u32(payload).context("failed to parse TCA_FCNT")?,
             ),
             TCA_STATS2 => {
                 let mut nlas = vec![];
