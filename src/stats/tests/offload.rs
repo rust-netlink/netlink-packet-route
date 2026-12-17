@@ -125,47 +125,60 @@ fn test_hw_stats_info_preserves_unsupported_l3_fields() {
     }
 }
 
-// Synthetic data matching kernel layout: RTM_NEWSTATS
-// (ifindex=1, filter_mask=0x08) with IFLA_STATS_LINK_OFFLOAD_XSTATS
-// containing L3_STATS (struct rtnl_hw_stats64, 72 bytes).
-// TODO: replace with real nlmon capture.
+// nlmon capture of the kernel `RTM_NEWSTATS` reply (netlink header removed)
+// on Linux 7.3.8, with netdevsim reporting L3 HW stats for dummy1:
+//
+//      modprobe netdevsim
+//      echo "4711 1" > /sys/bus/netdevsim/new_device
+//      ip link add dummy1 type dummy
+//      ip link set dummy1 up
+//      cat /sys/class/net/dummy1/ifindex > \
+//          /sys/kernel/debug/netdevsim/netdevsim4711/hwstats/l3/enable_ifindex
+//      ip stats set dev dummy1 l3_stats on
+//      sleep 1
+//      ip stats show dev dummy1 group offload subgroup l3_stats
 #[cfg(not(target_endian = "big"))]
 #[test]
 fn test_parsing_offload_l3_stats() {
-    let raw: Vec<u8> = {
-        let mut v = vec![
-            0x00, 0x00, 0x00, 0x00, // family=0, pad=0
-            0x01, 0x00, 0x00, 0x00, // ifindex=1
-            0x08, 0x00, 0x00, 0x00, // filter_mask=0x08
-        ];
-        // NLA: IFLA_STATS_LINK_OFFLOAD_XSTATS(type=4), len=80
-        // Inner: L3_STATS(type=3), len=76 (hdr=4 + 72 payload)
-        let l3_nla_len: u16 = 76;
-        let outer_nla_len: u16 = 80;
-        v.extend_from_slice(&outer_nla_len.to_ne_bytes());
-        v.extend_from_slice(&4u16.to_ne_bytes()); // type=4
-        v.extend_from_slice(&l3_nla_len.to_ne_bytes());
-        v.extend_from_slice(&3u16.to_ne_bytes()); // type=3
-                                                  // struct rtnl_hw_stats64 (72
-                                                  // bytes)
-                                                  // rx_packets=100,
-                                                  // tx_packets=200, rest zero
-        v.extend_from_slice(&100u64.to_ne_bytes());
-        v.extend_from_slice(&200u64.to_ne_bytes());
-        v.extend_from_slice(&[0u8; 56]); // remaining 7 fields
-        v
-    };
+    let raw = vec![
+        0x00, 0x00, 0x00, 0x00, // family AF_UNSPEC, padding
+        0x05, 0x00, 0x00, 0x00, // ifindex 5
+        0x08, 0x00, 0x00, 0x00, // filter_mask = LinkOffloadXstats
+        0x68, 0x00, 0x04, 0x00, // IFLA_STATS_LINK_OFFLOAD_XSTATS
+        0x18, 0x00, 0x02, 0x80, // IFLA_OFFLOAD_XSTATS_HW_S_INFO
+        0x14, 0x00, 0x03, 0x80, // IFLA_OFFLOAD_XSTATS_L3_STATS
+        0x05, 0x00, 0x01, 0x00, 0x01, 0x00, 0x00, 0x00, // request = true
+        0x05, 0x00, 0x02, 0x00, 0x01, 0x00, 0x00, 0x00, // used = true
+        0x4c, 0x00, 0x03, 0x00, // IFLA_OFFLOAD_XSTATS_L3_STATS
+        0x09, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, // rx_packets
+        0x12, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, // tx_packets
+        0x84, 0x03, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, // rx_bytes
+        0x8c, 0x0a, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, // tx_bytes
+        0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, // rx_errors
+        0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, // tx_errors
+        0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, // rx_dropped
+        0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, // tx_dropped
+        0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, // multicast
+    ];
 
     let expected = StatsMessage {
         header: StatsHeader {
             family: AddressFamily::Unspec,
-            ifindex: 1,
+            ifindex: 5,
             filter_mask: StatsFilterMask::LinkOffloadXstats,
         },
         attributes: vec![StatsAttribute::LinkOffloadXstats(vec![
+            OffloadXstat::HwStatsInfo(vec![HwStatsInfoEntry::L3Stats(
+                HwStatsInfo {
+                    request: Some(true),
+                    used: Some(true),
+                },
+            )]),
             OffloadXstat::L3Stats(HwStats64 {
-                rx_packets: 100,
-                tx_packets: 200,
+                rx_packets: 9,
+                tx_packets: 18,
+                rx_bytes: 900,
+                tx_bytes: 2700,
                 ..Default::default()
             }),
         ])],
