@@ -38,7 +38,6 @@ fn test_parsing_filtered_getstats_request() {
                 OffloadXstatsFilterMask::HwStatsInfo,
             ),
         ])],
-        message_type: StatsMessageType::GetStats,
     };
 
     let parsed =
@@ -118,7 +117,6 @@ fn test_parsing_unsupported_getstats_filters() {
                     vec![1, 0, 0, 0],
                 )),
             ])],
-            message_type: StatsMessageType::GetStats,
         };
 
         let parsed =
@@ -160,7 +158,6 @@ fn test_parsing_filtered_getstats_reply() {
                 },
             )]),
         ])],
-        message_type: StatsMessageType::NewStats,
     };
 
     let parsed =
@@ -193,7 +190,6 @@ fn test_parsing_setstats_l3_offload_request() {
             filter_mask: StatsFilterMask::empty(),
         },
         attributes: vec![StatsAttribute::SetOffloadXstatsL3Stats(true)],
-        message_type: StatsMessageType::SetStats,
     };
 
     let parsed =

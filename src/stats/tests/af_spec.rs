@@ -42,7 +42,6 @@ fn test_parsing_af_spec_mpls() {
         attributes: vec![StatsAttribute::AfSpec(AfSpecStats(vec![
             AfSpecStat::Mpls(MplsLinkStats::default()),
         ]))],
-        message_type: StatsMessageType::NewStats,
     };
 
     assert_eq!(
@@ -99,7 +98,6 @@ fn test_parsing_af_spec_mpls_with_64bit_pad() {
                 ..Default::default()
             }),
         ]))],
-        message_type: StatsMessageType::NewStats,
     };
 
     assert_eq!(
@@ -139,7 +137,6 @@ fn test_parsing_af_spec_mpls_with_extra_child_round_trips_opaquely() {
         attributes: vec![StatsAttribute::AfSpec(AfSpecStats(vec![
             AfSpecStat::Mpls(MplsLinkStats::default()),
         ]))],
-        message_type: StatsMessageType::NewStats,
     };
     let mut raw = Vec::new();
     valid.emit(&mut raw).unwrap();
