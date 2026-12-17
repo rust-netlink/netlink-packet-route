@@ -1,12 +1,11 @@
 // SPDX-License-Identifier: MIT
-use std::mem::size_of;
-
 use netlink_packet_core::{
     append_bytes, DecodeError, DefaultNla, EmitWriter, Emitable, EncodeError,
     ErrorContext, Nla, NlaBuffer, Parseable,
 };
 use zerocopy::{FromBytes, Immutable, IntoBytes, KnownLayout, Unaligned};
 
+use super::buffer_tool::parse_stats_struct;
 use crate::link::BridgeVlanInfoFlags;
 
 /// Parsed bridge xstat value.
@@ -74,6 +73,9 @@ impl Nla for BridgeXstat {
 }
 
 /// Parsed `struct br_mcast_stats` (240 bytes).
+///
+/// Fields missing from a shorter payload (e.g. sent by an older kernel)
+/// are zero filled.
 #[derive(Debug, PartialEq, Eq, Clone, Default)]
 #[non_exhaustive]
 pub struct BridgeMcastStats {
@@ -107,6 +109,9 @@ pub struct BridgeMcastStats {
     pub mcast_bytes_tx: u64,
     pub mcast_packets_rx: u64,
     pub mcast_packets_tx: u64,
+    /// Bytes beyond the known fields, sent by a newer kernel with a larger
+    /// struct. They are emitted back unchanged.
+    pub remains: Vec<u8>,
 }
 
 #[derive(
@@ -156,13 +161,8 @@ pub(crate) struct BridgeMcastStatsBuffer {
 
 impl BridgeMcastStats {
     pub fn parse(payload: &[u8]) -> Result<Self, DecodeError> {
-        let (raw, _) = BridgeMcastStatsBuffer::ref_from_prefix(payload)
-            .map_err(|_| {
-                DecodeError::buffer_too_small(
-                    payload.len(),
-                    size_of::<BridgeMcastStatsBuffer>(),
-                )
-            })?;
+        let (raw, remains) =
+            parse_stats_struct::<BridgeMcastStatsBuffer>(payload);
         Ok(Self {
             igmp_v1queries_rx: raw.igmp_v1queries_rx,
             igmp_v1queries_tx: raw.igmp_v1queries_tx,
@@ -194,6 +194,7 @@ impl BridgeMcastStats {
             mcast_bytes_tx: raw.mcast_bytes_tx,
             mcast_packets_rx: raw.mcast_packets_rx,
             mcast_packets_tx: raw.mcast_packets_tx,
+            remains,
         })
     }
 }
@@ -239,11 +240,15 @@ impl Emitable for BridgeMcastStats {
     fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         let raw = BridgeMcastStatsBuffer::from(self);
         append_bytes(out, raw.as_bytes());
+        append_bytes(out, &self.remains);
         Ok(())
     }
 }
 
 /// Parsed `struct bridge_stp_xstats` (48 bytes).
+///
+/// Fields missing from a shorter payload (e.g. sent by an older kernel)
+/// are zero filled.
 #[derive(Debug, PartialEq, Eq, Clone, Default)]
 #[non_exhaustive]
 pub struct BridgeStpXstats {
@@ -253,6 +258,9 @@ pub struct BridgeStpXstats {
     pub tx_bpdu: u64,
     pub rx_tcn: u64,
     pub tx_tcn: u64,
+    /// Bytes beyond the known fields, sent by a newer kernel with a larger
+    /// struct. They are emitted back unchanged.
+    pub remains: Vec<u8>,
 }
 
 #[derive(
@@ -278,13 +286,8 @@ pub(crate) struct BridgeStpXstatsBuffer {
 
 impl BridgeStpXstats {
     pub fn parse(payload: &[u8]) -> Result<Self, DecodeError> {
-        let (raw, _) = BridgeStpXstatsBuffer::ref_from_prefix(payload)
-            .map_err(|_| {
-                DecodeError::buffer_too_small(
-                    payload.len(),
-                    size_of::<BridgeStpXstatsBuffer>(),
-                )
-            })?;
+        let (raw, remains) =
+            parse_stats_struct::<BridgeStpXstatsBuffer>(payload);
         Ok(Self {
             transition_blk: raw.transition_blk,
             transition_fwd: raw.transition_fwd,
@@ -292,6 +295,7 @@ impl BridgeStpXstats {
             tx_bpdu: raw.tx_bpdu,
             rx_tcn: raw.rx_tcn,
             tx_tcn: raw.tx_tcn,
+            remains,
         })
     }
 }
@@ -313,11 +317,15 @@ impl Emitable for BridgeStpXstats {
     fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         let raw = BridgeStpXstatsBuffer::from(self);
         append_bytes(out, raw.as_bytes());
+        append_bytes(out, &self.remains);
         Ok(())
     }
 }
 
 /// Parsed `struct bridge_vlan_xstats` (40 bytes).
+///
+/// Fields missing from a shorter payload (e.g. sent by an older kernel)
+/// are zero filled.
 #[derive(Debug, PartialEq, Eq, Clone, Default)]
 #[non_exhaustive]
 pub struct BridgeVlanXstats {
@@ -327,6 +335,9 @@ pub struct BridgeVlanXstats {
     pub tx_packets: u64,
     pub vid: u16,
     pub flags: BridgeVlanInfoFlags,
+    /// Bytes beyond the known fields, sent by a newer kernel with a larger
+    /// struct. They are emitted back unchanged.
+    pub remains: Vec<u8>,
 }
 
 #[derive(
@@ -353,13 +364,8 @@ pub(crate) struct BridgeVlanXstatsBuffer {
 
 impl BridgeVlanXstats {
     pub fn parse(payload: &[u8]) -> Result<Self, DecodeError> {
-        let (raw, _) = BridgeVlanXstatsBuffer::ref_from_prefix(payload)
-            .map_err(|_| {
-                DecodeError::buffer_too_small(
-                    payload.len(),
-                    size_of::<BridgeVlanXstatsBuffer>(),
-                )
-            })?;
+        let (raw, remains) =
+            parse_stats_struct::<BridgeVlanXstatsBuffer>(payload);
         Ok(Self {
             rx_bytes: raw.rx_bytes,
             rx_packets: raw.rx_packets,
@@ -367,6 +373,7 @@ impl BridgeVlanXstats {
             tx_packets: raw.tx_packets,
             vid: raw.vid,
             flags: BridgeVlanInfoFlags::from_bits_retain(raw.flags),
+            remains,
         })
     }
 }
@@ -389,6 +396,7 @@ impl Emitable for BridgeVlanXstats {
     fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         let raw = BridgeVlanXstatsBuffer::from(self);
         append_bytes(out, raw.as_bytes());
+        append_bytes(out, &self.remains);
         Ok(())
     }
 }

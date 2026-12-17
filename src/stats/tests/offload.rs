@@ -259,3 +259,118 @@ fn test_parsing_offload_cpu_hit_stats() {
     expected.emit(&mut buf).unwrap();
     assert_eq!(buf, raw);
 }
+
+// The capture of `test_parsing_offload_l3_stats` with 8 bytes appended to
+// `IFLA_OFFLOAD_XSTATS_L3_STATS` and the enclosing length adjusted, as if
+// a newer kernel had extended `struct rtnl_hw_stats64`. The extra bytes are
+// kept in `remains` and emitted back unchanged.
+#[cfg(not(target_endian = "big"))]
+#[test]
+fn test_parsing_offload_l3_stats_with_trailing_bytes() {
+    let raw = vec![
+        0x00, 0x00, 0x00, 0x00, // family AF_UNSPEC, padding
+        0x05, 0x00, 0x00, 0x00, // ifindex 5
+        0x08, 0x00, 0x00, 0x00, // filter_mask = LinkOffloadXstats
+        0x70, 0x00, 0x04, 0x00, // IFLA_STATS_LINK_OFFLOAD_XSTATS
+        0x18, 0x00, 0x02, 0x80, // IFLA_OFFLOAD_XSTATS_HW_S_INFO
+        0x14, 0x00, 0x03, 0x80, // IFLA_OFFLOAD_XSTATS_L3_STATS
+        0x05, 0x00, 0x01, 0x00, 0x01, 0x00, 0x00, 0x00, // request = true
+        0x05, 0x00, 0x02, 0x00, 0x01, 0x00, 0x00, 0x00, // used = true
+        0x54, 0x00, 0x03, 0x00, // IFLA_OFFLOAD_XSTATS_L3_STATS
+        0x09, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, // rx_packets
+        0x12, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, // tx_packets
+        0x84, 0x03, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, // rx_bytes
+        0x8c, 0x0a, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, // tx_bytes
+        0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, // rx_errors
+        0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, // tx_errors
+        0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, // rx_dropped
+        0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, // tx_dropped
+        0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, // multicast
+        0xd1, 0xd2, 0xd3, 0xd4, 0xd5, 0xd6, 0xd7, 0xd8, // trailing bytes
+    ];
+
+    let expected = StatsMessage {
+        header: StatsHeader {
+            family: AddressFamily::Unspec,
+            ifindex: 5,
+            filter_mask: StatsFilterMask::LinkOffloadXstats,
+        },
+        attributes: vec![StatsAttribute::LinkOffloadXstats(vec![
+            OffloadXstat::HwStatsInfo(vec![HwStatsInfoEntry::L3Stats(
+                HwStatsInfo {
+                    request: Some(true),
+                    used: Some(true),
+                },
+            )]),
+            OffloadXstat::L3Stats(HwStats64 {
+                rx_packets: 9,
+                tx_packets: 18,
+                rx_bytes: 900,
+                tx_bytes: 2700,
+                remains: vec![0xd1, 0xd2, 0xd3, 0xd4, 0xd5, 0xd6, 0xd7, 0xd8],
+                ..Default::default()
+            }),
+        ])],
+    };
+
+    assert_eq!(
+        expected,
+        StatsMessage::parse_with_param(&raw, StatsMessageType::NewStats)
+            .unwrap()
+    );
+
+    let mut buf = Vec::new();
+    expected.emit(&mut buf).unwrap();
+    assert_eq!(buf, raw);
+}
+
+// The capture of `test_parsing_offload_l3_stats` with
+// `IFLA_OFFLOAD_XSTATS_L3_STATS` truncated before `tx_bytes` and the
+// enclosing length adjusted, as if sent by a kernel with a shorter
+// `struct rtnl_hw_stats64`. The missing fields are zero filled.
+#[cfg(not(target_endian = "big"))]
+#[test]
+fn test_parsing_short_offload_l3_stats() {
+    let raw = vec![
+        0x00, 0x00, 0x00, 0x00, // family AF_UNSPEC, padding
+        0x05, 0x00, 0x00, 0x00, // ifindex 5
+        0x08, 0x00, 0x00, 0x00, // filter_mask = LinkOffloadXstats
+        0x38, 0x00, 0x04, 0x00, // IFLA_STATS_LINK_OFFLOAD_XSTATS
+        0x18, 0x00, 0x02, 0x80, // IFLA_OFFLOAD_XSTATS_HW_S_INFO
+        0x14, 0x00, 0x03, 0x80, // IFLA_OFFLOAD_XSTATS_L3_STATS
+        0x05, 0x00, 0x01, 0x00, 0x01, 0x00, 0x00, 0x00, // request = true
+        0x05, 0x00, 0x02, 0x00, 0x01, 0x00, 0x00, 0x00, // used = true
+        0x1c, 0x00, 0x03, 0x00, // IFLA_OFFLOAD_XSTATS_L3_STATS
+        0x09, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, // rx_packets
+        0x12, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, // tx_packets
+        0x84, 0x03, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, // rx_bytes
+    ];
+
+    let expected = StatsMessage {
+        header: StatsHeader {
+            family: AddressFamily::Unspec,
+            ifindex: 5,
+            filter_mask: StatsFilterMask::LinkOffloadXstats,
+        },
+        attributes: vec![StatsAttribute::LinkOffloadXstats(vec![
+            OffloadXstat::HwStatsInfo(vec![HwStatsInfoEntry::L3Stats(
+                HwStatsInfo {
+                    request: Some(true),
+                    used: Some(true),
+                },
+            )]),
+            OffloadXstat::L3Stats(HwStats64 {
+                rx_packets: 9,
+                tx_packets: 18,
+                rx_bytes: 900,
+                ..Default::default()
+            }),
+        ])],
+    };
+
+    assert_eq!(
+        expected,
+        StatsMessage::parse_with_param(&raw, StatsMessageType::NewStats)
+            .unwrap()
+    );
+}

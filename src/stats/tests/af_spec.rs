@@ -165,3 +165,103 @@ fn test_parsing_af_spec_mpls_with_extra_child_round_trips_opaquely() {
     parsed.emit(&mut emitted).unwrap();
     assert_eq!(emitted, raw);
 }
+
+// The capture of `test_parsing_af_spec_mpls_with_64bit_pad` with 8 bytes
+// appended to `MPLS_STATS_LINK` and the enclosing lengths adjusted, as if
+// a newer kernel had extended `struct mpls_link_stats`. The extra bytes are
+// kept in `remains` and emitted back unchanged.
+#[cfg(not(target_endian = "big"))]
+#[test]
+fn test_parsing_af_spec_mpls_with_trailing_bytes() {
+    let raw: Vec<u8> = vec![
+        0x00, 0x00, 0x00, 0x00, // family AF_UNSPEC, padding
+        0x1d, 0x00, 0x00, 0x00, // ifindex 29
+        0x10, 0x00, 0x00, 0x00, // filter_mask = AfSpec
+        0x5c, 0x00, 0x05, 0x00, // IFLA_STATS_AF_SPEC
+        0x58, 0x00, 0x1c, 0x00, // AF_MPLS
+        0x54, 0x00, 0x01, 0x00, // MPLS_STATS_LINK
+        0x03, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, // rx_packets
+        0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, // tx_packets
+        0x08, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, // rx_bytes
+        0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, // tx_bytes
+        0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, // rx_errors
+        0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, // tx_errors
+        0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, // rx_dropped
+        0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, // tx_dropped
+        0x03, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, // rx_noroute
+        0xe1, 0xe2, 0xe3, 0xe4, 0xe5, 0xe6, 0xe7, 0xe8, // trailing bytes
+    ];
+
+    let expected = StatsMessage {
+        header: StatsHeader {
+            family: AddressFamily::Unspec,
+            ifindex: 29,
+            filter_mask: StatsFilterMask::AfSpec,
+        },
+        attributes: vec![StatsAttribute::AfSpec(AfSpecStats(vec![
+            AfSpecStat::Mpls(MplsLinkStats {
+                rx_packets: 3,
+                rx_bytes: 264,
+                rx_noroute: 3,
+                remains: vec![0xe1, 0xe2, 0xe3, 0xe4, 0xe5, 0xe6, 0xe7, 0xe8],
+                ..Default::default()
+            }),
+        ]))],
+    };
+
+    assert_eq!(
+        expected,
+        StatsMessage::parse_with_param(&raw, StatsMessageType::NewStats)
+            .unwrap()
+    );
+
+    let mut buf = Vec::new();
+    expected.emit(&mut buf).unwrap();
+    assert_eq!(buf, raw);
+}
+
+// The capture of `test_parsing_af_spec_mpls_with_64bit_pad` with
+// `MPLS_STATS_LINK` truncated before `rx_noroute` and the enclosing lengths
+// adjusted, as if sent by a kernel with a shorter `struct mpls_link_stats`.
+// The missing field is zero filled.
+#[cfg(not(target_endian = "big"))]
+#[test]
+fn test_parsing_short_af_spec_mpls() {
+    let raw: Vec<u8> = vec![
+        0x00, 0x00, 0x00, 0x00, // family AF_UNSPEC, padding
+        0x1d, 0x00, 0x00, 0x00, // ifindex 29
+        0x10, 0x00, 0x00, 0x00, // filter_mask = AfSpec
+        0x4c, 0x00, 0x05, 0x00, // IFLA_STATS_AF_SPEC
+        0x48, 0x00, 0x1c, 0x00, // AF_MPLS
+        0x44, 0x00, 0x01, 0x00, // MPLS_STATS_LINK
+        0x03, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, // rx_packets
+        0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, // tx_packets
+        0x08, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, // rx_bytes
+        0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, // tx_bytes
+        0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, // rx_errors
+        0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, // tx_errors
+        0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, // rx_dropped
+        0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, // tx_dropped
+    ];
+
+    let expected = StatsMessage {
+        header: StatsHeader {
+            family: AddressFamily::Unspec,
+            ifindex: 29,
+            filter_mask: StatsFilterMask::AfSpec,
+        },
+        attributes: vec![StatsAttribute::AfSpec(AfSpecStats(vec![
+            AfSpecStat::Mpls(MplsLinkStats {
+                rx_packets: 3,
+                rx_bytes: 264,
+                ..Default::default()
+            }),
+        ]))],
+    };
+
+    assert_eq!(
+        expected,
+        StatsMessage::parse_with_param(&raw, StatsMessageType::NewStats)
+            .unwrap()
+    );
+}
