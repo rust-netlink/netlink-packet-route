@@ -23,6 +23,9 @@ pub use self::{
     get_filters::StatsGetFilter,
     header::{StatsFilterMask, StatsHeader},
     message::{StatsMessage, StatsMessageType},
-    offload::{HwStats64, HwStatsInfo, HwStatsInfoEntry, OffloadXstat},
+    offload::{
+        HwStats64, HwStatsInfo, HwStatsInfoEntry, OffloadXstat,
+        OffloadXstatsFilterMask,
+    },
     xstats::LinkXstatGroup,
 };

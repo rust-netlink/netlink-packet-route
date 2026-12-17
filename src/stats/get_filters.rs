@@ -4,7 +4,9 @@ use netlink_packet_core::{
     EncodeError, ErrorContext, Nla, NlaBuffer, Parseable,
 };
 
-use super::attribute::IFLA_STATS_LINK_OFFLOAD_XSTATS;
+use super::{
+    attribute::IFLA_STATS_LINK_OFFLOAD_XSTATS, offload::OffloadXstatsFilterMask,
+};
 
 /// A subgroup filter inside `IFLA_STATS_GET_FILTERS` in an `RTM_GETSTATS`
 /// request.
@@ -14,14 +16,15 @@ use super::attribute::IFLA_STATS_LINK_OFFLOAD_XSTATS;
 #[derive(Debug, PartialEq, Eq, Clone)]
 #[non_exhaustive]
 pub enum StatsGetFilter {
-    LinkOffloadXstats(u32),
+    /// The header must also select `StatsFilterMask::LinkOffloadXstats`.
+    LinkOffloadXstats(OffloadXstatsFilterMask),
     Other(DefaultNla),
 }
 
 impl Nla for StatsGetFilter {
     fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
-            Self::LinkOffloadXstats(v) => append_u32(out, *v),
+            Self::LinkOffloadXstats(mask) => append_u32(out, mask.bits()),
             Self::Other(v) => append_bytes(out, v.value()),
         }
         Ok(())
@@ -39,8 +42,10 @@ impl<'a> Parseable<NlaBuffer<'a>> for StatsGetFilter {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         Ok(match buf.kind_bare() {
             IFLA_STATS_LINK_OFFLOAD_XSTATS => Self::LinkOffloadXstats(
-                parse_u32(buf.value())
-                    .context("invalid stats offload xstats filter")?,
+                OffloadXstatsFilterMask::from_bits_retain(
+                    parse_u32(buf.value())
+                        .context("invalid stats offload xstats filter")?,
+                ),
             ),
             _ => Self::Other(DefaultNla::parse(buf)?),
         })
