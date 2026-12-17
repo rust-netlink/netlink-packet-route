@@ -27,8 +27,8 @@ use crate::{
         BridgeVlanTunnelInfo, In6AddrGenMode, Inet6CacheInfo, Inet6DevConf,
         Inet6IfaceFlags, InetDevConf, InfoBridge, InfoBridgePort, InfoData,
         InfoKind, InfoPortData, InfoPortKind, LinkAttribute, LinkHeader,
-        LinkInfo, LinkLayerType, LinkMessage, LinkMode, LinkProtoInfoBridge,
-        LinkXdp, Map, State, Stats, Stats64, VlanProtocol, XdpAttached,
+        LinkInfo, LinkLayerType, LinkMessage, LinkMode, LinkXdp, Map, State,
+        Stats, Stats64, VlanProtocol, XdpAttached,
     },
     AddressFamily,
 };
@@ -828,7 +828,7 @@ fn test_parse_link_bridge_port_neigh_forward_grat() {
             change_mask: LinkFlags::empty(),
         },
         attributes: vec![LinkAttribute::ProtoInfoBridge(vec![
-            LinkProtoInfoBridge::NeighForwardGrat(true),
+            InfoBridgePort::NeighForwardGrat(true),
         ])],
     };
 

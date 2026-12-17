@@ -11,19 +11,18 @@ use netlink_packet_core::{
 use super::{
     buffer_tool::expand_buffer_if_small, devlink_port::DevlinkPort,
     dpll_pin::DpllPin, LinkEvent, LinkExtMask, LinkMode, LinkPhysId,
-    LinkProtoInfoBridge, LinkProtoInfoInet6, LinkProtocolDownReason, LinkXdp,
-    Map, Prop, State, Stats, Stats64, Stats64Buffer, StatsBuffer,
-    WirelessEvent,
+    LinkProtocolDownReason, LinkXdp, Map, Prop, State, Stats, Stats64,
+    Stats64Buffer, StatsBuffer, WirelessEvent,
 };
 #[cfg(feature = "link-info")]
-use super::{link_info::VecLinkInfo, LinkInfo};
+use super::{link_info::VecLinkInfo, InfoBridgePort, LinkInfo};
 #[cfg(feature = "link-sriov")]
 use super::{
     sriov::{IFLA_VF_INFO, IFLA_VF_PORT},
     LinkVfInfo, LinkVfPort,
 };
 #[cfg(feature = "link-af-spec")]
-use super::{AfSpecBridge, AfSpecUnspec};
+use super::{AfSpecBridge, AfSpecInet6, AfSpecUnspec};
 use crate::AddressFamily;
 
 const IFLA_ADDRESS: u16 = 1;
@@ -125,8 +124,11 @@ pub enum LinkAttribute {
     NewIfIndex(i32),
     #[cfg(feature = "link-info")]
     LinkInfo(Vec<LinkInfo>),
-    ProtoInfoBridge(Vec<LinkProtoInfoBridge>),
-    ProtoInfoInet6(Vec<LinkProtoInfoInet6>),
+    #[cfg(feature = "link-info")]
+    ProtoInfoBridge(Vec<InfoBridgePort>),
+    #[cfg(feature = "link-af-spec")]
+    ProtoInfoInet6(Vec<AfSpecInet6>),
+    /// Raw `IFLA_PROTINFO` for unsupported families or disabled decoders.
     ProtoInfoUnknown(DefaultNla),
     Wireless(WirelessEvent),
     PropList(Vec<Prop>),
@@ -207,8 +209,10 @@ impl Nla for LinkAttribute {
             Self::PhysPortId(v) => v.emit_nested(out)?,
             Self::PhysSwitchId(v) => v.emit_nested(out)?,
             Self::Event(v) => v.emit_nested(out)?,
-            Self::ProtoInfoBridge(v) => (v).emit_nested(out)?,
-            Self::ProtoInfoInet6(v) => (v).emit_nested(out)?,
+            #[cfg(feature = "link-info")]
+            Self::ProtoInfoBridge(v) => v.emit_nested(out)?,
+            #[cfg(feature = "link-af-spec")]
+            Self::ProtoInfoInet6(v) => v.emit_nested(out)?,
             Self::ProtoDownReason(v) => (v).emit_nested(out)?,
             Self::Address(bytes)
             | Self::Broadcast(bytes)
@@ -314,7 +318,9 @@ impl Nla for LinkAttribute {
             Self::PhysSwitchId(_) => IFLA_PHYS_SWITCH_ID,
             #[cfg(feature = "link-info")]
             Self::LinkInfo(_) => IFLA_LINKINFO,
+            #[cfg(feature = "link-info")]
             Self::ProtoInfoBridge(_) => IFLA_PROTINFO | NLA_F_NESTED,
+            #[cfg(feature = "link-af-spec")]
             Self::ProtoInfoInet6(_) => IFLA_PROTINFO,
             Self::ProtoInfoUnknown(attr) => attr.kind(),
             Self::Xdp(_) => IFLA_XDP,
@@ -426,35 +432,27 @@ impl<'a> ParseableParametrized<NlaBuffer<'a>, AddressFamily> for LinkAttribute {
             }
             IFLA_PROTINFO => {
                 let err = || {
-                    format!("invalid IFLA_PROTINFO for AF_INET6 {payload:?}")
+                    format!(
+                        "invalid IFLA_PROTINFO for {interface_family:?}: \
+                         {payload:?}"
+                    )
                 };
                 match interface_family {
+                    #[cfg(feature = "link-af-spec")]
                     AddressFamily::Inet6 => Self::ProtoInfoInet6(
-                        Vec::<LinkProtoInfoInet6>::parse(buf)
-                            .with_context(err)?,
+                        Vec::<AfSpecInet6>::parse(buf).with_context(err)?,
                     ),
+                    #[cfg(feature = "link-info")]
                     #[cfg(any(
                         target_os = "linux",
                         target_os = "fuchsia",
                         target_os = "android"
                     ))]
                     AddressFamily::Bridge => Self::ProtoInfoBridge(
-                        Vec::<LinkProtoInfoBridge>::parse(buf).with_context(
-                            || {
-                                format!(
-                                    "invalid IFLA_PROTINFO for AF_BRIDGE \
-                                     {payload:?}"
-                                )
-                            },
-                        )?,
+                        Vec::<InfoBridgePort>::parse(buf).with_context(err)?,
                     ),
                     _ => Self::ProtoInfoUnknown(
-                        DefaultNla::parse(buf).with_context(|| {
-                            format!(
-                                "invalid IFLA_PROTINFO for \
-                                 {interface_family:?}: {payload:?}"
-                            )
-                        })?,
+                        DefaultNla::parse(buf).with_context(err)?,
                     ),
                 }
             }
