@@ -22,7 +22,6 @@ mod map;
 mod message;
 mod phys_id;
 mod prop_list;
-mod proto_info;
 #[cfg(feature = "link-sriov")]
 pub(crate) mod sriov;
 mod stats;
@@ -107,7 +106,6 @@ pub use self::{
     message::LinkMessage,
     phys_id::LinkPhysId,
     prop_list::Prop,
-    proto_info::{LinkProtoInfoBridge, LinkProtoInfoInet6},
     stats::Stats,
     stats64::Stats64,
     vlan_protocol::VlanProtocol,

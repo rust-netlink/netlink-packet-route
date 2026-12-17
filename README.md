@@ -47,6 +47,9 @@ Messages of that family, and any other `RTM_*` type this crate does not know,
 are preserved as `RouteNetlinkMessage::Other` with their raw payload in a
 `DefaultMessage`. Disabling `link-af-spec`, `link-info` or `link-sriov` makes
 the corresponding link attribute parse into `LinkAttribute::Other` instead.
+For `IFLA_PROTINFO`, `link-info` enables bridge port decoding and
+`link-af-spec` enables IPv6 decoding. Without the corresponding feature,
+the attribute is preserved as `LinkAttribute::ProtoInfoUnknown`.
 
 The opt-in `pre-6.15` feature selects the IPv6 statistics wire layout used by
 kernels older than Linux 6.15. It is not enabled by `default` or `all`.

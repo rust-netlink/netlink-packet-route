@@ -8,7 +8,7 @@ use netlink_packet_route::{
         AddressProtocol,
     },
     link::{
-        BridgeCfmCcCcmTx, BridgeCfmCcConfig, BridgeCfmCcPeerMep,
+        AfSpecInet6, BridgeCfmCcCcmTx, BridgeCfmCcConfig, BridgeCfmCcPeerMep,
         BridgeCfmCcPeerStatus, BridgeCfmCcRdi, BridgeCfmCcmInterval,
         BridgeCfmDomain, BridgeCfmInfo, BridgeCfmMepConfig, BridgeCfmMepCreate,
         BridgeCfmMepDelete, BridgeCfmMepDirection, BridgeCfmMepStatus,
@@ -148,6 +148,9 @@ fn corrected_api_names_and_types_are_public() {
     let _ = InfoGtp::PdpHashSize(1024);
     let _: InfoGtp = InfoGtp::CreateSockets;
     let _ = InfoBridgePort::NeighSuppress(false);
+    let _ =
+        LinkAttribute::ProtoInfoBridge(vec![InfoBridgePort::Learning(true)]);
+    let _ = LinkAttribute::ProtoInfoInet6(vec![AfSpecInet6::RaMtu(1500)]);
     let _ = LinkAttribute::NewNetNsId(0);
     let _ = LinkAttribute::IfNetNsId(0);
     let _ = LinkAttribute::NetNsImmutable(false);
