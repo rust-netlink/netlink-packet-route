@@ -44,7 +44,7 @@ use netlink_packet_route::{
     rule::{RuleAction, RuleAttribute},
     stats::{
         Bond3AdStats, HwStatsInfo, HwStatsInfoEntry, OffloadXstat,
-        StatsGetFilter,
+        OffloadXstatsFilterMask, StatsGetFilter,
     },
     tc::{
         TcAction, TcActionMirror, TcActionMirrorOption, TcActionNat,
@@ -80,7 +80,9 @@ fn public_values_are_constructible() {
     assert!(phys_id.is_empty());
     let _ = LinkPhysId::new([0xaa; 32]).unwrap();
     let _: NsIdMessage = Default::default();
-    let _ = StatsGetFilter::LinkOffloadXstats(2);
+    let _ = StatsGetFilter::LinkOffloadXstats(
+        OffloadXstatsFilterMask::CpuHit | OffloadXstatsFilterMask::L3Stats,
+    );
     let _ = OffloadXstat::HwStatsInfo(vec![HwStatsInfoEntry::L3Stats(
         HwStatsInfo::default(),
     )]);
