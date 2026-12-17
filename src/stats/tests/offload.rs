@@ -5,6 +5,7 @@ use netlink_packet_core::{
 };
 
 use crate::{
+    link::Stats64,
     stats::{
         HwStats64, HwStatsInfo, HwStatsInfoEntry, OffloadXstat, StatsAttribute,
         StatsFilterMask, StatsHeader, StatsMessage, StatsMessageType,
@@ -181,6 +182,70 @@ fn test_parsing_offload_l3_stats() {
                 tx_bytes: 2700,
                 ..Default::default()
             }),
+        ])],
+    };
+
+    assert_eq!(
+        expected,
+        StatsMessage::parse_with_param(&raw, StatsMessageType::NewStats)
+            .unwrap()
+    );
+
+    let mut buf = Vec::new();
+    expected.emit(&mut buf).unwrap();
+    assert_eq!(buf, raw);
+}
+
+// Linux 7.3.8 nlmon reply to `ip stats show dev veth0 group offload`, with
+// `IFLA_OFFLOAD_XSTATS_CPU_HIT` inserted before
+// `IFLA_OFFLOAD_XSTATS_HW_S_INFO` (the kernel emits CPU_HIT first) and the
+// enclosing length adjusted. CPU_HIT is only reported by drivers
+// implementing `ndo_has_offload_stats` (mlxsw, mlx5, nfp, ice, octeontx2,
+// dpaa2), so its `struct rtnl_link_stats64` payload is the
+// `IFLA_STATS_LINK_64` value captured by `ip stats show dev veth0 group link`.
+#[cfg(not(target_endian = "big"))]
+#[test]
+fn test_parsing_offload_cpu_hit_stats() {
+    let mut raw = vec![
+        0x00, 0x00, 0x00, 0x00, // family AF_UNSPEC, padding
+        0x09, 0x00, 0x00, 0x00, // ifindex 9
+        0x08, 0x00, 0x00, 0x00, // filter_mask = LinkOffloadXstats
+        0xe8, 0x00, 0x04, 0x00, // IFLA_STATS_LINK_OFFLOAD_XSTATS
+        0xcc, 0x00, 0x01, 0x00, // IFLA_OFFLOAD_XSTATS_CPU_HIT
+        0x0d, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, // rx_packets
+        0x0c, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, // tx_packets
+        0x68, 0x05, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, // rx_bytes
+        0xec, 0x04, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, // tx_bytes
+    ];
+    // The other 21 counters of `struct rtnl_link_stats64` are zero.
+    raw.extend_from_slice(&[0u8; 168]);
+    raw.extend_from_slice(&[
+        0x18, 0x00, 0x02, 0x80, // IFLA_OFFLOAD_XSTATS_HW_S_INFO
+        0x14, 0x00, 0x03, 0x80, // IFLA_OFFLOAD_XSTATS_L3_STATS
+        0x05, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, // request = false
+        0x05, 0x00, 0x02, 0x00, 0x00, 0x00, 0x00, 0x00, // used = false
+    ]);
+
+    let expected = StatsMessage {
+        header: StatsHeader {
+            family: AddressFamily::Unspec,
+            ifindex: 9,
+            filter_mask: StatsFilterMask::LinkOffloadXstats,
+        },
+        attributes: vec![StatsAttribute::LinkOffloadXstats(vec![
+            OffloadXstat::CpuHit(Stats64 {
+                rx_packets: 13,
+                tx_packets: 12,
+                rx_bytes: 1384,
+                tx_bytes: 1260,
+                ..Default::default()
+            }),
+            OffloadXstat::HwStatsInfo(vec![HwStatsInfoEntry::L3Stats(
+                HwStatsInfo {
+                    request: Some(false),
+                    used: Some(false),
+                },
+            )]),
         ])],
     };
 
