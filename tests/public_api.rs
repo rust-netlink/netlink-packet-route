@@ -54,8 +54,9 @@ use netlink_packet_route::{
         TcFilterFlowerCtState, TcFilterFlowerKeyFlags,
         TcFilterFlowerMplsLseOption, TcFilterFlowerOption,
         TcFilterFlowerTcpFlags, TcFilterMatchAll, TcFilterMatchAllOption,
-        TcFilterU32, TcFilterU32Option, TcHandle, TcHeader, TcNatFlags,
-        TcPoliceOption, TcQdiscFqCodel, TcQdiscFqCodelOption, TcQdiscIngress,
+        TcFilterU32, TcFilterU32Option, TcHandle, TcHeader, TcLinkLayer,
+        TcNatFlags, TcPoliceOption, TcQdiscFqCodel, TcQdiscFqCodelOption,
+        TcQdiscIngress, TcRateSpec, TcSizeSpec,
     },
     ErSpanDir as RootErSpanDir, EthernetProtocol, IpProtocol,
     RouteNetlinkMessage,
@@ -232,6 +233,12 @@ fn corrected_api_names_and_types_are_public() {
     let _ = TcFilterFlags::NotInHw;
     let _ = TcNatFlags::Egress;
     let _ = TcQdiscFqCodelOption::Ecn(true);
+    let mut rate = TcRateSpec::default();
+    rate.linklayer = TcLinkLayer::Ethernet;
+    assert_eq!(u32::from(rate.linklayer), 1);
+    let mut size = TcSizeSpec::default();
+    size.linklayer = TcLinkLayer::Atm;
+    assert_eq!(u32::from(size.linklayer), 2);
     let _ = TcFilterFlowerOption::MplsBos(true);
     let _ = TcFilterFlowerMplsLseOption::LseBos(false);
     let _ = TcPoliceOption::Result(TcActionType::Ok);

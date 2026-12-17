@@ -7,6 +7,8 @@ use netlink_packet_core::{
 };
 use zerocopy::{FromBytes, Immutable, IntoBytes, KnownLayout, Unaligned};
 
+use crate::tc::TcLinkLayer;
+
 const TCA_STAB_BASE: u16 = 1;
 const TCA_STAB_DATA: u16 = 2;
 
@@ -18,7 +20,7 @@ pub struct TcSizeSpec {
     pub size_log: u8,
     pub cell_align: i16,
     pub overhead: i32,
-    pub linklayer: u32,
+    pub linklayer: TcLinkLayer,
     pub mpu: u32,
     pub mtu: u32,
     pub tsize: u32,
@@ -61,7 +63,7 @@ impl TcSizeSpec {
             size_log: raw.size_log,
             cell_align: raw.cell_align,
             overhead: raw.overhead,
-            linklayer: raw.linklayer,
+            linklayer: raw.linklayer.into(),
             mpu: raw.mpu,
             mtu: raw.mtu,
             tsize: raw.tsize,
@@ -76,7 +78,7 @@ impl From<&TcSizeSpec> for TcSizeSpecBuffer {
             size_log: value.size_log,
             cell_align: value.cell_align,
             overhead: value.overhead,
-            linklayer: value.linklayer,
+            linklayer: value.linklayer.into(),
             mpu: value.mpu,
             mtu: value.mtu,
             tsize: value.tsize,
