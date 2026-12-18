@@ -81,7 +81,7 @@ impl From<MacsecSci> for u64 {
 
 #[derive(Debug, PartialEq, Eq, Clone, Copy)]
 #[non_exhaustive]
-pub enum MacSecCipherId {
+pub enum MacsecCipherId {
     GcmAes128,
     GcmAes256,
     GcmAesXpn128,
@@ -89,7 +89,7 @@ pub enum MacSecCipherId {
     Other(u64),
 }
 
-impl From<u64> for MacSecCipherId {
+impl From<u64> for MacsecCipherId {
     fn from(d: u64) -> Self {
         match d {
             MACSEC_CIPHER_ID_GCM_AES_128 => Self::GcmAes128,
@@ -101,28 +101,28 @@ impl From<u64> for MacSecCipherId {
     }
 }
 
-impl From<MacSecCipherId> for u64 {
-    fn from(d: MacSecCipherId) -> Self {
+impl From<MacsecCipherId> for u64 {
+    fn from(d: MacsecCipherId) -> Self {
         match d {
-            MacSecCipherId::GcmAes128 => MACSEC_CIPHER_ID_GCM_AES_128,
-            MacSecCipherId::GcmAes256 => MACSEC_CIPHER_ID_GCM_AES_256,
-            MacSecCipherId::GcmAesXpn128 => MACSEC_CIPHER_ID_GCM_AES_XPN_128,
-            MacSecCipherId::GcmAesXpn256 => MACSEC_CIPHER_ID_GCM_AES_XPN_256,
-            MacSecCipherId::Other(value) => value,
+            MacsecCipherId::GcmAes128 => MACSEC_CIPHER_ID_GCM_AES_128,
+            MacsecCipherId::GcmAes256 => MACSEC_CIPHER_ID_GCM_AES_256,
+            MacsecCipherId::GcmAesXpn128 => MACSEC_CIPHER_ID_GCM_AES_XPN_128,
+            MacsecCipherId::GcmAesXpn256 => MACSEC_CIPHER_ID_GCM_AES_XPN_256,
+            MacsecCipherId::Other(value) => value,
         }
     }
 }
 
 #[derive(Debug, PartialEq, Eq, Clone, Copy)]
 #[non_exhaustive]
-pub enum MacSecValidate {
+pub enum MacsecValidate {
     Disabled,
     Check,
     Strict,
     Other(u8),
 }
 
-impl From<u8> for MacSecValidate {
+impl From<u8> for MacsecValidate {
     fn from(d: u8) -> Self {
         match d {
             MACSEC_VALIDATE_DISABLED => Self::Disabled,
@@ -133,27 +133,27 @@ impl From<u8> for MacSecValidate {
     }
 }
 
-impl From<MacSecValidate> for u8 {
-    fn from(d: MacSecValidate) -> Self {
+impl From<MacsecValidate> for u8 {
+    fn from(d: MacsecValidate) -> Self {
         match d {
-            MacSecValidate::Disabled => MACSEC_VALIDATE_DISABLED,
-            MacSecValidate::Check => MACSEC_VALIDATE_CHECK,
-            MacSecValidate::Strict => MACSEC_VALIDATE_STRICT,
-            MacSecValidate::Other(value) => value,
+            MacsecValidate::Disabled => MACSEC_VALIDATE_DISABLED,
+            MacsecValidate::Check => MACSEC_VALIDATE_CHECK,
+            MacsecValidate::Strict => MACSEC_VALIDATE_STRICT,
+            MacsecValidate::Other(value) => value,
         }
     }
 }
 
 #[derive(Debug, PartialEq, Eq, Clone, Copy)]
 #[non_exhaustive]
-pub enum MacSecOffload {
+pub enum MacsecOffload {
     Off,
     Phy,
     Mac,
     Other(u8),
 }
 
-impl From<u8> for MacSecOffload {
+impl From<u8> for MacsecOffload {
     fn from(d: u8) -> Self {
         match d {
             MACSEC_OFFLOAD_OFF => Self::Off,
@@ -164,24 +164,24 @@ impl From<u8> for MacSecOffload {
     }
 }
 
-impl From<MacSecOffload> for u8 {
-    fn from(d: MacSecOffload) -> Self {
+impl From<MacsecOffload> for u8 {
+    fn from(d: MacsecOffload) -> Self {
         match d {
-            MacSecOffload::Off => MACSEC_OFFLOAD_OFF,
-            MacSecOffload::Phy => MACSEC_OFFLOAD_PHY,
-            MacSecOffload::Mac => MACSEC_OFFLOAD_MAC,
-            MacSecOffload::Other(value) => value,
+            MacsecOffload::Off => MACSEC_OFFLOAD_OFF,
+            MacsecOffload::Phy => MACSEC_OFFLOAD_PHY,
+            MacsecOffload::Mac => MACSEC_OFFLOAD_MAC,
+            MacsecOffload::Other(value) => value,
         }
     }
 }
 
 #[derive(Debug, PartialEq, Eq, Clone)]
 #[non_exhaustive]
-pub enum InfoMacSec {
+pub enum InfoMacsec {
     Sci(MacsecSci),
     Port(u16),
     IcvLen(u8),
-    CipherSuite(MacSecCipherId),
+    CipherSuite(MacsecCipherId),
     Window(u32),
     EncodingSa(u8),
     Encrypt(bool),
@@ -190,12 +190,12 @@ pub enum InfoMacSec {
     Es(bool),
     Scb(bool),
     ReplayProtect(bool),
-    Validation(MacSecValidate),
-    Offload(MacSecOffload),
+    Validation(MacsecValidate),
+    Offload(MacsecOffload),
     Other(DefaultNla),
 }
 
-impl Nla for InfoMacSec {
+impl Nla for InfoMacsec {
     fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
             Self::Sci(value) => append_u64_be(out, (*value).into()),
@@ -237,7 +237,7 @@ impl Nla for InfoMacSec {
     }
 }
 
-impl<'a> Parseable<NlaBuffer<'a>> for InfoMacSec {
+impl<'a> Parseable<NlaBuffer<'a>> for InfoMacsec {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
         Ok(match buf.kind_bare() {

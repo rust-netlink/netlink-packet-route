@@ -3,9 +3,9 @@ use netlink_packet_core::{Emitable, Nla, NlaBuffer, Parseable};
 
 use crate::{
     link::{
-        link_flag::LinkFlags, InfoData, InfoKind, InfoMacSec, LinkAttribute,
-        LinkHeader, LinkInfo, LinkLayerType, LinkMessage, MacSecCipherId,
-        MacSecOffload, MacSecValidate, MacsecSci,
+        link_flag::LinkFlags, InfoData, InfoKind, InfoMacsec, LinkAttribute,
+        LinkHeader, LinkInfo, LinkLayerType, LinkMessage, MacsecCipherId,
+        MacsecOffload, MacsecSci, MacsecValidate,
     },
     AddressFamily,
 };
@@ -40,25 +40,25 @@ fn test_macsec_link_info() {
             change_mask: LinkFlags::empty(),
         },
         attributes: vec![LinkAttribute::LinkInfo(vec![
-            LinkInfo::Kind(InfoKind::MacSec),
-            LinkInfo::Data(InfoData::MacSec(vec![
-                InfoMacSec::Sci(MacsecSci::new(
+            LinkInfo::Kind(InfoKind::Macsec),
+            LinkInfo::Data(InfoData::Macsec(vec![
+                InfoMacsec::Sci(MacsecSci::new(
                     [0xf2, 0xca, 0xda, 0x49, 0x34, 0x51],
                     1,
                 )),
-                InfoMacSec::IcvLen(16),
-                InfoMacSec::CipherSuite(MacSecCipherId::Other(
+                InfoMacsec::IcvLen(16),
+                InfoMacsec::CipherSuite(MacsecCipherId::Other(
                     0x0080020001000001,
                 )),
-                InfoMacSec::EncodingSa(0),
-                InfoMacSec::Encrypt(true),
-                InfoMacSec::Protect(true),
-                InfoMacSec::IncSci(true),
-                InfoMacSec::Es(false),
-                InfoMacSec::Scb(false),
-                InfoMacSec::ReplayProtect(false),
-                InfoMacSec::Validation(MacSecValidate::Strict),
-                InfoMacSec::Offload(MacSecOffload::Off),
+                InfoMacsec::EncodingSa(0),
+                InfoMacsec::Encrypt(true),
+                InfoMacsec::Protect(true),
+                InfoMacsec::IncSci(true),
+                InfoMacsec::Es(false),
+                InfoMacsec::Scb(false),
+                InfoMacsec::ReplayProtect(false),
+                InfoMacsec::Validation(MacsecValidate::Strict),
+                InfoMacsec::Offload(MacsecOffload::Off),
             ])),
         ])],
     };
@@ -76,13 +76,13 @@ fn test_macsec_link_info() {
 fn test_macsec_default_cipher_id_is_preserved() {
     let value = 0x0080020001000001;
 
-    assert_eq!(MacSecCipherId::from(value), MacSecCipherId::Other(value));
-    assert_eq!(u64::from(MacSecCipherId::Other(value)), value);
+    assert_eq!(MacsecCipherId::from(value), MacsecCipherId::Other(value));
+    assert_eq!(u64::from(MacsecCipherId::Other(value)), value);
 }
 
 #[test]
 fn test_macsec_port_big_endian() {
-    let port = InfoMacSec::Port(1);
+    let port = InfoMacsec::Port(1);
     let expected = [0x06, 0x00, 0x02, 0x00, 0x00, 0x01, 0x00, 0x00];
 
     let mut buffer = Vec::new();
@@ -90,7 +90,7 @@ fn test_macsec_port_big_endian() {
     assert_eq!(buffer, expected);
 
     let parsed =
-        InfoMacSec::parse(&NlaBuffer::new(&expected).unwrap()).unwrap();
+        InfoMacsec::parse(&NlaBuffer::new(&expected).unwrap()).unwrap();
     assert_eq!(parsed, port);
 }
 
@@ -101,21 +101,21 @@ fn test_parsing_macsec_bool_attributes() {
     // macsec0 was created with:
     //  ip link add link dcap2 macsec0 type macsec encrypt on protect on \
     //      send_sci on replay on window 32
-    let attrs: [(&[u8], InfoMacSec); 6] = [
-        (&[0x05, 0x00, 0x07, 0x00, 0x01], InfoMacSec::Encrypt(true)),
-        (&[0x05, 0x00, 0x08, 0x00, 0x01], InfoMacSec::Protect(true)),
-        (&[0x05, 0x00, 0x09, 0x00, 0x01], InfoMacSec::IncSci(true)),
-        (&[0x05, 0x00, 0x0a, 0x00, 0x00], InfoMacSec::Es(false)),
-        (&[0x05, 0x00, 0x0b, 0x00, 0x00], InfoMacSec::Scb(false)),
+    let attrs: [(&[u8], InfoMacsec); 6] = [
+        (&[0x05, 0x00, 0x07, 0x00, 0x01], InfoMacsec::Encrypt(true)),
+        (&[0x05, 0x00, 0x08, 0x00, 0x01], InfoMacsec::Protect(true)),
+        (&[0x05, 0x00, 0x09, 0x00, 0x01], InfoMacsec::IncSci(true)),
+        (&[0x05, 0x00, 0x0a, 0x00, 0x00], InfoMacsec::Es(false)),
+        (&[0x05, 0x00, 0x0b, 0x00, 0x00], InfoMacsec::Scb(false)),
         (
             &[0x05, 0x00, 0x0c, 0x00, 0x01],
-            InfoMacSec::ReplayProtect(true),
+            InfoMacsec::ReplayProtect(true),
         ),
     ];
 
     for (raw, expected) in attrs {
         assert_eq!(
-            InfoMacSec::parse(&NlaBuffer::new(raw).unwrap()).unwrap(),
+            InfoMacsec::parse(&NlaBuffer::new(raw).unwrap()).unwrap(),
             expected
         );
     }
