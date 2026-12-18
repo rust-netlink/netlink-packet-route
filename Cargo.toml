@@ -76,8 +76,12 @@ stats = ["link"]
 # `RTM_*QDISC`, `RTM_*TCLASS`, `RTM_*TFILTER`, `RTM_*ACTION` and
 # `RTM_*CHAIN`: traffic control, like `tc`.
 tc = []
-# Use the IPv6 statistics wire layout from kernels older than 6.15.
-# This feature is opt-in and is not part of `default` or `all`.
+# Use the pre-6.15 `IPSTATS_MIB_*` layout for IPv6 interface statistics.
+# Linux 6.15 reordered these fields without changing the payload size or the
+# leading `num` marker, so received netlink data cannot identify the layout.
+# Enable this only when communicating with kernels older than 6.15. It is not
+# part of `default` or `all`; because Cargo unifies features across the
+# dependency graph, the final application must select it consistently.
 "pre-6.15" = []
 
 [[example]]

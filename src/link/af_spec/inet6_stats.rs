@@ -34,7 +34,10 @@ macro_rules! define_inet6_stats_buffer {
 
 // Linux 6.15 reordered the `IPSTATS_MIB_*` fields in
 // `include/uapi/linux/snmp.h` (commit 652e2c777862). The payload size did not
-// change, so select the wire layout at compile time.
+// change and its leading `IPSTATS_MIB_MAX` marker is also unchanged, so a
+// received netlink packet cannot reveal the layout. The `pre-6.15` feature is
+// selected at build time so the final application can support an older kernel
+// or captured packets consistently across its entire dependency graph.
 #[cfg(not(feature = "pre-6.15"))]
 define_inet6_stats_buffer!(
     num,
