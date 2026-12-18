@@ -40,8 +40,8 @@ use netlink_packet_route::{
         RouteFlags, RouteIp6Tunnel, RouteLwEncapType, RouteLwTunnelOpt,
         RouteMetric, RouteMetricFeatures, RouteMetricLock, RouteMfcStats,
         RouteNextHopAttribute, RouteNextHopFlags, RoutePreference,
-        RouteProtocol, RouteVia, RouteViaOther, RplSrh, Seg6LocalSrh,
-        Seg6LocalSrhFlags,
+        RouteProtocol, RouteVia, RouteViaOther, RplSrh, Seg6Header,
+        Seg6LocalSrh, Seg6LocalSrhFlags, Seg6Mode, Seg6SrhFlags, Seg6SrhTlv,
     },
     rule::{RuleAction, RuleAttribute},
     stats::{
@@ -273,6 +273,15 @@ fn corrected_api_names_and_types_are_public() {
     let seg6: Seg6LocalSrh = Default::default();
     assert_eq!(seg6.next_header, IpProtocol::Hopopts);
     let _ = RoutePreference::default();
+    let mut seg6_iptunnel = Seg6Header::default();
+    seg6_iptunnel.mode = Seg6Mode::L2EncapRed;
+    seg6_iptunnel.segments.push(std::net::Ipv6Addr::LOCALHOST);
+    seg6_iptunnel.tlvs.push(Seg6SrhTlv::Padding(vec![0; 6]));
+    seg6_iptunnel.set_hmac(42);
+    assert_eq!(seg6_iptunnel.hmac_key_id(), Some(42));
+    let _ = Seg6Mode::L2Encap;
+    let _ = Seg6Mode::EncapRed;
+    let _ = Seg6SrhFlags::Protected | Seg6SrhFlags::Hmac;
 }
 
 #[test]
