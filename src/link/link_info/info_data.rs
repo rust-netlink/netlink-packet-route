@@ -7,7 +7,7 @@ use netlink_packet_core::{
 use super::super::{
     InfoAmt, InfoBareUdp, InfoBatAdv, InfoBond, InfoBridge, InfoCan, InfoDsa,
     InfoGeneve, InfoGre, InfoGre6, InfoGtp, InfoHsr, InfoIpTunnel, InfoIpVlan,
-    InfoIpVtap, InfoIpoib, InfoKind, InfoMacSec, InfoMacVlan, InfoMacVtap,
+    InfoIpVtap, InfoIpoib, InfoKind, InfoMacVlan, InfoMacVtap, InfoMacsec,
     InfoNetkit, InfoOvpn, InfoPpp, InfoRmNet, InfoTun, InfoVeth, InfoVlan,
     InfoVrf, InfoVti, InfoVxcan, InfoVxlan, InfoWireguard, InfoWwan, InfoXfrm,
 };
@@ -37,7 +37,7 @@ pub enum InfoData {
     Gtp(Vec<InfoGtp>),
     Ipoib(Vec<InfoIpoib>),
     Xfrm(Vec<InfoXfrm>),
-    MacSec(Vec<InfoMacSec>),
+    Macsec(Vec<InfoMacsec>),
     Hsr(Vec<InfoHsr>),
     Geneve(Vec<InfoGeneve>),
     IpTunnel(Vec<InfoIpTunnel>),
@@ -73,7 +73,7 @@ impl Nla for InfoData {
             Self::Vrf(nlas) => (nlas).emit_nested(out),
             Self::Vxlan(nlas) => (nlas).emit_nested(out),
             Self::Xfrm(nlas) => (nlas).emit_nested(out),
-            Self::MacSec(nlas) => (nlas).emit_nested(out),
+            Self::Macsec(nlas) => (nlas).emit_nested(out),
             Self::Hsr(nlas) => (nlas).emit_nested(out),
             Self::Tun(nlas) => (nlas).emit_nested(out),
             Self::GreTap(nlas) => (nlas).emit_nested(out),
@@ -311,15 +311,15 @@ impl InfoData {
                 }
                 InfoData::Xfrm(v)
             }
-            InfoKind::MacSec => {
+            InfoKind::Macsec => {
                 let mut v = Vec::new();
                 for nla in buf.nlas().with_context(|| {
                     format!("invalid IFLA_INFO_DATA for {kind} {payload:?}")
                 })? {
-                    let parsed = InfoMacSec::parse(&nla)?;
+                    let parsed = InfoMacsec::parse(&nla)?;
                     v.push(parsed);
                 }
-                InfoData::MacSec(v)
+                InfoData::Macsec(v)
             }
             InfoKind::Hsr => {
                 let mut v = Vec::new();

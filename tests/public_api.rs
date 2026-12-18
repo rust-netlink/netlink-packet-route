@@ -18,13 +18,14 @@ use netlink_packet_route::{
         BridgeMstEntry, BridgePortState, BridgeVlanInfoFlags, ErSpanDir,
         ErSpanVersion, GreIoFlags, Icmp6Stats, In6AddrGenMode, Inet6CacheInfo,
         Inet6IfaceFlags, Inet6Stats, InetDevConfRequest, InfoBareUdp,
-        InfoBridge, InfoBridgePort, InfoCan, InfoGre, InfoGre6, InfoGtp,
-        InfoIpTunnel, InfoIpoib, InfoMacSec, InfoMacVlan, InfoNetkit,
-        InfoVlanFlags, InfoVxlan, Ip6TunnelFlags, IpTunnelFlags, LacpState,
-        LinkAttribute, LinkExtMask, LinkFlags, LinkPhysId, LinkXdp,
-        MacVlanMacAddr, MacsecSci, MctpPhysBinding, NetkitPairing,
-        TunnelEncapFlags, VfInfoBroadcast, VfInfoMac, VlanFlags,
-        VlanQosMappingEntry, VxlanPortRange, XdpAttached, XdpFlags,
+        InfoBridge, InfoBridgePort, InfoCan, InfoData, InfoGre, InfoGre6,
+        InfoGtp, InfoIpTunnel, InfoIpoib, InfoKind, InfoMacVlan, InfoMacsec,
+        InfoNetkit, InfoVlanFlags, InfoVxlan, Ip6TunnelFlags, IpTunnelFlags,
+        LacpState, LinkAttribute, LinkExtMask, LinkFlags, LinkPhysId, LinkXdp,
+        MacVlanMacAddr, MacsecCipherId, MacsecOffload, MacsecSci,
+        MacsecValidate, MctpPhysBinding, NetkitPairing, TunnelEncapFlags,
+        VfInfoBroadcast, VfInfoMac, VlanFlags, VlanQosMappingEntry,
+        VxlanPortRange, XdpAttached, XdpFlags,
     },
     neighbour::{
         NeighbourCacheInfo, NeighbourFdbActivityNotifyFlags, NeighbourState,
@@ -199,7 +200,12 @@ fn corrected_api_names_and_types_are_public() {
     let _ = InfoBridge::TopologyChange(true);
     let _ = InfoIpoib::UmCast(true);
     let sci = MacsecSci::new([0x0e, 0xd1, 0x49, 0x08, 0x27, 0x84], 1);
-    let _ = InfoMacSec::Sci(sci);
+    let _ = InfoMacsec::Sci(sci);
+    let _ = InfoMacsec::CipherSuite(MacsecCipherId::GcmAes256);
+    let _ = InfoMacsec::Offload(MacsecOffload::Mac);
+    let _ = InfoMacsec::Validation(MacsecValidate::Strict);
+    let _ = InfoKind::Macsec;
+    let _ = InfoData::Macsec(vec![InfoMacsec::IcvLen(16)]);
     assert_eq!(u64::from(sci), 0x0ed1_4908_2784_0001);
 
     let _ = GreIoFlags::Strict;
