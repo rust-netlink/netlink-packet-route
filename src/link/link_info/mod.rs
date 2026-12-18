@@ -86,7 +86,7 @@ pub use self::{
         MacVtapMacAddressMode, MacVtapMode,
     },
     macsec::{
-        InfoMacSec, MacSecCipherId, MacSecOffload, MacSecValidate, MacsecSci,
+        InfoMacsec, MacsecCipherId, MacsecOffload, MacsecSci, MacsecValidate,
     },
     netkit::{
         InfoNetkit, NetkitMode, NetkitPairing, NetkitPolicy, NetkitScrub,
