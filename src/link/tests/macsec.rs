@@ -5,7 +5,7 @@ use crate::{
     link::{
         link_flag::LinkFlags, InfoData, InfoKind, InfoMacSec, LinkAttribute,
         LinkHeader, LinkInfo, LinkLayerType, LinkMessage, MacSecCipherId,
-        MacSecOffload, MacSecValidate,
+        MacSecOffload, MacSecValidate, MacsecSci,
     },
     AddressFamily,
 };
@@ -42,7 +42,10 @@ fn test_macsec_link_info() {
         attributes: vec![LinkAttribute::LinkInfo(vec![
             LinkInfo::Kind(InfoKind::MacSec),
             LinkInfo::Data(InfoData::MacSec(vec![
-                InfoMacSec::Sci(72146879057152754),
+                InfoMacSec::Sci(MacsecSci::new(
+                    [0xf2, 0xca, 0xda, 0x49, 0x34, 0x51],
+                    1,
+                )),
                 InfoMacSec::IcvLen(16),
                 InfoMacSec::CipherSuite(MacSecCipherId::Other(
                     0x0080020001000001,

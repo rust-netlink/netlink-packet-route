@@ -85,7 +85,9 @@ pub use self::{
         MacVlanMacAddr, MacVlanMacAddressMode, MacVlanMode, MacVtapFlags,
         MacVtapMacAddressMode, MacVtapMode,
     },
-    macsec::{InfoMacSec, MacSecCipherId, MacSecOffload, MacSecValidate},
+    macsec::{
+        InfoMacSec, MacSecCipherId, MacSecOffload, MacSecValidate, MacsecSci,
+    },
     netkit::{
         InfoNetkit, NetkitMode, NetkitPairing, NetkitPolicy, NetkitScrub,
     },

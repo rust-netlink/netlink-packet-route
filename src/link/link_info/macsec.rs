@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: MIT
 use netlink_packet_core::{
-    append_bytes, append_u16_be, append_u32, append_u64, parse_u16_be,
-    parse_u32, parse_u64, parse_u8, DecodeError, DefaultNla, EmitWriter,
-    EncodeError, ErrorContext, Nla, NlaBuffer, Parseable,
+    append_bytes, append_u16_be, append_u32, append_u64, append_u64_be,
+    parse_u16_be, parse_u32, parse_u64, parse_u64_be, parse_u8, DecodeError,
+    DefaultNla, EmitWriter, EncodeError, ErrorContext, Nla, NlaBuffer,
+    Parseable,
 };
 
 const IFLA_MACSEC_SCI: u16 = 1;
@@ -30,6 +31,53 @@ const MACSEC_CIPHER_ID_GCM_AES_128: u64 = 0x0080C20001000001;
 const MACSEC_CIPHER_ID_GCM_AES_256: u64 = 0x0080C20001000002;
 const MACSEC_CIPHER_ID_GCM_AES_XPN_128: u64 = 0x0080C20001000003;
 const MACSEC_CIPHER_ID_GCM_AES_XPN_256: u64 = 0x0080C20001000004;
+
+/// A MACsec secure channel identifier (SCI).
+///
+/// An SCI is made of the MAC address of the system transmitting on the
+/// secure channel and of a port number. On the wire, it is the MAC address
+/// followed by the port number in network byte order, on every host.
+///
+/// It converts from and to `u64` in network byte order, the form printed by
+/// `ip macsec show`:
+///
+/// ```
+/// use netlink_packet_route::link::MacsecSci;
+///
+/// let sci = MacsecSci::new([0x0e, 0xd1, 0x49, 0x08, 0x27, 0x84], 1);
+/// assert_eq!(u64::from(sci), 0x0ed1490827840001);
+/// assert_eq!(MacsecSci::from(0x0ed1490827840001), sci);
+/// ```
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, PartialOrd, Ord)]
+#[non_exhaustive]
+pub struct MacsecSci {
+    /// The MAC address of the system transmitting on the secure channel.
+    pub address: [u8; 6],
+    /// The port number of the secure channel.
+    pub port: u16,
+}
+
+impl MacsecSci {
+    /// Create an SCI from a MAC address and a port number.
+    pub const fn new(address: [u8; 6], port: u16) -> Self {
+        Self { address, port }
+    }
+}
+
+impl From<u64> for MacsecSci {
+    fn from(sci: u64) -> Self {
+        let [a0, a1, a2, a3, a4, a5, p0, p1] = sci.to_be_bytes();
+        Self::new([a0, a1, a2, a3, a4, a5], u16::from_be_bytes([p0, p1]))
+    }
+}
+
+impl From<MacsecSci> for u64 {
+    fn from(sci: MacsecSci) -> Self {
+        let [a0, a1, a2, a3, a4, a5] = sci.address;
+        let [p0, p1] = sci.port.to_be_bytes();
+        u64::from_be_bytes([a0, a1, a2, a3, a4, a5, p0, p1])
+    }
+}
 
 #[derive(Debug, PartialEq, Eq, Clone, Copy)]
 #[non_exhaustive]
@@ -130,7 +178,7 @@ impl From<MacSecOffload> for u8 {
 #[derive(Debug, PartialEq, Eq, Clone)]
 #[non_exhaustive]
 pub enum InfoMacSec {
-    Sci(u64),
+    Sci(MacsecSci),
     Port(u16),
     IcvLen(u8),
     CipherSuite(MacSecCipherId),
@@ -150,7 +198,7 @@ pub enum InfoMacSec {
 impl Nla for InfoMacSec {
     fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         match self {
-            Self::Sci(value) => append_u64(out, *value),
+            Self::Sci(value) => append_u64_be(out, (*value).into()),
             Self::CipherSuite(value) => append_u64(out, (*value).into()),
             Self::Window(value) => append_u32(out, *value),
             Self::Port(value) => append_u16_be(out, *value),
@@ -194,7 +242,9 @@ impl<'a> Parseable<NlaBuffer<'a>> for InfoMacSec {
         let payload = buf.value();
         Ok(match buf.kind_bare() {
             IFLA_MACSEC_SCI => Self::Sci(
-                parse_u64(payload).context("invalid IFLA_MACSEC_SCI value")?,
+                parse_u64_be(payload)
+                    .context("invalid IFLA_MACSEC_SCI value")?
+                    .into(),
             ),
             IFLA_MACSEC_PORT => Self::Port(
                 parse_u16_be(payload)
