@@ -27,7 +27,17 @@ pub(super) fn srh_segment_count(
 ) -> Result<u8, EncodeError> {
     // Without compression, each address takes two 8-byte units in the 8-bit
     // Hdr Ext Len field, which excludes the fixed header but includes TLVs.
-    let max = (usize::from(u8::MAX) * 8 - tlv_len) / SRH_SEGMENT_LEN;
+    let Some(remaining) = (usize::from(u8::MAX) * 8).checked_sub(tlv_len)
+    else {
+        return Err(EncodeError::new(
+            EncodeErrorKind::InvalidValue,
+            format!(
+                "SRH TLVs need {tlv_len} bytes, maximum is {}",
+                usize::from(u8::MAX) * 8
+            ),
+        ));
+    };
+    let max = remaining / SRH_SEGMENT_LEN;
     let count = segments.len();
     match u8::try_from(count) {
         Ok(n) if n > 0 && count <= max => Ok(n),

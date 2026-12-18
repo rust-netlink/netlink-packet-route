@@ -12,6 +12,7 @@ use netlink_packet_core::{
 
 use super::{
     ipv6_routing::{srh_next_header, srh_segment_count},
+    seg6::Seg6SrhFlags,
     Ipv6RoutingType,
 };
 use crate::{
@@ -31,24 +32,8 @@ const SEG6_LOCAL_VRFTABLE: u16 = 9;
 const SEG6_LOCAL_SRH_FIXED_LEN: usize = 8;
 const SEG6_LOCAL_SEGMENT_LEN: usize = 16;
 
-const SR6_FLAG1_PROTECTED: u8 = 1 << 6;
-const SR6_FLAG1_OAM: u8 = 1 << 5;
-const SR6_FLAG1_ALERT: u8 = 1 << 4;
-const SR6_FLAG1_HMAC: u8 = 1 << 3;
-
-bitflags! {
-    /// `SR6_FLAG1_*` flags of the segment routing header carried by
-    /// `SEG6_LOCAL_SRH`.
-    #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-    #[non_exhaustive]
-    pub struct Seg6LocalSrhFlags: u8 {
-        const Protected = SR6_FLAG1_PROTECTED;
-        const Oam = SR6_FLAG1_OAM;
-        const Alert = SR6_FLAG1_ALERT;
-        const Hmac = SR6_FLAG1_HMAC;
-        const _ = !0;
-    }
-}
+/// Compatibility alias for the `SR6_FLAG1_*` flags of an SRH.
+pub type Seg6LocalSrhFlags = Seg6SrhFlags;
 
 const SEG6_LOCAL_ACTION_END: u32 = 1;
 const SEG6_LOCAL_ACTION_END_X: u32 = 2;
@@ -175,7 +160,7 @@ pub struct Seg6LocalSrh {
     pub routing_type: Ipv6RoutingType,
     /// Must not exceed the last index in the segment list.
     pub segments_left: u8,
-    pub flags: Seg6LocalSrhFlags,
+    pub flags: Seg6SrhFlags,
     pub tag: u16,
     /// Segment addresses in traversal order, matching `iproute2`.
     /// The wire `first_segment` is the number of addresses minus one.
@@ -188,7 +173,7 @@ impl Default for Seg6LocalSrh {
             next_header: IpProtocol::Hopopts,
             routing_type: Ipv6RoutingType::SegmentRouting,
             segments_left: 0,
-            flags: Seg6LocalSrhFlags::empty(),
+            flags: Seg6SrhFlags::empty(),
             tag: 0,
             segments: Vec::new(),
         }
@@ -264,7 +249,7 @@ impl<'a> Parseable<NlaBuffer<'a>> for Seg6LocalSrh {
             next_header: IpProtocol::from(payload[0]),
             routing_type: payload[2].into(),
             segments_left,
-            flags: Seg6LocalSrhFlags::from_bits_retain(payload[5]),
+            flags: Seg6SrhFlags::from_bits_retain(payload[5]),
             tag: parse_u16_be(&payload[6..8])
                 .context("Invalid SEG6_LOCAL_SRH tag")?,
             segments,
