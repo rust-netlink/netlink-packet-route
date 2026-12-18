@@ -49,11 +49,26 @@
 //! `link-af-spec` enables IPv6 decoding. Without the corresponding feature,
 //! the attribute is preserved as `LinkAttribute::ProtoInfoUnknown`.
 //!
-//! The opt-in `pre-6.15` feature selects the IPv6 statistics wire layout used
-//! by kernels older than Linux 6.15. It is not enabled by `default` or `all`.
+//! # IPv6 statistics wire layout
 //!
-//! This only matters for binary size; the default feature set behaves exactly
-//! like earlier releases.
+//! Linux 6.15 reordered the `IPSTATS_MIB_*` entries used by
+//! `IFLA_INET6_STATS`. The payload size and leading `IPSTATS_MIB_MAX` count
+//! did not change, so received netlink packets cannot identify the layout.
+//!
+//! Enable the opt-in `pre-6.15` feature when parsing or emitting IPv6
+//! interface statistics for a kernel older than Linux 6.15. Leave it
+//! disabled for Linux 6.15 and newer kernels. Vendor kernels that backport
+//! or revert the UAPI change must follow the kernel's actual wire layout.
+//! The feature is not part of `default` or `all`.
+//!
+//! Cargo unifies features across a dependency graph, while this feature
+//! changes wire semantics. Enable it in the final application, not in a
+//! library that must support both layouts. For mixed-version or
+//! captured-packet processing, use separate builds with the appropriate
+//! feature setting.
+//!
+//! Apart from `pre-6.15`, the feature split only affects compiled code size;
+//! the default feature set enables every message family.
 //!
 //! Normally, you should use [`rtnetlink`][rtnetlink_url] instead of using this
 //! crate directly.
