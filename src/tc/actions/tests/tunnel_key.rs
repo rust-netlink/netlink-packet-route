@@ -58,16 +58,16 @@ fn get_tunnel_key_vxlan_action_ipv4() {
             ]),
             TcActionAttribute::Options(vec![
                 TcActionOption::TunnelKey(TcActionTunnelKeyOption::Params(
-                    TcTunnelKey {
-                        generic: TcActionGeneric {
+                    TcTunnelKey::new(
+                        TcActionGeneric {
                             index: 2,
                             capab: 0,
                             action: TcActionType::Pipe,
                             refcnt: 1,
                             bindcnt: 0,
                         },
-                        t_action: TcTunnelKeyAction::Set,
-                    },
+                        TcTunnelKeyAction::Set,
+                    ),
                 )),
                 TcActionOption::TunnelKey(TcActionTunnelKeyOption::EncKeyId(
                     33,
@@ -167,16 +167,16 @@ fn test_action_tunnel_key_vxlan_ipv6() {
             ]),
             TcActionAttribute::Options(vec![
                 TcActionOption::TunnelKey(TcActionTunnelKeyOption::Params(
-                    TcTunnelKey {
-                        generic: TcActionGeneric {
+                    TcTunnelKey::new(
+                        TcActionGeneric {
                             index: 1,
                             capab: 0,
                             action: TcActionType::Pipe,
                             refcnt: 1,
                             bindcnt: 1,
                         },
-                        t_action: TcTunnelKeyAction::Set,
-                    },
+                        TcTunnelKeyAction::Set,
+                    ),
                 )),
                 TcActionOption::TunnelKey(TcActionTunnelKeyOption::EncKeyId(
                     33,

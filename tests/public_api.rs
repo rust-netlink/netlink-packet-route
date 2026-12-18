@@ -49,16 +49,16 @@ use netlink_packet_route::{
         OffloadXstatsFilterMask, StatsGetFilter,
     },
     tc::{
-        TcAction, TcActionMirror, TcActionMirrorOption, TcActionNat,
-        TcActionNatOption, TcActionTunnelKey, TcActionTunnelKeyOption,
-        TcActionType, TcFilterBpf, TcFilterFlags, TcFilterFlower,
-        TcFilterFlowerCtState, TcFilterFlowerKeyFlags,
+        TcAction, TcActionGeneric, TcActionMirror, TcActionMirrorOption,
+        TcActionNat, TcActionNatOption, TcActionTunnelKey,
+        TcActionTunnelKeyOption, TcActionType, TcFilterBpf, TcFilterFlags,
+        TcFilterFlower, TcFilterFlowerCtState, TcFilterFlowerKeyFlags,
         TcFilterFlowerMplsLseOption, TcFilterFlowerOption,
         TcFilterFlowerTcpFlags, TcFilterMatchAll, TcFilterMatchAllOption,
         TcFilterU32, TcFilterU32Option, TcHandle, TcHeader, TcLinkLayer,
         TcMirror, TcMirrorActionType, TcNatFlags, TcPoliceOption,
         TcQdiscFqCodel, TcQdiscFqCodelOption, TcQdiscIngress, TcRateSpec,
-        TcSizeSpec,
+        TcSizeSpec, TcTunnelKey, TcTunnelKeyAction,
     },
     ErSpanDir as RootErSpanDir, EthernetProtocol, IpProtocol,
     RouteNetlinkMessage,
@@ -174,7 +174,9 @@ fn corrected_api_names_and_types_are_public() {
         1,
     ));
     let _ = TcActionNatOption::Params(Default::default());
-    let _ = TcActionTunnelKeyOption::Params(Default::default());
+    let tunnel_key =
+        TcTunnelKey::new(TcActionGeneric::default(), TcTunnelKeyAction::Set);
+    let _ = TcActionTunnelKeyOption::Params(tunnel_key);
     let _ = LinkExtMask::Vf;
     let _: RouteLwEncapType = RouteLwEncapType::Ip;
     let _ = RouteErSpanOpt::Ver(ErSpanVersion::V1);

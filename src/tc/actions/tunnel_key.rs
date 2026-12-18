@@ -147,6 +147,8 @@ const TCA_TUNNEL_KEY_ACT_SET: i32 = 1;
 const TCA_TUNNEL_KEY_ACT_RELEASE: i32 = 2;
 
 /// The action performed by a `tunnel_key` action.
+///
+/// The kernel accepts only the two named wire values and has no default.
 #[derive(Debug, PartialEq, Eq, Clone, Copy)]
 #[non_exhaustive]
 pub enum TcTunnelKeyAction {
@@ -155,12 +157,6 @@ pub enum TcTunnelKeyAction {
     /// Release the tunnel metadata, `TCA_TUNNEL_KEY_ACT_RELEASE`.
     Release,
     Other(i32),
-}
-
-impl Default for TcTunnelKeyAction {
-    fn default() -> Self {
-        Self::Other(0)
-    }
 }
 
 impl From<i32> for TcTunnelKeyAction {
@@ -193,11 +189,21 @@ impl std::fmt::Display for TcTunnelKeyAction {
     }
 }
 
-#[derive(Debug, PartialEq, Eq, Clone, Default)]
+#[derive(Debug, PartialEq, Eq, Clone)]
 #[non_exhaustive]
 pub struct TcTunnelKey {
     pub generic: TcActionGeneric,
     pub t_action: TcTunnelKeyAction,
+}
+
+impl TcTunnelKey {
+    /// Create tunnel-key parameters with an explicit action.
+    pub const fn new(
+        generic: TcActionGeneric,
+        t_action: TcTunnelKeyAction,
+    ) -> Self {
+        Self { generic, t_action }
+    }
 }
 
 // kernel struct `tc_tunnel_key`
