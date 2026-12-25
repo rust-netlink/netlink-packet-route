@@ -95,7 +95,7 @@ pub use self::{
     ppp::InfoPpp,
     rmnet::{InfoRmNet, InfoRmNetFlags, RmNetFlags},
     team_port::InfoTeamPort,
-    tun::InfoTun,
+    tun::{InfoTun, TunType},
     veth::InfoVeth,
     vlan::{
         InfoVlan, InfoVlanFlags, VlanFlags, VlanQosMapping, VlanQosMappingEntry,

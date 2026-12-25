@@ -78,8 +78,9 @@ pub use self::link_info::{
     MacVlanMode, MacVtapFlags, MacVtapMacAddressMode, MacVtapMode,
     MacsecCipherId, MacsecOffload, MacsecSci, MacsecValidate, MiiStatus,
     NetkitMode, NetkitPairing, NetkitPolicy, NetkitScrub, OvpnMode, RmNetFlags,
-    SitFlags, TunnelEncapFlags, TunnelEncapType, VlanFlags, VlanQosMapping,
-    VlanQosMappingEntry, VxlanDf, VxlanLabelPolicy, VxlanPortRange,
+    SitFlags, TunType, TunnelEncapFlags, TunnelEncapType, VlanFlags,
+    VlanQosMapping, VlanQosMappingEntry, VxlanDf, VxlanLabelPolicy,
+    VxlanPortRange,
 };
 #[cfg(feature = "link-sriov")]
 pub use self::sriov::{
