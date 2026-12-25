@@ -6,7 +6,7 @@ use crate::{
     link::{
         InfoData, InfoDsa, InfoKind, InfoOvpn, InfoPpp, InfoTun, InfoVeth,
         InfoVxcan, LinkAttribute, LinkFlags, LinkHeader, LinkInfo,
-        LinkLayerType, LinkMessage, OvpnMode,
+        LinkLayerType, LinkMessage, OvpnMode, TunType,
     },
     AddressFamily,
 };
@@ -262,11 +262,11 @@ fn test_parsing_link_tun() {
         attributes: vec![LinkAttribute::LinkInfo(vec![
             LinkInfo::Kind(InfoKind::Tun),
             LinkInfo::Data(InfoData::Tun(vec![
-                InfoTun::Other(DefaultNla::new(3, vec![1])),
-                InfoTun::Other(DefaultNla::new(4, vec![0])),
-                InfoTun::Other(DefaultNla::new(5, vec![0])),
-                InfoTun::Other(DefaultNla::new(6, vec![1])),
-                InfoTun::Other(DefaultNla::new(7, vec![0])),
+                InfoTun::Type(TunType::Tun),
+                InfoTun::Pi(false),
+                InfoTun::VnetHdr(false),
+                InfoTun::Persist(true),
+                InfoTun::MultiQueue(false),
             ])),
         ])],
     };
@@ -276,6 +276,87 @@ fn test_parsing_link_tun() {
     let mut buf = Vec::new();
     expected.emit(&mut buf).unwrap();
     assert_eq!(buf, raw);
+}
+
+// IFLA_INFO_DATA attribute extracted from an nlmon capture of the kernel
+// reply to `ip -d link show dev nptun0` on Linux 7.3.10.
+// The device was created by:
+//
+//      ip tuntap add dev nptun0 mode tun user 1000 group 1000 multi_queue
+#[test]
+fn test_parsing_tun_all_attributes() {
+    let raw = vec![
+        0x4c, 0x00, 0x02, 0x00, 0x05, 0x00, 0x03, 0x00, 0x01, 0x00, 0x00, 0x00,
+        0x08, 0x00, 0x01, 0x00, 0xe8, 0x03, 0x00, 0x00, 0x08, 0x00, 0x02, 0x00,
+        0xe8, 0x03, 0x00, 0x00, 0x05, 0x00, 0x04, 0x00, 0x00, 0x00, 0x00, 0x00,
+        0x05, 0x00, 0x05, 0x00, 0x00, 0x00, 0x00, 0x00, 0x05, 0x00, 0x06, 0x00,
+        0x01, 0x00, 0x00, 0x00, 0x05, 0x00, 0x07, 0x00, 0x01, 0x00, 0x00, 0x00,
+        0x08, 0x00, 0x08, 0x00, 0x00, 0x00, 0x00, 0x00, 0x08, 0x00, 0x09, 0x00,
+        0x00, 0x00, 0x00, 0x00,
+    ];
+
+    let expected = InfoData::Tun(vec![
+        InfoTun::Type(TunType::Tun),
+        InfoTun::Owner(1000),
+        InfoTun::Group(1000),
+        InfoTun::Pi(false),
+        InfoTun::VnetHdr(false),
+        InfoTun::Persist(true),
+        InfoTun::MultiQueue(true),
+        InfoTun::NumQueues(0),
+        InfoTun::NumDisabledQueues(0),
+    ]);
+
+    let nla = NlaBuffer::new(&raw).unwrap();
+    assert_eq!(
+        expected,
+        InfoData::parse_with_param(&nla, &InfoKind::Tun).unwrap()
+    );
+
+    let mut buf = Vec::new();
+    expected.emit(&mut buf).unwrap();
+    assert_eq!(buf, raw);
+}
+
+#[test]
+fn test_parsing_tun_unknown_type_and_attribute() {
+    let raw = vec![
+        0x14, 0x00, 0x02, 0x00, 0x05, 0x00, 0x03, 0x00, 0x09, 0x00, 0x00, 0x00,
+        0x06, 0x00, 0x2a, 0x00, 0xab, 0xcd, 0x00, 0x00,
+    ];
+
+    let expected = InfoData::Tun(vec![
+        InfoTun::Type(TunType::Other(9)),
+        InfoTun::Other(DefaultNla::new(42, vec![0xab, 0xcd])),
+    ]);
+
+    let nla = NlaBuffer::new(&raw).unwrap();
+    assert_eq!(
+        expected,
+        InfoData::parse_with_param(&nla, &InfoKind::Tun).unwrap()
+    );
+
+    let mut buf = Vec::new();
+    expected.emit(&mut buf).unwrap();
+    assert_eq!(buf, raw);
+}
+
+#[test]
+fn test_tun_type_conversions() {
+    use std::str::FromStr;
+
+    assert_eq!(TunType::from(1), TunType::Tun);
+    assert_eq!(TunType::from(2), TunType::Tap);
+    assert_eq!(TunType::from(9), TunType::Other(9));
+    assert_eq!(u8::from(TunType::Tun), 1);
+    assert_eq!(u8::from(TunType::Tap), 2);
+    assert_eq!(u8::from(TunType::Other(9)), 9);
+    assert_eq!(TunType::Tun.to_string(), "tun");
+    assert_eq!(TunType::Tap.to_string(), "tap");
+    assert_eq!(TunType::Other(9).to_string(), "9");
+    assert_eq!(TunType::from_str("tun").unwrap(), TunType::Tun);
+    assert_eq!(TunType::from_str("tap").unwrap(), TunType::Tap);
+    assert!(TunType::from_str("9").is_err());
 }
 
 // nlmon capture of the kernel `RTM_NEWLINK` request (netlink header removed)
